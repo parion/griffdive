@@ -32,7 +32,8 @@ type ConditionSource = Omit<Condition, 'ruleParts' | 'keywords'>
 
 const SOURCES: readonly ConditionSource[] = [
   // Team rules — squad-binding misfortunes, drawn on the wheel.
-  { id: 'noBackpacks', name: 'Bare Backs', rule: 'No {backpack} stratagems', accountability: 'loadout', scope: 'team' },
+  { id: 'noBackpacks', name: 'Bare Backs', rule: 'No {backpack} stratagems (backpack-fed weapons stay legal)', accountability: 'loadout', scope: 'team' },
+  { id: 'noPackWeapons', name: 'Hands Free', rule: 'No {pack weapons|packWeapon} (backpacks that carry no gun stay legal)', accountability: 'loadout', scope: 'team' },
   { id: 'noSentries', name: 'Stand Down', rule: 'No {sentry} stratagems (the EMS Mortar Sentry included)', accountability: 'loadout', scope: 'team' },
   { id: 'noBoosters', name: 'Clean Living', rule: 'No {booster} equipped', accountability: 'loadout', scope: 'team' },
   { id: 'noResupplies', name: 'Ration Cut', rule: 'Nobody calls a {resupply}', accountability: 'field', scope: 'team' },
@@ -50,7 +51,8 @@ const SOURCES: readonly ConditionSource[] = [
   { id: 'stimShortage', name: 'Stim Shortage', rule: 'Nobody uses a {stim}', accountability: 'stats', scope: 'team' },
 
   // Personal rules — individual pacts, dealt to each diver.
-  { id: 'packLight', name: 'Pack Light', rule: 'I bring no {backpack} stratagem', accountability: 'loadout', scope: 'personal' },
+  { id: 'packLight', name: 'Pack Light', rule: 'I bring no {backpack} stratagem (backpack-fed weapons stay legal)', accountability: 'loadout', scope: 'personal' },
+  { id: 'unslung', name: 'Unslung', rule: 'I bring no {pack weapon|packWeapon} (backpacks that carry no gun stay legal)', accountability: 'loadout', scope: 'personal' },
   { id: 'thirsty', name: 'Thirsty', rule: 'I call no {resupply} and take none from others', accountability: 'field', scope: 'personal' },
   { id: 'emptyPockets', name: 'Empty Pockets', rule: 'I equip no {booster}', accountability: 'loadout', scope: 'personal' },
   { id: 'antiTankAbstinent', name: 'Anti-Tank Abstinent', rule: 'I carry nothing {anti-tank|antiTank} (no stratagem, weapon or grenade)', accountability: 'loadout', scope: 'personal' },

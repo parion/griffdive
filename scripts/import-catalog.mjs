@@ -86,6 +86,7 @@ function toItem(raw, categoryOverride) {
   if ('imageURL' in raw) item.imageURL = raw.imageURL.replace(/\.svg$/, '.webp')
   if ('passive' in raw) item.passive = raw.passive
   Object.assign(item, ITEM_OVERRIDES[item.id])
+  if ('antitank' in item || WIKI_ANTITANK.has(item.id)) item.antitank = WIKI_ANTITANK.has(item.id)
   return item
 }
 
@@ -112,6 +113,57 @@ const EXCLUDED_WARBOND_CODES = new Set(['warbond2'])
 
 // Local corrections to the vendored upstream snapshot, applied after conversion
 // so a catalog refresh re-applies them instead of reverting the generated data.
+// The `antitank` flag follows the wiki's Anti-Tank trait list
+// (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank), not upstream's: it
+// feeds the Anti-Tank Abstinent pact ban (shared/engine/pacts.ts) and the AT
+// badge (app/components/item/ItemCard.vue). An item not listed here is not AT.
+const WIKI_ANTITANK = new Set([
+  '40kmeltagun',
+  'aac8autocannonsentry',
+  'amls4xrocketsentry',
+  'arc3arcthrower',
+  'axarc3k9',
+  'b100portablehellbomb',
+  'bmdc4pack',
+  'cqc20breachinghammer',
+  'cqc9defoliationtool',
+  'eagle110mmrocketpods',
+  'eagle500kgbomb',
+  'eagleairstrike',
+  'eaglestrafingrun',
+  'eat12antitankemplacement',
+  'eat17expendableantitank',
+  'exo45patriotexosuit',
+  'exo49emancipatorexosuit',
+  'exo51lumbererexosuit',
+  'faf14spear',
+  'g123thermitegrenade',
+  'g60antitankseeker',
+  'gr8recoillessrifle',
+  'las44nova',
+  'las99quasarcannon',
+  'leveller',
+  'md17antitankmines',
+  'meltamine',
+  'mls4xcommando',
+  'ms11solosilo',
+  'orbital120mmhebarrage',
+  'orbital380mmhebarrage',
+  'orbitalemsstrike',
+  'orbitallaser',
+  'orbitalprecisionstrike',
+  'orbitalrailcannonstrike',
+  'orbitalwalkingbarrage',
+  'p33missilepistol',
+  'p34breacher',
+  'rs422railgun',
+  's11speargun',
+  'stax3wasplauncher',
+  'td110maelstrom',
+  'td220bastion',
+  'tm01luremine',
+])
+
 // Upstream's `antitank` flag is a game-truth claim, not an opaque tag: it feeds
 // the Anti-Tank Abstinent pact ban (shared/engine/pacts.ts) and the AT badge
 // (app/components/item/ItemCard.vue). Keyed by item id.

@@ -49,6 +49,7 @@ describe('eligibleMisfortunes', () => {
     expect(ids).toContain('noBackpacks')
     expect(ids).toContain('pacifist')
     expect(ids).toContain('meleeOnly')
+    expect(ids).toContain('noPackWeapons')
   })
 
   it('keeps Oops, All Airstrikes off the wheel until every diver can field four', () => {
