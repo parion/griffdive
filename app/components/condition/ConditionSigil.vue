@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
 const paths: Record<string, string[]> = {
   noBackpacks: ['M8 9h16v13H8z', 'M12 9V6a4 4 0 0 1 8 0v3', 'M8 15h16'],
   packLight: ['M8 9h16v13H8z', 'M12 9V6a4 4 0 0 1 8 0v3', 'M8 15h16'],
+  noPackWeapons: ['M8 9h16v13H8z', 'M12 9V6a4 4 0 0 1 8 0v3', 'M4 4l16 16'],
+  unslung: ['M8 9h16v13H8z', 'M12 9V6a4 4 0 0 1 8 0v3', 'M4 4l16 16'],
   noSentries: ['M6 18h20', 'M9 18v-4h14v4', 'M12 14V9h8v5', 'M16 9V5'],
   openField: ['M6 19h20', 'M10 19v-5h12v5', 'M13 14l3-5 3 5'],
   noBoosters: ['M10 18h6l-1 4h-4z', 'M11 18V9l5-5 2 2-4 4v8'],

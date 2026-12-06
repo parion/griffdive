@@ -148,7 +148,8 @@ top of the ladder:
 
 | Directive (id) | Rule | Risk d3→10 | Accountable via |
 | --- | --- | --- | --- |
-| Bare Backs (`noBackpacks`) | No backpack stratagems | 1 → 1 | loadout |
+| Bare Backs (`noBackpacks`) | No backpack stratagems (pack weapons stay legal) | 1 → 1 | loadout |
+| Hands Free (`noPackWeapons`) | No pack weapons (backpack-fed guns: Autocannon, Spear, Apex, C4 Pack…) | 1 → 3 | loadout |
 | Stand Down (`noSentries`) | No sentry stratagems (the EMS Mortar Sentry included) | 1 → 1 | loadout |
 | Clean Living (`noBoosters`) | No boosters equipped | 1 → 1 | loadout |
 | Ration Cut (`noResupplies`) | Nobody calls a resupply | 1 → 3 | field |
@@ -370,7 +371,8 @@ Starter catalog:
 
 | Pact | Rule | Risk d3→10 | Accountable via |
 | --- | --- | --- | --- |
-| Pack Light | I bring no backpack stratagem | 1 → 1 | loadout |
+| Pack Light | I bring no backpack stratagem (pack weapons stay legal) | 1 → 1 | loadout |
+| Unslung | I bring no pack weapon (never offered with Primary Concern, which already bans them) | 1 → 3 | loadout |
 | Thirsty | I call no resupply and take none from others | 1 → 2 | field |
 | Empty Pockets | I equip no booster | 1 → 1 | loadout |
 | Anti-Tank Abstinent | I carry nothing anti-tank (no stratagem, weapon or grenade) | 1 → 4 | loadout |
@@ -387,6 +389,28 @@ Starter catalog:
 | Radio Silence | I call no stratagem: red, blue, green or yellow alike (Reinforce excepted) | 3 → 4 | field |
 | Cold Steel | Every kill I score is a melee kill (stats: kills = melee kills) | 2 → 3 | stats |
 | Clean Hands | I deal no friendly-fire damage | 1 → 2 | stats |
+
+**Backpacks vs pack weapons.** A stratagem tagged `Backpacks` *and* `Weapons` is a **pack weapon**
+(Maxigun, Autocannon, Recoilless, Spear, W.A.S.P., Airburst, Belt-Fed GL, Cremator, Apex, C4 Pack).
+Bare Backs / Pack Light ban only the guns-free packs (jump, hover, warp, shields, Guard Dogs,
+Supply Pack, Portable Hellbomb); Hands Free / Unslung ban only pack weapons. The old single rule
+banned both and, drawn often, stripped most of a loadout's blue stratagems.
+
+**Boosters are bannable.** Clean Living and Empty Pockets ride the same ban table as stratagem
+rules (`MISFORTUNE_BANS_STRATAGEM`, `PACT_BANS_STRATAGEM`), so the Kit greys the booster slot. They
+never count toward the four-stratagem floor.
+
+**The two rules of Griffdiving.** *Team kills don't count* and *shit happens*. Griffdive is a
+companion app on the honor system, not an enforcer: a rule that real-time play can't hold perfectly
+(a non-lethal stratagem killing a stray enemy, a flyer chasing a melee-only squad, HD2 mis-crediting
+a saber kill) is a known wrinkle, not a reason to add leeway numbers or pull the rule.
+
+**Anti-tank.** The `antitank` flag mirrors the wiki's Anti-Tank trait list
+(helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank), applied by the importer's `WIKI_ANTITANK`
+set, plus items whose own wiki page lists Anti-Tank armor penetration on their main attack (Giga,
+Ultimatum, Epoch, Apex, Eagle Gas Airstrike) that the list omits. The De-Escalator is Anti-Tank only
+on its arc splash, so it stays off. Weapons that only penetrate heavy armor (Laser Cannon, HMG, Anti-Materiel Rifle, Dynamite)
+are not on it. Refresh the set when the wiki changes.
 
 ### Rules glossary — keywords
 
@@ -891,7 +915,8 @@ never won, so it is never taken.
 (`stars === maxStarsFor(difficulty)`) the mission offers one **bonus honors** contest (a
 Mario-Party bonus star): a random stat from HD2's end-of-mission screen — kills, accuracy, deaths,
 stims, samples, friendly fire, … — with a winning direction (*most* or *least*), each entry in
-`BONUS_STATS` (`shared/engine/config.ts`). Honors are a **limited prize** (`bonusEligibleFor`): the
+`BONUS_STATS` (`shared/engine/config.ts`). *Times reinforcing* counts reinforcements the diver
+called for squadmates, so it awards the **most**. Honors are a **limited prize** (`bonusEligibleFor`): the
 token only lands when the **squad-size cadence** is due — `BONUS_TOKEN_INTERVAL` awards a
 four-diver squad every mission, a three- or two-diver squad every other mission, and a solo diver
 every third. The report form says whether honors are due (or why not and when they return,
