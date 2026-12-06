@@ -407,7 +407,9 @@ a saber kill) is a known wrinkle, not a reason to add leeway numbers or pull the
 
 **Anti-tank.** The `antitank` flag mirrors the wiki's Anti-Tank trait list
 (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank), applied by the importer's `WIKI_ANTITANK`
-set. Weapons that only penetrate heavy armor (Laser Cannon, HMG, Anti-Materiel Rifle, Dynamite)
+set, plus items whose own wiki page lists Anti-Tank armor penetration on their main attack (Giga,
+Ultimatum, Epoch, Apex, Eagle Gas Airstrike) that the list omits. The De-Escalator is Anti-Tank only
+on its arc splash, so it stays off. Weapons that only penetrate heavy armor (Laser Cannon, HMG, Anti-Materiel Rifle, Dynamite)
 are not on it. Refresh the set when the wiki changes.
 
 ### Rules glossary — keywords

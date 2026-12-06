@@ -114,13 +114,16 @@ const EXCLUDED_WARBOND_CODES = new Set(['warbond2'])
 // Local corrections to the vendored upstream snapshot, applied after conversion
 // so a catalog refresh re-applies them instead of reverting the generated data.
 // The `antitank` flag follows the wiki's Anti-Tank trait list
-// (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank), not upstream's: it
+// (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank) plus items whose own page
+// lists an Anti-Tank armor penetration on their main attack (Giga, Ultimatum,
+// Epoch, Apex, Eagle Gas Airstrike) — the list omits them. Not upstream's: it
 // feeds the Anti-Tank Abstinent pact ban (shared/engine/pacts.ts) and the AT
 // badge (app/components/item/ItemCard.vue). An item not listed here is not AT.
 const WIKI_ANTITANK = new Set([
   '40kmeltagun',
   'aac8autocannonsentry',
   'amls4xrocketsentry',
+  'amw20apex',
   'arc3arcthrower',
   'axarc3k9',
   'b100portablehellbomb',
@@ -130,6 +133,7 @@ const WIKI_ANTITANK = new Set([
   'eagle110mmrocketpods',
   'eagle500kgbomb',
   'eagleairstrike',
+  'eaglegasairstrike',
   'eaglestrafingrun',
   'eat12antitankemplacement',
   'eat17expendableantitank',
@@ -138,7 +142,9 @@ const WIKI_ANTITANK = new Set([
   'exo51lumbererexosuit',
   'faf14spear',
   'g123thermitegrenade',
+  'g48giga',
   'g60antitankseeker',
+  'gp20ultimatum',
   'gr8recoillessrifle',
   'las44nova',
   'las99quasarcannon',
@@ -156,6 +162,7 @@ const WIKI_ANTITANK = new Set([
   'orbitalwalkingbarrage',
   'p33missilepistol',
   'p34breacher',
+  'plas45epoch',
   'rs422railgun',
   's11speargun',
   'stax3wasplauncher',

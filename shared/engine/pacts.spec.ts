@@ -313,7 +313,7 @@ describe('anti-tank flag', () => {
     for (const id of ['las98lasercannon', 'mg206heavymachinegun', 'apw1antimaterielrifle', 'ted63throwabledynamite']) {
       expect(ITEMS_BY_ID.get(id)?.antitank).toBe(false)
     }
-    for (const id of ['gr8recoillessrifle', 'faf14spear', 'eat17expendableantitank', 'g123thermitegrenade', 'aac8autocannonsentry', 'eagleairstrike']) {
+    for (const id of ['gr8recoillessrifle', 'faf14spear', 'eat17expendableantitank', 'g123thermitegrenade', 'aac8autocannonsentry', 'eagleairstrike', 'g48giga', 'plas45epoch']) {
       expect(ITEMS_BY_ID.get(id)?.antitank).toBe(true)
     }
   })
