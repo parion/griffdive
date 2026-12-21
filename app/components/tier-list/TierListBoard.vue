@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { griffNames } from '~/utils/griffNames'
 import type { Item, Tier } from '~~/shared/data/types'
 import { TIERS, tieredCatalog } from '~~/shared/engine/tierList'
 import type { TierList } from '~~/shared/engine/tierList'
@@ -49,7 +50,7 @@ function unrated(item: Item): boolean {
 const needle = computed(() => props.query.trim().toLowerCase())
 
 function matches(item: Item): boolean {
-  return !needle.value || item.displayName.toLowerCase().includes(needle.value)
+  return !needle.value || item.displayName.toLowerCase().includes(needle.value) || !!griffNames[item.displayName]?.toLowerCase().includes(needle.value)
 }
 
 // Within a row, items keep the Tier Maker's section order (weapons, then

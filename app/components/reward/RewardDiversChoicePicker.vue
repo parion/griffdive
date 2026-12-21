@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { griffNames } from '~/utils/griffNames'
 import { TIER_RANK } from '~~/shared/data/catalog'
 import type { Item, ItemCategory } from '~~/shared/data/types'
 
@@ -34,7 +35,7 @@ const filtered = computed(() =>
       return false
     }
     const query = search.value.trim().toLowerCase()
-    if (query && !item.displayName.toLowerCase().includes(query) && !item.id.includes(query)) {
+    if (query && !item.displayName.toLowerCase().includes(query) && !item.id.includes(query) && !griffNames[item.displayName]?.toLowerCase().includes(query)) {
       return false
     }
     return true

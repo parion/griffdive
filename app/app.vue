@@ -13,6 +13,39 @@ const { online } = useSessionStore()
 const { standalone, mainOrigin } = useTiersSite()
 // The Tier Maker wears its own brand; only the logo leads back to the game.
 const inMaker = computed(() => standalone || route.name === 'tiers')
+
+const localeKey = 'griffdive:locale'
+const chinese = ref(false)
+onMounted(async () => {
+  try {
+    chinese.value = localStorage.getItem(localeKey) === 'zh-CN'
+  }
+  catch {
+    // Storage may be disabled.
+  }
+  if (chinese.value) {
+    const { installChinese } = await import('~/locales/zh-CN.js')
+    installChinese()
+  }
+})
+useHead(() => ({ htmlAttrs: { lang: chinese.value ? 'zh-CN' : 'en' } }))
+
+async function switchLanguage() {
+  const next = !chinese.value
+  try {
+    localStorage.setItem(localeKey, next ? 'zh-CN' : 'en')
+  }
+  catch {
+    // Allow switching for this page even without persistent storage.
+  }
+  if (!next) {
+    window.location.reload()
+    return
+  }
+  const { installChinese } = await import('~/locales/zh-CN.js')
+  chinese.value = true
+  installChinese()
+}
 </script>
 
 <template>
@@ -88,6 +121,15 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
           :class="{ maker: inMaker }"
           aria-label="Ship"
         >
+          <button
+            type="button"
+            class="icon-btn locale-toggle"
+            translate="no"
+            :lang="chinese ? 'en' : 'zh-CN'"
+            @click="switchLanguage"
+          >
+            {{ chinese ? 'English' : '简中' }}
+          </button>
           <a
             v-if="standalone"
             class="icon-btn navb play-link"
@@ -234,6 +276,7 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
 .nav-icon { width: 20px; height: 20px; }
 .nav-icon.star { color: var(--gold); }
 .phone-label { display: none; }
+.locale-toggle { white-space: nowrap; font-size: 12px; padding: 0 4px; }
 
 @media (max-width: 720px) {
   .term-header { padding: 0 12px; gap: 8px; }
@@ -261,5 +304,18 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
   .term-header { gap: 6px; padding: 0 8px; }
   .brand-word { font-size: 13px; letter-spacing: 0.02em; }
   .navb { gap: 4px; padding: 0 5px; letter-spacing: 0.02em; }
+}
+</style>
+
+<style>
+html[lang="zh-CN"] {
+  body { font-family: "Chakra Petch", "Microsoft YaHei UI", "PingFang SC", sans-serif; }
+  :is(.disp, .cap, .lbl, .btn, .host-label, .hero-title, .hero-title-is, button) { letter-spacing: .025em; }
+  .hero-title { line-height: 1.09; }
+  .hero-title .gold { white-space: nowrap; }
+  .hero-title-is { font-style: normal; }
+  .btn, .cap { line-height: 1.35; }
+  .condition-rule-text { line-height: 1.55; }
+  .hero-lede, .beat p { line-height: 1.7; }
 }
 </style>
