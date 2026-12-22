@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { Arrow } from '~~/shared/engine/hero'
 
-defineProps<{
-  disabled?: boolean
-}>()
-
 const emit = defineEmits<{
   press: [arrow: Arrow]
 }>()
@@ -45,7 +41,6 @@ function key(event: KeyboardEvent, arrow: Arrow): void {
       class="pad-btn"
       :class="`pad-${button.arrow}`"
       :aria-label="button.label"
-      :disabled="disabled"
       @pointerdown="down($event, button.arrow)"
       @keydown="key($event, button.arrow)"
       @contextmenu.prevent
@@ -55,10 +50,6 @@ function key(event: KeyboardEvent, arrow: Arrow): void {
         state="done"
       />
     </button>
-    <span
-      class="pad-hub"
-      aria-hidden="true"
-    />
   </div>
 </template>
 
@@ -70,8 +61,10 @@ function key(event: KeyboardEvent, arrow: Arrow): void {
   grid-template-rows: repeat(3, var(--cell));
   grid-template-areas:
     '. u .'
-    'l h r'
+    'l . r'
     '. d .';
+  flex: none;
+  gap: 4px;
   justify-content: center;
   touch-action: none;
   user-select: none;
@@ -83,29 +76,21 @@ function key(event: KeyboardEvent, arrow: Arrow): void {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--line-4);
+  border: 0;
   background: var(--raised);
-  color: var(--gold);
   font-size: calc(var(--cell) * 0.42);
   touch-action: none;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-.pad-btn:active:not(:disabled) {
-  background: rgba(255, 214, 66, 0.18);
+.pad-btn:active {
+  background: var(--line-4);
   transform: scale(0.94);
 }
 
-.pad-btn:disabled { opacity: 0.4; }
 .pad-U { grid-area: u; }
 .pad-L { grid-area: l; }
 .pad-R { grid-area: r; }
 .pad-D { grid-area: d; }
-
-.pad-hub {
-  grid-area: h;
-  background: var(--panel);
-  border: 1px solid var(--line-2);
-}
 </style>

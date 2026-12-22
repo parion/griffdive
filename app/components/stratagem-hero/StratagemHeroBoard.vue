@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { heroStratagem } from '~~/shared/data/stratagemCodes'
 import { HERO_ROUND_MS } from '~~/shared/engine/config'
-import { heroCodeOf, heroRoundSize } from '~~/shared/engine/hero'
+import { heroCodeOf } from '~~/shared/engine/hero'
 import type { Arrow, HeroRun } from '~~/shared/engine/hero'
 import type { HeroPhase } from '~/composables/useStratagemHero'
 
@@ -10,7 +10,9 @@ const props = defineProps<{
   phase: HeroPhase
   targetRound: number | null
   misses: number
+  wrong?: boolean
   untimed?: boolean
+  showScore?: boolean
 }>()
 
 const QUEUE = 4
@@ -23,118 +25,115 @@ const arrows = computed(() => [...code.value] as Arrow[])
 const upcoming = computed(() =>
   props.run ? props.run.codes.slice(props.run.codeIndex + 1, props.run.codeIndex + 1 + QUEUE) : [])
 const round = computed(() => props.run?.round ?? 1)
-const left = computed(() => (props.run ? props.run.codes.length - props.run.codeIndex : heroRoundSize(1)))
 const timePct = computed(() => (props.run ? Math.max(0, props.run.remainingMs / HERO_ROUND_MS) * 100 : 100))
 const low = computed(() => !props.untimed && timePct.value < 30)
-const intermission = computed(() => props.run?.status === 'intermission')
-const clear = computed(() => props.run?.lastClear ?? null)
+const playing = computed(() => props.run?.status === 'playing')
+// The target round's clear holds here too, until the reducer verifies the run.
+const cleared = computed(() => props.run?.status === 'intermission' || props.run?.status === 'cleared')
 
 // Screen readers hear the code to type whenever it changes.
 const announcement = computed(() => {
   if (props.phase === 'ready') {
-    return 'Press any arrow to start.'
+    return 'Press any arrow'
   }
-  if (intermission.value && clear.value) {
-    return `Round ${clear.value.round} cleared.`
+  if (cleared.value) {
+    return `Round ${round.value} clear`
   }
-  return current.value ? `${current.value.name}: ${arrows.value.map(arrow => ARROW_WORDS[arrow]).join(', ')}` : ''
+  return playing.value && current.value
+    ? `${current.value.name}: ${arrows.value.map(arrow => ARROW_WORDS[arrow]).join(', ')}`
+    : ''
 })
 
-// A wrong arrow shakes the code row (a red flash under reduced motion).
-const shaking = ref(false)
-let shakeTimer: ReturnType<typeof setTimeout> | undefined
+const codeRow = useTemplateRef<HTMLElement>('codeRow')
 watch(() => props.misses, () => {
-  shaking.value = false
-  clearTimeout(shakeTimer)
-  nextTick(() => {
-    shaking.value = true
-    shakeTimer = setTimeout(() => (shaking.value = false), 320)
-  })
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return
+  }
+  codeRow.value?.animate(
+    [0, -14, 14, -8, 8, 0].map(x => ({ transform: `translateX(${x}px)` })),
+    { duration: 240 },
+  )
 })
-onBeforeUnmount(() => clearTimeout(shakeTimer))
 </script>
 
 <template>
   <div
-    class="board panel"
+    class="board"
     :data-round="round"
-    :data-code="phase === 'running' && !intermission ? code : ''"
+    :data-code="playing ? code : ''"
     :data-status="run?.status ?? phase"
   >
-    <div class="board-top">
-      <span class="lbl">Round <b>{{ round }}</b><template v-if="targetRound"> / {{ targetRound }}</template></span>
-      <span class="lbl">{{ left }} left</span>
-      <span class="lbl score">Score <b>{{ run?.score ?? 0 }}</b></span>
-    </div>
-
     <div
-      v-if="phase === 'ready'"
-      class="board-ready"
+      v-if="!run"
+      class="board-big"
     >
-      <p class="disp ready-title">
-        Press any stratagem input
+      <p class="disp big">
+        Round {{ round }}
       </p>
-      <p class="cap">
-        Arrows or WASD · d-pad · controller
+      <slot name="ready" />
+      <p
+        class="disp prompt"
+        :class="{ waiting: phase !== 'ready' }"
+      >
+        Press any arrow
       </p>
     </div>
 
     <div
-      v-else-if="intermission && clear"
-      class="board-clear"
+      v-else-if="cleared"
+      class="board-big"
     >
-      <p class="disp clear-title slam">
-        Round {{ clear.round }} clear
+      <p class="disp big slam">
+        Round {{ round }}<br>clear
       </p>
-      <dl class="bonus">
-        <dt>Round bonus</dt><dd>{{ clear.roundBonus }}</dd>
-        <template v-if="!untimed">
-          <dt>Time bonus</dt><dd>{{ clear.timeBonus }}</dd>
-        </template>
-        <dt>Perfect</dt><dd>{{ clear.perfectBonus || '—' }}</dd>
-      </dl>
     </div>
 
-    <div
-      v-else-if="current"
-      class="board-play"
-    >
+    <template v-else-if="current">
+      <div class="hud disp">
+        <span>Round <b>{{ round }}</b><template v-if="targetRound"> / {{ targetRound }}</template></span>
+        <span
+          v-if="showScore"
+          class="score"
+        >{{ run.score }}</span>
+      </div>
       <div class="queue">
-        <div class="now">
+        <div class="tile now">
           <StratagemHeroIcon :stratagem-id="current.id" />
         </div>
         <div
-          v-for="(id, index) in upcoming"
-          :key="`${run?.round}-${(run?.codeIndex ?? 0) + index}`"
-          class="next"
+          v-for="slot in QUEUE"
+          :key="slot"
+          class="tile"
         >
-          <StratagemHeroIcon :stratagem-id="id" />
+          <StratagemHeroIcon
+            v-if="upcoming[slot - 1]"
+            :stratagem-id="upcoming[slot - 1]!"
+          />
         </div>
       </div>
       <p class="name">
         {{ current.name }}
       </p>
       <div
+        ref="codeRow"
         class="code"
-        :class="{ shake: shaking }"
+        :class="{ wrong }"
       >
         <StratagemHeroArrow
           v-for="(arrow, index) in arrows"
           :key="index"
           :arrow="arrow"
-          :state="index < (run?.progress ?? 0) ? 'done' : 'pending'"
+          :state="index < run.progress ? 'done' : 'pending'"
         />
       </div>
-    </div>
-
-    <div
-      v-if="!untimed"
-      class="timer"
-      :class="{ low }"
-      aria-hidden="true"
-    >
-      <span :style="{ width: `${timePct}%` }" />
-    </div>
+      <div
+        class="timer"
+        :class="{ low, untimed }"
+        aria-hidden="true"
+      >
+        <span :style="{ width: `${timePct}%` }" />
+      </div>
+    </template>
 
     <p
       class="sr-only"
@@ -146,104 +145,108 @@ onBeforeUnmount(() => clearTimeout(shakeTimer))
 </template>
 
 <style scoped>
+/* Every size below hangs off the board's own width, never off the stratagem on
+   show, so nothing shifts from one code to the next. The height is the play
+   layout's, which holds the pad still between rounds. */
 .board {
-  display: grid;
-  min-width: 0;
-  gap: var(--sp-5);
-  padding: var(--pad-panel);
-  min-height: 300px;
-  align-content: start;
-}
-
-.board-top {
+  --tile: clamp(40px, max(min(14cqi, 64px), 10.5cqi), 88px);
+  --arrow: min(88px, calc((100cqi - 16px) / 9));
+  container-type: inline-size;
+  flex: none;
   display: flex;
-  justify-content: space-between;
-  gap: var(--sp-4);
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: min(100%, 640px);
+  min-height: 300px;
 }
 
-.board-top .score { margin-left: auto; }
-.board-top b { color: var(--text); font-weight: 700; }
+@media (min-width: 640px) { .board { min-height: 360px; } }
 
-.board-ready,
-.board-clear {
+@media (min-width: 900px) and (min-height: 640px) {
+  .board { width: min(100%, 840px); min-height: 480px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .board { flex: 0 1 640px; gap: 12px; min-height: 0; }
+}
+
+.board-big {
   display: grid;
-  place-items: center;
-  gap: var(--sp-3);
-  min-height: 200px;
+  justify-items: center;
+  gap: 20px;
   text-align: center;
 }
 
-.ready-title,
-.clear-title {
+.big {
   margin: 0;
-  font-size: var(--fs-h1);
+  font-size: clamp(40px, 15cqi, 120px);
   color: var(--gold);
 }
 
 .slam { animation: slam 420ms var(--ease-impact) both; }
+.prompt { margin: 0; font-size: clamp(20px, 3.4cqi, 28px); }
+.prompt.waiting { visibility: hidden; }
 
-.bonus {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: var(--sp-1) var(--sp-6);
-  margin: 0;
-  font-size: var(--fs-sm);
+.hud {
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(22px, 3.6cqi, 30px);
+  line-height: 1;
 }
 
-.bonus dt { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-.bonus dd { margin: 0; text-align: right; color: var(--text); font-weight: 700; }
-
-.board-play {
-  display: grid;
-  gap: var(--sp-4);
-  justify-items: center;
-}
+.hud b { color: var(--gold); font-weight: inherit; }
+.score { color: var(--gold); }
 
 .queue {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
-  gap: var(--sp-3);
-  align-items: end;
-  width: min(100%, 420px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
 }
 
-.now { outline: 2px solid var(--gold); outline-offset: 2px; }
-.next { opacity: 0.55; }
+.tile {
+  flex: none;
+  width: var(--tile);
+  height: var(--tile);
+  opacity: 0.5;
+}
+
+.tile.now {
+  width: calc(var(--tile) * 2);
+  height: calc(var(--tile) * 2);
+  margin-right: 6px;
+  outline: 3px solid var(--gold);
+  opacity: 1;
+}
 
 .name {
   margin: 0;
-  min-height: 1.4em;
-  font-size: var(--fs-body);
+  overflow: hidden;
+  font-size: clamp(14px, max(min(4.4cqi, 20px), 3.2cqi), 28px);
   font-weight: 700;
-  text-transform: uppercase;
+  line-height: 1.7;
   letter-spacing: 0.08em;
   text-align: center;
-  color: var(--gold);
-  background: rgba(255, 214, 66, 0.08);
-  padding: var(--sp-1) var(--sp-4);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--on-gold);
+  background: var(--gold);
 }
 
 .code {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--sp-2);
-  font-size: clamp(32px, 7vw, 48px);
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid transparent;
-  transition: border-color var(--dur-fast) var(--ease-out);
+  gap: 2px;
+  height: var(--arrow);
+  font-size: var(--arrow);
 }
 
-.code.shake {
-  border-color: var(--red);
-  animation: glitch 320ms linear both;
-}
+.code.wrong :deep(.arrow) { fill: var(--red); }
 
-.timer {
-  height: 8px;
-  background: var(--rail);
-  border: 1px solid var(--line-2);
-}
+.timer { height: clamp(18px, 3cqi, 26px); background: var(--raised); }
+.timer.untimed { visibility: hidden; }
 
 .timer span {
   display: block;

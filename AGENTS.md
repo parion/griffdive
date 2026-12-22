@@ -21,7 +21,7 @@ A loaded file is mandatory instructions that override defaults.
 | Topic | File | Load when |
 | --- | --- | --- |
 | Core loop, directives (misfortunes), strains, Major Orders, pacts, Redemption (stratagem arcade), condition scaling, reward math, Brasch's Bargains (credits), tokens/honors, inventory, mid-crusade joining, save model | [`docs/agents/game-rules.md`](./docs/agents/game-rules.md) | changing `shared/engine/**` or `shared/data/**`, rules, reward math, or player-facing copy |
-| Design north star, Destroyer Terminal design language, tokens/utilities/motion | [`docs/agents/design-language.md`](./docs/agents/design-language.md) | any component, CSS, motion, or layout work |
+| Design north star, the "Less is more" direction, Destroyer Terminal design language, tokens/utilities/motion | [`docs/agents/design-language.md`](./docs/agents/design-language.md) | any component, CSS, motion, or layout work |
 | Architecture, directory map, sync protocol, rooms, saved dives, Steam lobby codes, matchmaking | [`docs/agents/server-architecture.md`](./docs/agents/server-architecture.md) | navigating the tree, or server/WebSocket/room work |
 | Deployment, hosting, monitoring, CI/CD | [`docs/agents/deployment.md`](./docs/agents/deployment.md) | Fly.io, Docker, metrics, or GitHub Actions |
 | Data catalog (items, warbonds, tiers, upstream import) | [`docs/agents/data-catalog.md`](./docs/agents/data-catalog.md) | item/warbond data or `scripts/import-catalog.mjs` |

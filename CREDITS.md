@@ -36,6 +36,8 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 - The Redemption / Drill arcade is modelled on Stratagem Hero, the arcade cabinet aboard the Super
   Destroyer in Helldivers 2 (Arrowhead Game Studios); drizzer14's web version showed how well it
   plays in a browser. Griffdive's arcade is its own code.
+- The mission-call icons (Reinforce, Resupply, Eagle Rearm and the rest) are original Griffdive art,
+  in `app/utils/missionCallArt.ts`.
 
 ## Equipment images
 

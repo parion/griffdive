@@ -201,9 +201,10 @@ Each phase lands shippable. Update the relevant `docs/agents/` files (commands, 
   hand-maintained with a coverage spec. Follow-ups: Redemption clear-rate telemetry by difficulty
   band (aggregate only) to tune *Martyrdom*'s risk slope; show codes on Kit/Armory cards; a
   "my loadout" Drill pool; an ephemeral spectator ping ("R4/9"); a "fastest redemption" honors
-  stat; synthesized arcade sound behind a mute toggle; Nvigneux art for the mission stratagems
-  (initial tiles today); let the host open a run for a diver from the roster (the server already
-  allows it).
+  stat; synthesized arcade sound behind a mute toggle (awaiting the owner's OK); let the host open a run for a diver from the roster (the server already
+  allows it). **Cabinet redesign (2026-12-22):** the first screen in the "Less is more"
+  direction ([design-language.md](./design-language.md)) — no briefing, one full-screen stage,
+  original mission-call icons.
 - **Phase 5 — Post-v1 backlog.** Specialists (PC parity), heat
   ladders/bounties (N51; spec'd and gated), endless mode, accounts + cloud saves, i18n, and a
   hosted tier-list marketplace (publish, browse and rank community lists) as a feature of the

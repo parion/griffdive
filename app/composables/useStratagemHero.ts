@@ -1,5 +1,7 @@
 import { useEventListener } from '@vueuse/core'
-import { heroStart, heroStep } from '~~/shared/engine/hero'
+import { ITEMS_BY_ID } from '~~/shared/data/catalog'
+import { itemImageUrl } from '~~/shared/data/images'
+import { heroRoundCodes, heroStart, heroStep } from '~~/shared/engine/hero'
 import type { Arrow, HeroOptions, HeroRun, HeroTranscript } from '~~/shared/engine/hero'
 
 export type HeroPhase = 'idle' | 'ready' | 'running' | 'done'
@@ -17,6 +19,22 @@ const KEY_ARROWS: Readonly<Record<string, Arrow>> = {
 
 // The standard gamepad mapping's d-pad buttons.
 const PAD_BUTTONS: readonly [number, Arrow][] = [[12, 'U'], [13, 'D'], [14, 'L'], [15, 'R']]
+
+// Fetches the art of the first rounds while the cabinet waits for its first
+// arrow, so no tile pops in after its code is on the clock.
+const PRELOAD_ROUNDS = 4
+function preloadArt(seed: number, options: HeroOptions): void {
+  const rounds = Math.min(options.targetRound ?? PRELOAD_ROUNDS, PRELOAD_ROUNDS)
+  for (let round = 1; round <= rounds; round++) {
+    for (const id of heroRoundCodes(seed, round, options)) {
+      const item = ITEMS_BY_ID.get(id)
+      const url = item && itemImageUrl(item)
+      if (url) {
+        new Image().src = url
+      }
+    }
+  }
+}
 
 // Drives one arcade run in the browser. Every rule goes through the engine's
 // heroStep; this only keeps the clock, reads the controls and records the
@@ -83,6 +101,7 @@ export function useStratagemHero() {
     inputs = ''
     gaps = []
     phase.value = 'ready'
+    preloadArt(nextSeed, nextOptions)
     startLoop()
   }
 

@@ -22,7 +22,6 @@ const newBest = ref(false)
 const finished = ref<{ score: number, round: number } | null>(null)
 
 const best = computed(() => records.best(category.value, untimed.value))
-const live = computed(() => hero.phase.value === 'ready' || hero.phase.value === 'running')
 
 function arm(): void {
   newBest.value = false
@@ -38,7 +37,7 @@ function record(): void {
   }
   const result = { score: run.score, round: run.totals.roundsCleared }
   finished.value = result
-  newBest.value = records.submit(category.value, untimed.value, result)
+  newBest.value = records.submit(category.value, untimed.value, result) && result.score > 0
 }
 
 function stop(): void {
@@ -80,33 +79,27 @@ onMounted(arm)
 
     <div class="drill-grid">
       <section class="drill-main">
-        <StratagemHeroBoard
+        <StratagemHeroCabinet
+          class="drill-cabinet"
           :run="hero.run.value"
           :phase="hero.phase.value"
           :target-round="null"
           :misses="hero.misses.value"
           :untimed="untimed"
-        />
-
-        <div
-          v-if="hero.phase.value === 'done' || (hero.phase.value === 'idle' && finished)"
-          class="result panel"
-          role="status"
+          :over="finished !== null"
+          show-score
+          @press="hero.press"
         >
-          <p class="disp result-title">
-            {{ newBest ? 'New personal best' : 'Run over' }}
-          </p>
-          <p class="cap">
-            Rounds cleared <b>{{ finished?.round ?? 0 }}</b> · Score <b>{{ finished?.score ?? 0 }}</b>
-          </p>
-          <button
-            type="button"
-            class="btn primary"
-            @click="arm"
+          <StratagemHeroVerdict
+            :title="newBest ? 'New personal best' : 'Run over'"
+            action="Again"
+            @action="arm"
           >
-            Again
-          </button>
-        </div>
+            <p class="result">
+              Rounds <b>{{ finished?.round }}</b> · Score <b>{{ finished?.score }}</b>
+            </p>
+          </StratagemHeroVerdict>
+        </StratagemHeroCabinet>
 
         <button
           v-if="untimed && hero.phase.value === 'running'"
@@ -116,12 +109,6 @@ onMounted(arm)
         >
           End run
         </button>
-
-        <StratagemHeroPad
-          class="drill-pad"
-          :disabled="!live"
-          @press="hero.press"
-        />
       </section>
 
       <aside class="drill-side panel">
@@ -185,6 +172,9 @@ onMounted(arm)
 </template>
 
 <style scoped>
+/* The board sizes itself from its container, so the page must not shrink to it. */
+.drill { width: 100%; }
+
 .drill-sub {
   margin: var(--sp-2) 0 0;
   max-width: 60ch;
@@ -210,26 +200,10 @@ onMounted(arm)
   align-content: start;
 }
 
-.result {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-3);
-  padding: var(--pad-panel);
-  text-align: center;
-}
+.drill-cabinet { min-height: 540px; }
 
-.result-title {
-  margin: 0;
-  font-size: var(--fs-h1);
-  color: var(--gold);
-}
-
-.drill-pad { margin-top: var(--sp-3); }
-
-/* Desktop players type on the keyboard; the pad is for touch. */
-@media (hover: hover) and (pointer: fine) {
-  .drill-pad { display: none; }
-}
+.result { margin: 0; color: var(--khaki); }
+.result b { color: var(--gold); }
 
 .drill-side {
   display: grid;

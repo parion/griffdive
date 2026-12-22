@@ -47,7 +47,7 @@ test.describe('drill on a phone', () => {
       await pad.getByRole('button', { name: names[arrow] }).tap()
       await page.waitForTimeout(60)
     }
+    await expect(board.locator('.arrow.done')).toHaveCount(0)
     await expect(board).not.toHaveAttribute('data-code', code)
-    await expect(board.locator('.lbl').nth(1)).toContainText('5 left')
   })
 })

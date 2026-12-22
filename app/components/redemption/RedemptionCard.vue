@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { conditionById } from '~~/shared/data/conditions'
 import type { HeroTranscript } from '~~/shared/engine/hero'
-import { redemptionOf, redemptionTargetFor, reinforceBlockedFor } from '~~/shared/engine/selectors'
+import { redemptionOf, redemptionTargetFor, reinforceBlockersFor } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const props = defineProps<{
@@ -14,26 +15,28 @@ const emit = defineEmits<{
 }>()
 
 const open = ref(false)
-const blocked = computed(() => Boolean(props.self && reinforceBlockedFor(props.state, props.self)))
+const blockers = computed(() => (props.self ? reinforceBlockersFor(props.state, props.self) : []))
+const heading = computed(() =>
+  ['Redemption', ...blockers.value.map(id => conditionById(id)?.name ?? id)].join(' · '))
 const earned = computed(() => (props.self ? redemptionOf(props.self).earned : 0))
 const target = computed(() => (props.self ? redemptionTargetFor(props.state, props.self) : 0))
 </script>
 
 <template>
   <article
-    v-if="self && blocked"
-    class="redemption-card cut"
+    v-if="self && blockers.length"
+    class="redemption-card"
   >
     <div class="rc-copy">
-      <span class="cap">Redemption</span>
-      <p class="rc-title">
-        Down? Clear round <b>{{ target }}</b> to earn your reinforce.
+      <span class="lbl gold">{{ heading }}</span>
+      <p class="rc-goal">
+        Clear round {{ target }} to earn your reinforce
       </p>
       <p
         v-if="earned > 0"
         class="rc-earned"
       >
-        Redeemed ×{{ earned }} this mission
+        Redeemed ×{{ earned }}
       </p>
     </div>
     <button
@@ -57,24 +60,21 @@ const target = computed(() => (props.self ? redemptionTargetFor(props.state, pro
 <style scoped>
 .redemption-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-5);
-  padding: var(--pad-panel);
-  background: rgba(255, 214, 66, 0.06);
-  border: 1px solid var(--gold);
+  gap: var(--sp-4) var(--sp-7);
+  padding: var(--sp-5);
+  background: var(--panel);
+  border-left: 4px solid var(--gold);
 }
 
 .rc-copy { display: grid; gap: var(--sp-1); min-width: 0; }
-.rc-copy .cap { color: var(--gold); }
 
-.rc-title {
+.rc-goal {
   margin: 0;
   font-size: var(--fs-body);
-  color: var(--text);
 }
-
-.rc-title b { color: var(--gold); }
 
 .rc-earned {
   margin: 0;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ITEMS_BY_ID } from '~~/shared/data/catalog'
 import { itemImageUrl } from '~~/shared/data/images'
-import { heroStratagem } from '~~/shared/data/stratagemCodes'
+import { MISSION_CALL_ART } from '~/utils/missionCallArt'
 
 const props = defineProps<{
   stratagemId: string
@@ -9,59 +9,67 @@ const props = defineProps<{
 
 const item = computed(() => ITEMS_BY_ID.get(props.stratagemId) ?? null)
 const image = computed(() => (item.value ? itemImageUrl(item.value) : undefined))
-// Mission stratagems carry no catalog art: they read as a yellow call tile.
-const initials = computed(() =>
-  (heroStratagem(props.stratagemId)?.name ?? '?')
-    .split(/[\s-]+/)
-    .filter(word => /^[A-Za-z]/.test(word))
-    .slice(0, 2)
-    .map(word => word[0]!.toUpperCase())
-    .join(''))
+const art = computed(() => MISSION_CALL_ART[props.stratagemId])
 </script>
 
 <template>
-  <span
-    class="hero-icon cut-sm"
-    :class="{ mission: !image }"
+  <img
+    v-if="image"
+    class="hero-icon"
+    :src="image"
+    alt=""
+    draggable="false"
   >
-    <img
-      v-if="image"
-      :src="image"
-      alt=""
-      draggable="false"
-    >
-    <span
-      v-else
-      aria-hidden="true"
-    >{{ initials }}</span>
-  </span>
+  <svg
+    v-else
+    class="hero-icon"
+    viewBox="0 0 96 96"
+    aria-hidden="true"
+  >
+    <path
+      class="frame"
+      d="M2.5 2.5h91v91h-91z"
+    />
+    <template v-if="art">
+      <path
+        class="body"
+        fill-rule="evenodd"
+        :d="art.body"
+      />
+      <path
+        v-if="art.waves"
+        class="waves"
+        :d="art.waves"
+      />
+      <path
+        v-if="art.detail"
+        class="detail"
+        :d="art.detail"
+      />
+    </template>
+  </svg>
 </template>
 
 <style scoped>
+/* The mission yellow and cream match the catalog art's muted frame colours. */
 .hero-icon {
-  display: inline-grid;
-  place-items: center;
+  --call: #d8b848;
+  --call-ground: #151002;
+  --call-light: #fffff0;
+  display: block;
   width: 100%;
-  aspect-ratio: 1;
-  background: var(--raised);
-  border: 1px solid var(--line-3);
-  overflow: hidden;
-}
-
-.hero-icon img {
-  width: 88%;
-  height: 88%;
+  height: 100%;
   object-fit: contain;
 }
 
-.hero-icon.mission {
-  background: rgba(255, 214, 66, 0.12);
-  border-color: var(--gold);
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(14px, 30cqi, 40px);
-  container-type: inline-size;
+.frame { fill: var(--call-ground); stroke: var(--call); stroke-width: 5; }
+.body { fill: var(--call); }
+.waves { fill: none; stroke: var(--call-light); stroke-width: 5; }
+
+.detail {
+  fill: var(--call-light);
+  stroke: var(--call-ground);
+  stroke-width: 5;
+  paint-order: stroke;
 }
 </style>

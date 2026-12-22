@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { conditionById } from '~~/shared/data/conditions'
+import { DialogClose } from 'reka-ui'
 import type { HeroTranscript } from '~~/shared/engine/hero'
-import { redemptionOf, redemptionTargetFor, reinforceBlockersFor } from '~~/shared/engine/selectors'
+import { redemptionOf, redemptionTargetFor } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -21,8 +21,6 @@ const hero = useStratagemHero()
 const redemption = computed(() => redemptionOf(props.diver))
 const openRun = computed(() => redemption.value.run)
 const target = computed(() => openRun.value?.target ?? redemptionTargetFor(props.state, props.diver))
-const blockers = computed(() =>
-  reinforceBlockersFor(props.state, props.diver).map(id => conditionById(id)?.name ?? id))
 
 // The seed this screen last played, and whether a fresh one was requested.
 const playedSeed = ref<number | null>(null)
@@ -30,20 +28,14 @@ const awaitingSeed = ref(false)
 const submittedAt = ref<number | null>(null)
 const refused = ref(false)
 
-const stage = computed<'briefing' | 'arcade' | 'missed' | 'verifying' | 'refused' | 'earned'>(() => {
+const stage = computed<'playing' | 'missed' | 'refused' | 'earned'>(() => {
   if (submittedAt.value !== null) {
     if (redemption.value.earned > submittedAt.value) {
       return 'earned'
     }
-    return refused.value ? 'refused' : 'verifying'
+    return refused.value ? 'refused' : 'playing'
   }
-  if (hero.phase.value === 'ready' || hero.phase.value === 'running') {
-    return 'arcade'
-  }
-  if (hero.phase.value === 'done') {
-    return 'missed'
-  }
-  return 'briefing'
+  return hero.run.value?.status === 'over' ? 'missed' : 'playing'
 })
 
 function armOpenRun(): void {
@@ -86,192 +78,151 @@ watch(hero.phase, (phase) => {
 // A run the reducer would not verify (the mission ended, or a deploy changed
 // the arcade mid-run) leaves the state untouched: stop waiting after a beat.
 let refuseTimer: ReturnType<typeof setTimeout> | undefined
-watch(stage, (next) => {
+watch(submittedAt, (submitted) => {
   clearTimeout(refuseTimer)
-  if (next === 'verifying') {
+  if (submitted !== null) {
     refuseTimer = setTimeout(() => (refused.value = true), 6_000)
   }
 })
 onBeforeUnmount(() => clearTimeout(refuseTimer))
 
 watch(open, (isOpen) => {
-  if (!isOpen) {
-    hero.reset()
-    awaitingSeed.value = false
-    submittedAt.value = null
+  if (isOpen) {
+    start()
+    return
   }
+  // A run closed before its first arrow showed no codes: deal it again as is.
+  if (hero.phase.value === 'ready') {
+    playedSeed.value = null
+  }
+  hero.reset()
+  awaitingSeed.value = false
+  submittedAt.value = null
 })
 
-const reached = computed(() => hero.run.value?.round ?? 0)
+// The dialog would focus its first control, Close, where a stray Enter quits.
+const stageEl = useTemplateRef<HTMLElement>('stageEl')
+function focusStage(event: Event): void {
+  event.preventDefault()
+  stageEl.value?.focus()
+}
+
+const reached = computed(() => hero.run.value?.round ?? 1)
 </script>
 
 <template>
   <AppDialog
     v-model:open="open"
     title="Redemption"
-    :description="`Clear round ${target} to earn your reinforce`"
-    fullscreen="mobile"
-    size="lg"
+    hide-title
+    :show-close="false"
+    fullscreen="always"
     content-class="redemption-dialog"
+    @open-auto-focus="focusStage"
   >
-    <div class="redemption">
-      <template v-if="stage === 'briefing'">
-        <p class="lead">
-          You're down, held by <b>{{ blockers.join(' and ') || 'a no-reinforce rule' }}</b>. Clear
-          <b>round {{ target }}</b> of the stratagem arcade and the squad may reinforce you. The rule
-          still holds; nothing else is lost.
-        </p>
-        <ul class="facts">
-          <li><span class="lbl">Target</span> <b>Round {{ target }}</b></li>
-          <li><span class="lbl">Earned this mission</span> <b>{{ redemption.earned }}</b></li>
-          <li v-if="openRun">
-            <span class="lbl">Tries</span> <b>{{ openRun.tries }}</b>
-          </li>
-        </ul>
-        <p class="cap">
-          Each code refills the bar a little. A wrong arrow restarts the code. The last code of round
-          {{ target }} is Reinforce.
-        </p>
-        <button
-          type="button"
-          class="btn primary cta-sweep"
-          :disabled="awaitingSeed"
-          @click="start"
+    <div
+      ref="stageEl"
+      class="redemption"
+      tabindex="-1"
+    >
+      <DialogClose
+        class="redemption-close"
+        aria-label="Close"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
         >
-          {{ awaitingSeed ? 'Opening the cabinet…' : 'Start the run' }}
-        </button>
-      </template>
+          <path d="M5 5l14 14M19 5 5 19" />
+        </svg>
+      </DialogClose>
 
-      <template v-else-if="stage === 'arcade'">
-        <StratagemHeroBoard
-          :run="hero.run.value"
-          :phase="hero.phase.value"
-          :target-round="target"
-          :misses="hero.misses.value"
+      <StratagemHeroCabinet
+        class="redemption-cabinet"
+        :run="hero.run.value"
+        :phase="hero.phase.value"
+        :target-round="target"
+        :misses="hero.misses.value"
+        :over="stage !== 'playing'"
+        @press="hero.press"
+      >
+        <template #ready>
+          <p class="goal">
+            Clear round {{ target }} to earn your reinforce
+          </p>
+        </template>
+
+        <StratagemHeroVerdict
+          v-if="stage === 'earned'"
+          title="Redeemed"
+          action="Back"
+          @action="open = false"
+        >
+          <p class="goal">
+            Call your reinforce
+          </p>
+        </StratagemHeroVerdict>
+        <StratagemHeroVerdict
+          v-else
+          :title="stage === 'refused' ? 'Run not verified' : `Round ${reached} / ${target}`"
+          tone="red"
+          action="Again"
+          :busy="awaitingSeed"
+          @action="start"
         />
-        <StratagemHeroPad
-          class="redemption-pad"
-          @press="hero.press"
-        />
-      </template>
-
-      <template v-else-if="stage === 'missed'">
-        <p class="disp verdict red">
-          Round {{ reached }} of {{ target }}
-        </p>
-        <p class="lead">
-          The bar ran dry. Catch your breath and go again; retries are free.
-        </p>
-        <button
-          type="button"
-          class="btn primary"
-          @click="start"
-        >
-          Again
-        </button>
-      </template>
-
-      <template v-else-if="stage === 'refused'">
-        <p class="disp verdict red">
-          Run not verified
-        </p>
-        <p class="lead">
-          The squad's terminal couldn't verify that run. Go again.
-        </p>
-        <button
-          type="button"
-          class="btn primary"
-          @click="start"
-        >
-          Again
-        </button>
-      </template>
-
-      <template v-else-if="stage === 'verifying'">
-        <p class="disp verdict">
-          Transmitting…
-        </p>
-        <p class="lead">
-          The squad's terminal is checking your run.
-        </p>
-      </template>
-
-      <template v-else>
-        <p
-          class="disp verdict gold slam"
-          role="status"
-        >
-          Redemption earned
-        </p>
-        <p class="lead">
-          Call your reinforce. Your next Redemption this mission needs round {{ target }}.
-        </p>
-        <button
-          type="button"
-          class="btn primary"
-          @click="open = false"
-        >
-          Back to the fight
-        </button>
-      </template>
+      </StratagemHeroCabinet>
     </div>
   </AppDialog>
 </template>
 
 <style scoped>
 .redemption {
-  display: grid;
-  gap: var(--gap-panel);
-  align-content: start;
-  width: min(100%, 640px);
-  margin: 0 auto;
-  overflow-y: auto;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  outline: none;
 }
 
-.redemption > .btn { justify-self: center; min-width: 14rem; }
-.redemption > .cap { white-space: normal; }
+.redemption-cabinet {
+  flex: 1;
+  padding:
+    calc(env(safe-area-inset-top) + var(--sp-5))
+    calc(env(safe-area-inset-right) + var(--sp-5))
+    calc(env(safe-area-inset-bottom) + var(--sp-5))
+    calc(env(safe-area-inset-left) + var(--sp-5));
+}
 
-.lead {
+.goal {
   margin: 0;
-  font-size: var(--fs-body);
+  font-size: 18px;
   color: var(--khaki);
 }
 
-.lead b { color: var(--text); }
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-6);
-  margin: 0;
+.redemption-close {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   padding: 0;
-  list-style: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.facts li { display: grid; gap: var(--sp-1); }
-.facts b { font-size: var(--fs-h1); color: var(--gold); }
-
-.verdict {
-  margin: 0;
-  font-size: var(--fs-display);
-  text-align: center;
+.redemption-close svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--muted);
+  stroke-width: 2.5;
 }
 
-.verdict.red { color: var(--red); }
-.verdict.gold { color: var(--gold); }
-.slam { animation: slam 420ms var(--ease-impact) both; }
-
-@media (hover: hover) and (pointer: fine) {
-  .redemption-pad { display: none; }
-}
+.redemption-close:hover svg { stroke: var(--text); }
 </style>
 
 <style>
-/* On a phone the dialog takes the screen and drops its own padding: give the
-   header and the cabinet room to breathe, inside the safe areas. */
-@media (max-width: 1020px) {
-  .redemption-dialog.app-dialog--fullscreen-mobile {
-    padding: calc(env(safe-area-inset-top) + var(--pad-panel)) var(--pad-page) calc(env(safe-area-inset-bottom) + var(--pad-panel));
-  }
-}
+.redemption-dialog.app-dialog--fullscreen { background: #000; }
 </style>

@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { playArcade, startArcade } from './arcade'
 import { dismissWarbondIntro, fileCallsign, lockMisfortune } from './helpers'
 
-test('redemption: a diver down under Martyrdom earns their reinforce back', async ({ page }) => {
+async function diveUnderMartyrdom(page: Page): Promise<void> {
   await page.goto('/')
   await page.getByRole('button', { name: 'Solo drop' }).click()
   await fileCallsign(page, 'Griffon')
@@ -28,28 +28,46 @@ test('redemption: a diver down under Martyrdom earns their reinforce back', asyn
   }, slotId)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Hold the line' })).toBeVisible()
+}
+
+test('redemption: a diver down under Martyrdom earns their reinforce back', async ({ page }) => {
+  await diveUnderMartyrdom(page)
 
   const card = page.locator('.redemption-card')
+  await expect(card).toContainText('Martyrdom')
   await expect(card).toContainText('Clear round 3')
   await card.getByRole('button', { name: 'I\'m down' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Redemption' })
-  await expect(dialog).toContainText('Martyrdom')
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: '/tmp/sh-shots/redemption-brief.png' })
-  await dialog.getByRole('button', { name: 'Start the run' }).click()
-
   const board = dialog.locator('.board')
+  await expect(dialog).toContainText('Clear round 3 to earn your reinforce')
+
+  // Closing before the first arrow deals the same run again.
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  await card.getByRole('button', { name: 'I\'m down' }).click()
+
   await startArcade(page, board)
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: '/tmp/sh-shots/redemption-play.png' })
+  await expect(dialog.getByText('Score')).toHaveCount(0)
   await playArcade(page, board, status => status === 'cleared')
-  await expect(dialog.getByText('Redemption earned')).toBeVisible()
-  await expect(dialog).toContainText('needs round 4')
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: '/tmp/sh-shots/redemption-earned.png' })
-  await dialog.getByRole('button', { name: 'Back to the fight' }).click()
+  await expect(dialog.getByText('Redeemed')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Back' }).click()
 
   await expect(card).toContainText('Clear round 4')
   await expect(card).toContainText('Redeemed ×1')
+})
+
+test('redemption: a missed run offers another, with no briefing in between', async ({ page }) => {
+  await diveUnderMartyrdom(page)
+  await page.locator('.redemption-card').getByRole('button', { name: 'I\'m down' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Redemption' })
+  const board = dialog.locator('.board')
+  await startArcade(page, board)
+  const first = await board.getAttribute('data-code')
+  expect(first).toBeTruthy()
+  await expect(dialog.getByText('Round 1 / 3')).toBeVisible({ timeout: 20_000 })
+  const again = dialog.getByRole('button', { name: 'Again' })
+  await expect(again).toBeVisible({ timeout: 20_000 })
+  await again.click()
+  await expect(board).toHaveAttribute('data-status', 'ready')
 })

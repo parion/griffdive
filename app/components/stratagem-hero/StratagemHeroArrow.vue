@@ -18,16 +18,16 @@ const rotation = computed(() => `rotate(${ROTATION[props.arrow]}deg)`)
     aria-hidden="true"
     :style="{ transform: rotation }"
   >
-    <path d="M12 3 21 13h-5.5v8h-7v-8H3z" />
+    <path d="M12 1 23 12h-6v11H7V12H1z" />
   </svg>
 </template>
 
 <style scoped>
 .arrow {
+  flex: none;
   width: 1em;
   height: 1em;
   fill: var(--line-5);
-  transition: fill var(--dur-fast) var(--ease-out);
 }
 
 .arrow.done { fill: var(--gold); }
