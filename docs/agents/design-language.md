@@ -51,6 +51,26 @@ first time they read it, mid-session, on a phone. Playtest feedback flagged inve
   show the same fact twice (a tier-grouped list doesn't badge each card with its tier).
 - **Controls do what they say.** A "hold to" control requires a hold (see `AppHoldButton`).
 
+### Less is more — the game-styled direction
+
+Owner's direction (2026-12-22) for new and reworked screens. The Redemption cabinet is the first;
+screens not reworked yet keep the Lit pass below. Where the two disagree, this wins.
+
+- **Assume a Helldiver.** Don't explain what the game already taught (stratagem inputs, what a wrong
+  arrow does). Keep the one line that states the goal ("Clear round 3 to earn your reinforce").
+- **Straight into the action.** A button does the thing. No briefing or confirmation screen between
+  the tap and the play.
+- **One surface.** No dialog > panel > bordered box. Separate with space, size and colour; a box has
+  to earn its border.
+- **Show only what changes the next move.** During play that is the state being acted on, nothing
+  about bookkeeping. An end state is a verdict and one button.
+- **Sizes belong to the layout, never the content.** A slot is the same size whatever fills it, and
+  missing art gets real art in the same frame, not a text stand-in.
+- **Feedback you feel.** Big type, hard cuts, colour and shake over captions, always with a
+  reduced-motion equivalent.
+- **Few, whole strings.** Text is going to an i18n module: write complete sentences with
+  interpolated values, never fragments joined around markup.
+
 ### Destroyer Terminal design language — the Lit pass
 
 The whole UI speaks one terminal language. The redesign source is the **Griffdive Lit Pass** board
@@ -367,6 +387,40 @@ stays live; the Hide control or the KIT tab folds it away. At landscape-tablet a
 sizes the Kit starts closed and remains available from the rail. It closes again when the beat ends
 (or the report form opens) unless the diver picked a panel of their own meanwhile. On a phone the
 panel never opens by itself.
+
+#### Redemption and Drill — the stratagem arcade
+
+A diver held down by *Martyrdom* or *Dead Weight* sees a **Redemption** card (`RedemptionCard`)
+under the directive on the field screen, desktop and phone alike: the binding rule, "Clear round N to
+earn your reinforce", and the redemptions already earned. **I'm down** opens `RedemptionDialog`
+straight on the cabinet, full screen and black at every size, waiting on the first arrow: "Round 1",
+the same goal line, "Press any arrow". Closing before that first arrow keeps the dealt run. It ends
+on a verdict and one button: **Redeemed** / Back, or "Round 6 / 9" in red / Again (a run the reducer
+would not verify reads "Run not verified"). No score, codes left or bonuses here. The squad's roster
+lamp pulses gold and reads "Redeeming · R9" while a run is open; every squadmate gets a "Reinforce
+authorized: call X in" toast when one is earned.
+
+The cabinet is `app/components/stratagem-hero/` (shared with `/drill`): `StratagemHeroCabinet` is the
+black stage, holding the board and the pad, or a `StratagemHeroVerdict` when the run is over.
+`StratagemHeroBoard` shows round / target, the current stratagem at twice the size of the next four,
+its name on a gold strip, the arrow row and the timer bar (gold, red under 30%). Its sizes derive
+from the board's own width, so no stratagem moves the layout; the arrow size fits the longest code
+(nine). A wrong arrow turns the stage dark red, reddens and shakes the row (the row's colour alone
+under reduced motion); the red is held while misses keep coming and stays under the WCAG 2.3.1
+red-flash threshold. A round clear takes the whole stage for the intermission. Mission stratagems
+have no catalog art, so `app/utils/missionCallArt.ts` draws original glyphs in the catalog art's
+framed style; a spec keeps it in step with `MISSION_STRATAGEMS`.
+
+`StratagemHeroPad` is the touch d-pad: a cross of at least 64px cells firing on `pointerdown`
+(`touch-action: none`), beside the board on a phone held sideways, hidden on fine-pointer devices
+where the keyboard types. Input is arrows or WASD, and a controller's d-pad through the Gamepad API
+(`useStratagemHero` polls it on the same animation frame as the timer). The board exposes
+`data-code`, `data-round` and `data-status`, and reads the current code to screen readers through a
+polite live region; Drill's untimed mode is the WCAG-friendly practice path (the Redemption gate
+itself is essential timing). `/drill` sits in the top nav beside the Tier Maker and adds a running
+score, a pool filter (All / Supply / Eagle / Orbital / Defense / Mission), an untimed switch and the
+device's personal best for that pool. On phones the nav stacks each icon over its label so four
+links fit beside the brand.
 
 #### Report — `MissionReport`
 
