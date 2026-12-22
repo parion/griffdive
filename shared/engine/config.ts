@@ -190,7 +190,7 @@ export const BONUS_STATS: readonly BonusStat[] = [
   { id: 'samplesExtracted', label: 'most samples extracted', direction: 'most' },
   { id: 'stratagemsUsed', label: 'most stratagems used', direction: 'most' },
   { id: 'meleeKills', label: 'most melee kills', direction: 'most' },
-  { id: 'timesReinforcing', label: 'fewest times reinforcing', direction: 'least' },
+  { id: 'timesReinforcing', label: 'most times reinforcing', direction: 'most' },
   { id: 'friendlyFireDamage', label: 'least friendly fire damage', direction: 'least' },
 ]
 // Field Promotion cap: a mid-crusade joiner rolls at most this many catch-up
@@ -539,6 +539,7 @@ export interface ConditionRiskCurve {
 export const CONDITION_RISK: Readonly<Record<string, ConditionRiskCurve>> = {
   // Team rules — squad-binding misfortunes. Most grow with the enemy's strength.
   noBackpacks: { base: 1, slope: 0 },
+  noPackWeapons: { base: 1, slope: 0.3 },
   noSentries: { base: 1, slope: 0.05 },
   noBoosters: { base: 1, slope: 0 },
   noResupplies: { base: 1, slope: 0.25 },
@@ -560,6 +561,7 @@ export const CONDITION_RISK: Readonly<Record<string, ConditionRiskCurve>> = {
   // — you die more often up high, but squadmates do too, so you wait less for
   // the shared reinforce.
   packLight: { base: 1, slope: 0 },
+  unslung: { base: 1, slope: 0.3 },
   thirsty: { base: 1, slope: 0.15 },
   emptyPockets: { base: 1, slope: 0 },
   antiTankAbstinent: { base: 1, slope: 0.45 },

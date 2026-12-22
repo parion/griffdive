@@ -4,7 +4,7 @@
     {
       "mission": 0,
       "seed": 1786503607,
-      "misfortuneId": "fragileLiberty",
+      "misfortuneId": "noEagles",
       "misfortuneAccepted": false,
       "front": "automatons",
       "strainId": "jetBrigade",
@@ -34,7 +34,7 @@
     {
       "mission": 2,
       "seed": 1013904226,
-      "misfortuneId": "noStratagems",
+      "misfortuneId": "noReserves",
       "misfortuneAccepted": false,
       "front": "terminids",
       "strainId": "predatorStrain",
@@ -55,7 +55,7 @@
       "strainId": "predatorStrain",
       "strainAccepted": true,
       "pactIds": [
-        "loadoutLoyalist"
+        "stimAbstinent"
       ],
       "outcome": "failure",
       "stars": 0,
@@ -141,7 +141,7 @@
     {
       "mission": 9,
       "seed": 2415085369,
-      "misfortuneId": "primaryOnly",
+      "misfortuneId": "noOrbitals",
       "misfortuneAccepted": false,
       "front": "terminids",
       "strainId": "predatorStrain",
@@ -156,7 +156,7 @@
     {
       "mission": 10,
       "seed": 774553834,
-      "misfortuneId": "fragileLiberty",
+      "misfortuneId": "noEagles",
       "misfortuneAccepted": false,
       "front": "terminids",
       "strainId": "predatorStrain",
@@ -171,7 +171,7 @@
     {
       "mission": 11,
       "seed": 3428989595,
-      "misfortuneId": "noReserves",
+      "misfortuneId": "zeroDeaths",
       "misfortuneAccepted": true,
       "front": "terminids",
       "strainId": "predatorStrain",
@@ -179,7 +179,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "md17antitankmines",
+      "optionId": "eat12antitankemplacement",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -201,7 +201,7 @@
     {
       "mission": 13,
       "seed": 147926525,
-      "misfortuneId": "noBoosters",
+      "misfortuneId": "noSentries",
       "misfortuneAccepted": false,
       "front": "illuminate",
       "strainId": "mindlessMasses",
@@ -211,7 +211,7 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "ar32pacifier"
+      "forfeitedItemId": "eat12antitankemplacement"
     },
     {
       "mission": 14,
@@ -224,7 +224,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "mg43machinegun",
+      "optionId": "mg206heavymachinegun",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -237,7 +237,7 @@
       "strainId": "mindlessMasses",
       "strainAccepted": true,
       "pactIds": [
-        "loadoutLoyalist"
+        "stimAbstinent"
       ],
       "outcome": "success",
       "stars": 3,
@@ -248,7 +248,7 @@
     {
       "mission": 16,
       "seed": 3816266512,
-      "misfortuneId": "noReserves",
+      "misfortuneId": "zeroDeaths",
       "misfortuneAccepted": true,
       "front": "illuminate",
       "strainId": "mindlessMasses",
@@ -263,7 +263,7 @@
     {
       "mission": 17,
       "seed": 2175734977,
-      "misfortuneId": "noReserves",
+      "misfortuneId": "zeroDeaths",
       "misfortuneAccepted": true,
       "front": "illuminate",
       "strainId": "mindlessMasses",
@@ -288,22 +288,20 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "mg43machinegun"
+      "forfeitedItemId": "mg206heavymachinegun"
     },
     {
       "mission": 19,
       "seed": 3189639203,
-      "misfortuneId": "noBoosters",
+      "misfortuneId": "noSentries",
       "misfortuneAccepted": false,
       "front": "illuminate",
       "strainId": "mindlessMasses",
       "strainAccepted": false,
-      "pactIds": [
-        "stimAbstinent"
-      ],
+      "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "emg101hmgemplacement",
+      "optionId": "orbitalrailcannonstrike",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -318,7 +316,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "lift860hoverpack",
+      "optionId": "axlas5rover",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -330,9 +328,7 @@
       "front": "illuminate",
       "strainId": "mindlessMasses",
       "strainAccepted": false,
-      "pactIds": [
-        "loadoutLoyalist"
-      ],
+      "pactIds": [],
       "outcome": "success",
       "stars": 4,
       "optionId": "mls4xcommando",
@@ -357,8 +353,8 @@
     {
       "mission": 23,
       "seed": 922480359,
-      "misfortuneId": "noSentries",
-      "misfortuneAccepted": false,
+      "misfortuneId": "noPackWeapons",
+      "misfortuneAccepted": true,
       "front": "terminids",
       "strainId": "ruptureStrain",
       "strainAccepted": true,
@@ -367,12 +363,12 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "sg20halt"
+      "forfeitedItemId": "gl15evictor"
     },
     {
       "mission": 24,
       "seed": 3576916120,
-      "misfortuneId": "noBoosters",
+      "misfortuneId": "noSentries",
       "misfortuneAccepted": false,
       "front": "terminids",
       "strainId": "ruptureStrain",
@@ -380,29 +376,29 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "orbitalwalkingbarrage",
+      "optionId": "amg43machinegunsentry",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
     {
       "mission": 25,
       "seed": 1936384585,
-      "misfortuneId": "heavyBurden",
-      "misfortuneAccepted": false,
+      "misfortuneId": "pacifist",
+      "misfortuneAccepted": true,
       "front": "terminids",
       "strainId": "ruptureStrain",
       "strainAccepted": true,
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "axtx13dogbreath",
+      "optionId": "axar23guarddog",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
     {
       "mission": 26,
       "seed": 295853050,
-      "misfortuneId": "noReserves",
+      "misfortuneId": "zeroDeaths",
       "misfortuneAccepted": true,
       "front": "terminids",
       "strainId": "ruptureStrain",
@@ -410,7 +406,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "r2amendment",
+      "optionId": "r72censor",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -423,11 +419,11 @@
       "strainId": "mindlessMasses",
       "strainAccepted": false,
       "pactIds": [
-        "loadoutLoyalist"
+        "stimAbstinent"
       ],
       "outcome": "success",
       "stars": 5,
-      "optionId": "sh32shieldgeneratorpack",
+      "optionId": "b100portablehellbomb",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -444,12 +440,12 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "axtx13dogbreath"
+      "forfeitedItemId": "r72censor"
     },
     {
       "mission": 29,
       "seed": 3964193037,
-      "misfortuneId": "noReserves",
+      "misfortuneId": "zeroDeaths",
       "misfortuneAccepted": true,
       "front": "illuminate",
       "strainId": "mindlessMasses",
@@ -464,22 +460,22 @@
     {
       "mission": 30,
       "seed": 2323661502,
-      "misfortuneId": "noResupplies",
-      "misfortuneAccepted": true,
+      "misfortuneId": "noBoosters",
+      "misfortuneAccepted": false,
       "front": "illuminate",
       "strainId": "mindlessMasses",
       "strainAccepted": false,
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "amg43machinegunsentry",
+      "optionId": "orbitalwalkingbarrage",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
     {
       "mission": 31,
       "seed": 683129967,
-      "misfortuneId": "fragileLiberty",
+      "misfortuneId": "noEagles",
       "misfortuneAccepted": false,
       "front": "illuminate",
       "strainId": "mindlessMasses",
@@ -487,7 +483,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "orbitalgasstrike",
+      "optionId": "orbitallaser",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -499,12 +495,10 @@
       "front": "terminids",
       "strainId": "ruptureStrain",
       "strainAccepted": true,
-      "pactIds": [
-        "antiTankAbstinent"
-      ],
+      "pactIds": [],
       "outcome": "success",
       "stars": 5,
-      "optionId": "lift850jumppack",
+      "optionId": "eat17expendableantitank",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -521,7 +515,7 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "orbitalwalkingbarrage"
+      "forfeitedItemId": "axar23guarddog"
     },
     {
       "mission": 34,
@@ -549,15 +543,15 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "g48giga",
+      "optionId": "experimentalinfusion",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
     {
       "mission": 36,
       "seed": 1070406884,
-      "misfortuneId": "noEagles",
-      "misfortuneAccepted": false,
+      "misfortuneId": "noResupplies",
+      "misfortuneAccepted": true,
       "front": "terminids",
       "strainId": "ruptureStrain",
       "strainAccepted": true,
@@ -581,40 +575,43 @@
     "missionInOperation": 3,
     "rerollTokens": 1,
     "completedCombos": [
-      "fragileLiberty:automatons:jetBrigade",
       "fragileLiberty:illuminate:mindlessMasses",
-      "fragileLiberty:illuminate:mindlessMasses",
-      "fragileLiberty:terminids:predatorStrain",
       "fragileLiberty:terminids:predatorStrain",
       "heavyBurden:terminids:predatorStrain",
-      "heavyBurden:terminids:ruptureStrain",
       "noBackpacks:illuminate:mindlessMasses",
       "noBackpacks:terminids:predatorStrain",
       "noBackpacks:terminids:ruptureStrain",
       "noBoosters:illuminate:mindlessMasses",
-      "noBoosters:terminids:ruptureStrain",
-      "noEagles:terminids:ruptureStrain",
-      "noReserves:illuminate:mindlessMasses",
-      "noReserves:illuminate:mindlessMasses",
-      "noReserves:illuminate:mindlessMasses",
+      "noEagles:automatons:jetBrigade",
+      "noEagles:illuminate:mindlessMasses",
+      "noEagles:terminids:predatorStrain",
+      "noOrbitals:terminids:predatorStrain",
       "noReserves:terminids:predatorStrain",
       "noReserves:terminids:predatorStrain",
       "noReserves:terminids:ruptureStrain",
-      "noReserves:terminids:ruptureStrain",
-      "noResupplies:illuminate:mindlessMasses",
+      "noResupplies:terminids:ruptureStrain",
       "noSentries:automatons:jetBrigade",
       "noSentries:illuminate:mindlessMasses",
-      "noStratagems:terminids:predatorStrain",
+      "noSentries:illuminate:mindlessMasses",
+      "noSentries:terminids:ruptureStrain",
       "oopsAllAirstrikes:illuminate:mindlessMasses",
       "oopsAllAirstrikes:terminids:ruptureStrain",
-      "primaryOnly:terminids:predatorStrain",
+      "pacifist:terminids:ruptureStrain",
       "stimShortage:illuminate:mindlessMasses",
       "zeroDeaths:illuminate:mindlessMasses",
+      "zeroDeaths:illuminate:mindlessMasses",
+      "zeroDeaths:illuminate:mindlessMasses",
+      "zeroDeaths:illuminate:mindlessMasses",
+      "zeroDeaths:terminids:predatorStrain",
+      "zeroDeaths:terminids:ruptureStrain",
       "zeroDeaths:terminids:ruptureStrain"
     ],
     "personalInventory": [
       "am23emsmortarsentry",
       "amg43machinegunsentry",
+      "ar32pacifier",
+      "axlas5rover",
+      "b100portablehellbomb",
       "bflam80cremator",
       "cb9explodingcrossbow",
       "cqc19stunlance",
@@ -627,30 +624,27 @@
       "cqc9defoliationtool",
       "eagle110mmrocketpods",
       "eaglesmokestrike",
-      "emg101hmgemplacement",
+      "eat17expendableantitank",
       "exo55breakthroughexosuit",
+      "experimentalinfusion",
       "extrapadding",
       "fx12shieldgeneratorrelay",
       "g12highexplosivegrenade",
       "g3smokegrenade",
-      "g48giga",
       "g89smokescreen",
-      "gl15evictor",
       "k2throwingknife",
       "las44nova",
       "las7dagger",
-      "lift850jumppack",
-      "lift860hoverpack",
-      "md17antitankmines",
       "mls4xcommando",
       "orbitalemsstrike",
-      "orbitalgasstrike",
+      "orbitallaser",
+      "orbitalrailcannonstrike",
       "orbitalsmokestrike",
+      "orbitalwalkingbarrage",
       "p2peacemaker",
       "r2124constitution",
-      "r2amendment",
       "samplescanner",
-      "sh32shieldgeneratorpack",
+      "sg20halt",
       "sh51directionalshield",
       "smg203gallant",
       "tx41sterilizer"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_ITEMS, ITEMS_BY_ID } from '../data/catalog'
 import { PACTS, pactById } from '../data/pacts'
-import { RESERVE_STRATAGEMS, STRATAGEM_SLOTS_REQUIRED, conditionRiskAt, pactOptionsFor } from './config'
+import { BONUS_STATS, RESERVE_STRATAGEMS, STRATAGEM_SLOTS_REQUIRED, conditionRiskAt, pactOptionsFor } from './config'
 import { startingItemIds } from './progression'
 import {
   BLOCKED_UNDER_MISFORTUNE,
@@ -267,5 +267,60 @@ describe('rollPactOffer', () => {
     for (const misfortuneId of Object.keys(BLOCKED_UNDER_MISFORTUNE)) {
       expect(rollPactOffer(7, misfortuneId, 10, 4).length).toBeGreaterThanOrEqual(2)
     }
+  })
+})
+
+describe('backpack split', () => {
+  const byId = (id: string) => ITEMS_BY_ID.get(id)!
+
+  it('Pack Light bans guns-free backpacks and leaves pack weapons alone', () => {
+    expect(stratagemBanReason(null, ['packLight'], byId('lift850jumppack'))).toEqual({ source: 'pact', id: 'packLight' })
+    expect(stratagemBanReason(null, ['packLight'], byId('ac8autocannon'))).toBeNull()
+  })
+
+  it('Unslung bans pack weapons and leaves other backpacks alone', () => {
+    expect(stratagemBanReason(null, ['unslung'], byId('ac8autocannon'))).toEqual({ source: 'pact', id: 'unslung' })
+    expect(stratagemBanReason(null, ['unslung'], byId('lift850jumppack'))).toBeNull()
+  })
+
+  it('Bare Backs and Hands Free split the same way', () => {
+    expect(stratagemBanReason('noBackpacks', [], byId('lift850jumppack'))?.id).toBe('noBackpacks')
+    expect(stratagemBanReason('noBackpacks', [], byId('ac8autocannon'))).toBeNull()
+    expect(stratagemBanReason('noPackWeapons', [], byId('ac8autocannon'))?.id).toBe('noPackWeapons')
+    expect(stratagemBanReason('noPackWeapons', [], byId('lift850jumppack'))).toBeNull()
+  })
+
+  it('never offers Unslung beside Primary Concern', () => {
+    expect(pactConflictsWith('unslung', ['primaryConcern'])).toBe('primaryConcern')
+  })
+})
+
+describe('booster bans', () => {
+  const booster = ALL_ITEMS.find(item => item.category === 'booster')!
+
+  it('Empty Pockets and Clean Living ban boosters for the Kit', () => {
+    expect(stratagemBanReason(null, ['emptyPockets'], booster)).toEqual({ source: 'pact', id: 'emptyPockets' })
+    expect(stratagemBanReason('noBoosters', [], booster)).toEqual({ source: 'misfortune', id: 'noBoosters' })
+  })
+
+  it('does not shrink the stratagem count', () => {
+    expect(legalStratagemCount('noBoosters', ['emptyPockets'], [])).toBe(legalStratagemCount(null, [], []))
+  })
+})
+
+describe('anti-tank flag', () => {
+  it('does not tag heavy-penetrating weapons that are not anti-tank', () => {
+    for (const id of ['las98lasercannon', 'mg206heavymachinegun', 'apw1antimaterielrifle', 'ted63throwabledynamite']) {
+      expect(ITEMS_BY_ID.get(id)?.antitank).toBe(false)
+    }
+    for (const id of ['gr8recoillessrifle', 'faf14spear', 'eat17expendableantitank', 'g123thermitegrenade', 'aac8autocannonsentry', 'eagleairstrike', 'g48giga', 'plas45epoch']) {
+      expect(ITEMS_BY_ID.get(id)?.antitank).toBe(true)
+    }
+  })
+})
+
+describe('honors stats', () => {
+  it('rewards the most times reinforcing', () => {
+    expect(BONUS_STATS.find(stat => stat.id === 'timesReinforcing')?.direction).toBe('most')
   })
 })
