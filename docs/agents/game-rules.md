@@ -149,7 +149,7 @@ top of the ladder:
 | Directive (id) | Rule | Risk d3→10 | Accountable via |
 | --- | --- | --- | --- |
 | Bare Backs (`noBackpacks`) | No backpack stratagems (pack weapons stay legal) | 1 → 1 | loadout |
-| Hands Free (`noPackWeapons`) | No pack weapons (backpack-fed guns: Autocannon, Spear, Apex, C4 Pack…) | 1 → 3 | loadout |
+| Hands Free (`noPackWeapons`) | No pack weapons (backpack-fed guns: Autocannon, Spear, Apex…) | 1 → 3 | loadout |
 | Stand Down (`noSentries`) | No sentry stratagems (the EMS Mortar Sentry included) | 1 → 1 | loadout |
 | Clean Living (`noBoosters`) | No boosters equipped | 1 → 1 | loadout |
 | Ration Cut (`noResupplies`) | Nobody calls a resupply | 1 → 3 | field |
@@ -391,10 +391,13 @@ Starter catalog:
 | Clean Hands | I deal no friendly-fire damage | 1 → 2 | stats |
 
 **Backpacks vs pack weapons.** A stratagem tagged `Backpacks` *and* `Weapons` is a **pack weapon**
-(Maxigun, Autocannon, Recoilless, Spear, W.A.S.P., Airburst, Belt-Fed GL, Cremator, Apex, C4 Pack).
+(Maxigun, Autocannon, Recoilless, Spear, W.A.S.P., Airburst, Belt-Fed GL, Cremator, Apex).
 Bare Backs / Pack Light ban only the guns-free packs (jump, hover, warp, shields, Guard Dogs,
 Supply Pack, Portable Hellbomb); Hands Free / Unslung ban only pack weapons. The old single rule
-banned both and, drawn often, stripped most of a loadout's blue stratagems.
+banned both and, drawn often, stripped most of a loadout's blue stratagems. The wiki's **Utility
+Items** (C4 Pack, Solo Silo, Stone Burner) ride the belt and are tagged `belt`, not `Weapons`: they
+are no support weapon, so Primary Concern and Standard Issue leave them legal. The C4 Pack still
+takes the back slot, so Bare Backs / Pack Light ban it.
 
 **Boosters are bannable.** Clean Living and Empty Pockets ride the same ban table as stratagem
 rules (`MISFORTUNE_BANS_STRATAGEM`, `PACT_BANS_STRATAGEM`), so the Kit greys the booster slot. They
@@ -407,8 +410,8 @@ a saber kill) is a known wrinkle, not a reason to add leeway numbers or pull the
 
 **Anti-tank.** The `antitank` flag mirrors the wiki's Anti-Tank trait list
 (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank), applied by the importer's `WIKI_ANTITANK`
-set, plus items whose own wiki page lists Anti-Tank armor penetration on their main attack (Giga,
-Ultimatum, Epoch, Apex, Eagle Gas Airstrike) that the list omits. The De-Escalator is Anti-Tank only
+set, plus items whose own wiki page lists Anti-Tank armor penetration on a deliberate attack (Giga,
+Ultimatum, Epoch, Apex, Eagle Gas Airstrike, the Shear's overheat shot) that the list omits. The De-Escalator is Anti-Tank only
 on its arc splash, so it stays off. Weapons that only penetrate heavy armor (Laser Cannon, HMG, Anti-Materiel Rifle, Dynamite)
 are not on it. Refresh the set when the wiki changes.
 

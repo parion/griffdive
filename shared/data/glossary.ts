@@ -68,7 +68,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'packWeapon',
     term: 'Pack weapon',
-    definition: 'A support weapon that straps a backpack on: Maxigun, Autocannon, Recoilless Rifle, Spear, W.A.S.P., Airburst, Belt-Fed Grenade Launcher, Cremator, Apex, even the C4 Pack.',
+    definition: 'A support weapon that straps a backpack on: Maxigun, Autocannon, Recoilless Rifle, Spear, W.A.S.P., Airburst, Belt-Fed Grenade Launcher, Cremator, Apex.',
   },
   {
     id: 'supportWeapon',

@@ -21,12 +21,16 @@
   (MIT) — vendored at `scripts/upstream/` (snapshot commit recorded there), converted to our
   schema by `node scripts/import-catalog.mjs` (re-run after every upstream refresh), attributed in
   `shared/data/` headers and CREDITS. The vendored snapshot spans every released warbond through
-  **Scope of Authority** (`warbond28`). A catalog refresh that grows a reward or catch-up pool is
+  **Helldrivers** (`warbond29`) and **Dune** (`warbond30`, the wiki's Desert Legionnaires). The
+  wiki (helldivers.wiki.gg) is the check on upstream: released items it lacks go in the importer's
+  `WIKI_ITEMS` (today the Hazmat and Reinforced Concussive Padding passives). Left out on purpose:
+  stratagems only lent for an event or a running campaign (Orbital Confetti, Eagle Fly By, the two
+  Buzzard strikes) and ground-only weapons (SG-88, CQC-72). A catalog refresh that grows a reward or catch-up pool is
   expected to move the seeded golden replay — regenerate goldens (`GRIFFDIVE_UPDATE_GOLDENS=1 pnpm
   test`) instead of treating it as an engine regression.
   The importer regenerates raw JSON, so the committed `shared/data/*.ts` are the output of
   `node scripts/import-catalog.mjs` **followed by `eslint --fix`** (quote/format normalisation).
-  Local corrections to a game-truth field (e.g. a wrong `antitank` flag) go in the importer's
+  Local corrections to a game-truth field (a wrong `antitank` flag, tag or name) go in the importer's
   `ITEM_OVERRIDES`, keyed by item id, so a refresh re-applies them instead of reverting the
   generated data — never hand-edit `shared/data/equipment.ts`. Upstream sometimes corrects an item's
   `internalName`; because catalog ids are upstream names, such a rename is save-breaking and must
