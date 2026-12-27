@@ -9,6 +9,7 @@ import { deriveSeed, mulberry32, pickIndex } from './rng'
 // never enters the offer pool (AGENTS.md: Personal layer — pacts).
 export const BLOCKED_UNDER_MISFORTUNE: Readonly<Record<string, readonly string[]>> = {
   noBackpacks: ['packLight'],
+  noPackWeapons: ['unslung'],
   noBoosters: ['emptyPockets'],
   noResupplies: ['thirsty'],
   noEagles: ['grounded'],
@@ -16,8 +17,8 @@ export const BLOCKED_UNDER_MISFORTUNE: Readonly<Record<string, readonly string[]
   fragileLiberty: ['featherweight', 'ironbound'],
   heavyBurden: ['featherweight', 'ironbound'],
   stimShortage: ['stimAbstinent'],
-  primaryOnly: ['primaryConcern', 'loadoutLoyalist'],
-  oopsAllAirstrikes: ['packLight', 'thirsty', 'primaryConcern', 'openField', 'radioSilence'],
+  primaryOnly: ['primaryConcern', 'unslung', 'loadoutLoyalist'],
+  oopsAllAirstrikes: ['packLight', 'unslung', 'thirsty', 'primaryConcern', 'openField', 'radioSilence'],
   noStratagems: ['thirsty'],
   zeroDeaths: ['deadWeight', 'untouchable'],
   noReserves: ['deadWeight'],
@@ -50,6 +51,8 @@ export const PACT_SUBSUMES: Readonly<Record<string, readonly string[]>> = {
 // stratagem slots. (AGENTS.md: Personal layer — pacts.)
 export const PACT_EXCLUSIVE_GROUPS: readonly (readonly string[])[] = [
   ['grounded', 'shipSilent', 'openField'],
+  // Primary Concern already bans every pack weapon.
+  ['primaryConcern', 'unslung'],
   // One armor weight at a time: a diver cannot wear both.
   ['featherweight', 'ironbound'],
 ]
@@ -114,8 +117,18 @@ export function isReserveStratagem(item: Item): boolean {
   return RESERVE_STRATAGEM_SET.has(item.id)
 }
 
+// Pack weapons (Autocannon, Spear, Apex…) carry both tags: they are banned by
+// their own rule, so the plain backpack ban covers the guns-free packs only.
+function isPackWeaponStratagem(item: Item): boolean {
+  return item.tags.includes('Backpacks') && item.tags.includes('Weapons')
+}
+
 function isBackpackStratagem(item: Item): boolean {
-  return item.tags.includes('Backpacks')
+  return item.tags.includes('Backpacks') && !isPackWeaponStratagem(item)
+}
+
+function isBooster(item: Item): boolean {
+  return item.category === 'booster'
 }
 
 // The game's "red" stratagems: Eagle and Orbital strikes. A misfortune that
@@ -141,6 +154,8 @@ function isOffensiveDefense(item: Item): boolean {
 // the reworded category pacts ban offensive firepower only.
 export const PACT_BANS_STRATAGEM: Readonly<Record<string, (item: Item) => boolean>> = {
   packLight: isBackpackStratagem,
+  unslung: isPackWeaponStratagem,
+  emptyPockets: isBooster,
   primaryConcern: isSupportWeaponStratagem,
   antiTankAbstinent: item => item.antitank === true,
   grounded: item => item.category === 'Eagle',
@@ -154,6 +169,8 @@ export const PACT_BANS_STRATAGEM: Readonly<Record<string, (item: Item) => boolea
 // they just cannot be called) do not remove loadout choices.
 export const MISFORTUNE_BANS_STRATAGEM: Readonly<Record<string, (item: Item) => boolean>> = {
   noBackpacks: isBackpackStratagem,
+  noPackWeapons: isPackWeaponStratagem,
+  noBoosters: isBooster,
   noSentries: item => item.tags.includes('Sentry'),
   noEagles: item => item.category === 'Eagle',
   noOrbitals: item => item.category === 'Orbital',

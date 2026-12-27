@@ -63,7 +63,12 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'backpack',
     term: 'Backpack',
-    definition: 'Any stratagem worn on your back: Supply Pack, Jump and Hover Packs, shields, Guard Dogs, and backpack-fed weapons like the Autocannon.',
+    definition: 'Any stratagem worn on your back: Supply Pack, Jump and Hover Packs, shields, Guard Dogs, the Portable Hellbomb. Backpack-fed weapons like the Autocannon are pack weapons, a separate rule.',
+  },
+  {
+    id: 'packWeapon',
+    term: 'Pack weapon',
+    definition: 'A support weapon that straps a backpack on: Maxigun, Autocannon, Recoilless Rifle, Spear, W.A.S.P., Airburst, Belt-Fed Grenade Launcher, Cremator, Apex, even the C4 Pack.',
   },
   {
     id: 'supportWeapon',
@@ -73,7 +78,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'antiTank',
     term: 'Anti-tank',
-    definition: 'Anything built to crack heavy armor: AT-tagged stratagems, weapons and grenades such as thermite.',
+    definition: 'Anything the wiki lists under the Anti-Tank trait: launchers, the Railgun, Quasar, Commando, thermite, mines, emplacements, and the heavy strikes and exosuits. Weapons that merely penetrate heavy armor, like the Laser Cannon, HMG or Anti-Materiel Rifle, are not.',
   },
 
   // Loadout
