@@ -1,7 +1,7 @@
 # Pull-request review-app config for .github/workflows/preview.yml. Deployed as
 # pr-<n>-parion-griffdive — the workflow overrides `app` via --app.
 app = 'griffdive-pr'
-primary_region = 'ams'
+primary_region = 'fra'
 
 [build]
 
