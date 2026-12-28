@@ -463,6 +463,7 @@ describe('awaitingDiverIds', () => {
     const rewards: DiveState = {
       ...base,
       phase: 'rewards',
+      offerSeed: 1,
       divers: [
         { ...host, pickedOptionId: null, rewardBanned: false },
         { ...host, id: 'p2', pickedOptionId: 'x', rewardBanned: false },

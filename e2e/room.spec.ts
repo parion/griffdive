@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
-import { dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief } from './helpers'
 
 async function leaveDive(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Session menu' }).click()
@@ -131,27 +131,21 @@ test('two divers sync one dive; late joiner gets the snapshot', async ({ browser
   // Presence: both divers show online dots on the host page.
   await expect(pageA.locator('.dock .seat .lamp.teal')).toHaveCount(2)
 
-  // Rewards: the host reports success, then the squad board shows the other
-  // diver's whole offer with their banked pick lit — and it stays up after
-  // the host banks their own.
+  // Loot: the squad debriefs together, then every dock seat shows what its
+  // diver banked.
   await pageA.getByRole('button', { name: 'Extracted' }).click()
-  await pageA.getByRole('button', { name: 'File report' }).click()
-  await expect(pageB.getByRole('heading', { name: 'Read the stats screen' })).toBeVisible()
+  await expect(pageB.getByRole('heading', { name: 'Debrief' })).toBeVisible()
   await settleDebrief(pageA)
-  await expect(pageB.getByRole('heading', { name: 'Bank one item' })).toBeVisible()
-  await expect(pageB.locator('.squad-pick[aria-label*=": Choosing"]')).toHaveCount(1)
+  await expect(pageB.getByRole('heading', { name: 'Bank one' })).toBeVisible()
 
   // A pick is local: a teammate banking syncs the room but must not clear it.
   await pageA.locator('.loot-card').first().click()
   await expect(pageA.locator('.loot-card.selected')).toHaveCount(1)
-  await pageB.locator('.loot-card').first().click()
-  await pageB.getByRole('button', { name: /^Bank / }).click()
+  await bankFirst(pageB)
+  await expect(pageA.locator('.dock').getByRole('img', { name: /^\w+ banked / })).toHaveCount(1)
   await expect(pageA.locator('.loot-card.selected')).toHaveCount(1)
-  await expect(pageA.locator('.squad-pick.done')).toHaveCount(1)
-  await expect(pageA.locator('.squad-pick.done .tile.banked img')).toBeVisible()
-  await pageA.getByRole('button', { name: /^Bank / }).click()
-  await expect(pageA.locator('.squad-pick.done .tile.banked')).toHaveCount(1)
-  await expect(pageB.locator('.squad-pick.done .tile.banked')).toHaveCount(1)
+  await pageA.getByRole('button', { name: 'Bank it' }).click()
+  await expect(pageB.locator('.dock').getByRole('img', { name: /^\w+ banked / })).toHaveCount(2)
 
   // The joiner's home page lists the live dive under Continue → Online.
   const roomCode = pageA.url().slice(-6)

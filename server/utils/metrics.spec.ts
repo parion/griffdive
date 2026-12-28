@@ -218,6 +218,13 @@ describe('room-metrics', () => {
     if (honorsDue(state)) {
       state = apply(metrics, state, { type: 'SPIN_BONUS', seed: 5 })
     }
+    // Edits and marks taken back in the debrief leave no trace: the metrics read
+    // the report once, at the deal.
+    state = apply(metrics, state, { type: 'SET_REPORT', stars: 3, timePct: 80, samples: { common: 40, rare: 3, super: 0 } })
+    state = apply(metrics, state, { type: 'RESUME_MISSION' })
+    state = apply(metrics, state, { type: 'FAIL_PACT', playerId: 'p1', pactId: sworn! })
+    state = apply(metrics, state, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 })
+    state = apply(metrics, state, { type: 'SET_REPORT', stars: 3, timePct: 80, samples: { common: 12, rare: 3, super: 0 } })
     state = apply(metrics, state, { type: 'DEAL_REWARDS' })
     const option = diverOptions(state, state.divers[0]!)[0]!
     state = apply(metrics, state, { type: 'PICK_REWARD', playerId: 'p1', optionId: option.optionId })
@@ -247,6 +254,7 @@ describe('room-metrics', () => {
     expect(text).toContain('griffdive_pact_picks_sum 1')
     expect(text).toMatch(/griffdive_reports_total\{outcome="success",difficulty="3"\} 1/)
     expect(text).toMatch(/griffdive_reports_total\{outcome="failure",difficulty="3"\} 1/)
+    expect(text).toMatch(new RegExp(`griffdive_pacts_failed_total\\{condition="${sworn}"\\} 1`))
     expect(text).toMatch(/griffdive_mission_stars_count\{difficulty="3"\} 1/)
     expect(text).toContain('griffdive_report_time_pct_count 1')
     expect(text).toMatch(/griffdive_samples_haul_count\{rarity="common"\} 1/)
@@ -254,8 +262,9 @@ describe('room-metrics', () => {
     expect(text).toMatch(/griffdive_samples_haul_count\{rarity="super"\} 1/)
     expect(text).toContain('griffdive_valor_at_report_count 2')
     // Each diver rolls their own loot tier, so the two reports can land on
-    // different tiers (and S+ is a two-character label).
-    expect(text.match(/griffdive_ceiling_total\{tier="[a-s]\+?"\} 1/g)).toHaveLength(2)
+    // the same tier or different ones (and S+ is a two-character label).
+    const ceilings = [...text.matchAll(/griffdive_ceiling_total\{tier="[a-s]\+?"\} (\d+)/g)]
+    expect(ceilings.reduce((sum, match) => sum + Number(match[1]), 0)).toBe(2)
     expect(text).toMatch(/griffdive_rewards_picked_total\{tier="[cbas]\+?",category="[^"]+"\} 1/)
     expect(text).toMatch(/griffdive_forfeits_total\{tier="[cbas]\+?",category="[^"]+"\} 1/)
     expect(text).toMatch(/griffdive_operation_restarts_total\{difficulty="3"\} 1/)

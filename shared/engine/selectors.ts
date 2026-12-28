@@ -15,6 +15,7 @@ import {
   BARGAIN_SLOTS,
   BARGAIN_STREAM,
   FRONT_ROLL_RISK,
+  MAX_DIFFICULTY,
   missionsPerOperation,
   MAJOR_ORDER_RISK,
   OPTIONS_LOST_PER_FAILED_DIRECTIVE,
@@ -47,10 +48,10 @@ import {
 } from './pacts'
 import type { StratagemBanSource } from './pacts'
 import { STARTING_KITS, catchUpOpsBehind, startingItemIds } from './progression'
-import { itemPrice, maxCeiling, oddsToReach, optionsForDiver, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
+import { itemPrice, maxCeiling, oddsToReach, optionsForDiver, optionsForStars, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
 import type { BargainSlot, RewardOption } from './rewards'
 import { deriveSeed, hashString, mulberry32 } from './rng'
-import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, MissionOutcome, RewardTier } from './types'
+import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, RewardTier } from './types'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
 // A completed run is tracked by its full draw — misfortune, front and strain —
@@ -425,6 +426,25 @@ export function armorPassivePoolFor(codes: readonly string[], tierList: TierList
   return catalogPoolFor(codes, tierList, difficulty).filter(item => item.category === 'armorPassive')
 }
 
+// The broken rules that cost this diver a slot, as condition ids in slot order.
+// Shorter than their marks when the last-option floor spares one.
+export function optionsLostTo(state: DiveState, diver: DiverState): string[] {
+  const earned = optionsForStars(state.lastReport?.stars ?? 0)
+  const broken = [
+    ...(state.misfortuneFailed && state.wheel ? [state.wheel.misfortuneId] : []),
+    ...diver.failedPactIds,
+  ]
+  return broken.slice(0, Math.max(0, earned - draftSizeFor(state, diver)))
+}
+
+// How many options the reported mission deals this diver. Known before the deal,
+// so the debrief can say what the roll is worth as its numbers change.
+export function draftSizeFor(state: DiveState, diver: DiverState): number {
+  return state.lastReport?.outcome === 'success'
+    ? optionsForDiver(state.lastReport.stars, optionsLostFor(state, diver))
+    : 0
+}
+
 export function diverOptions(state: DiveState, diver: DiverState): RewardOption[] {
   if (state.offerSeed === null || !state.lastReport || state.lastReport.outcome !== 'success') {
     return []
@@ -440,7 +460,7 @@ export function diverOptions(state: DiveState, diver: DiverState): RewardOption[
   // Every failed pact and the broken team directive each forfeit one reward
   // option (AGENTS.md: Reward math) — floored at one so the draft can always
   // complete and never deadlock ADVANCE.
-  const count = optionsForDiver(state.lastReport.stars, optionsLostFor(state, diver))
+  const count = draftSizeFor(state, diver)
   // Every option rolls its own d100 on the same Valor line. The tier is the
   // rolled result, not a ceiling the option was then drawn under.
   return rollRewardOffer(
@@ -859,33 +879,15 @@ export function catchUpOptionsFor(state: DiveState, diver: DiverState): RewardOp
 
 // Honors are a limited prize: the squad only plays for a token on a full-star
 // clear, and only when the squad-size cadence is due (fewer divers, rarer
-// honors). The report form spins before REPORT_RESULT lands, so it passes the
-// stars it has filled in; the filed report uses the same predicate.
-export function bonusEligibleFor(
-  outcome: MissionOutcome,
-  stars: number,
-  difficulty: number,
-  missionIndex: number,
-  squadSizeValue: number,
-): boolean {
-  if (outcome !== 'success' || stars < maxStarsFor(difficulty)) {
-    return false
-  }
-  return missionIndex % bonusIntervalFor(squadSizeValue) === 0
-}
-
+// honors).
 export function bonusEligible(state: DiveState): boolean {
   const report = state.lastReport
   if (!report) {
     return false
   }
-  return bonusEligibleFor(
-    report.outcome,
-    report.stars,
-    state.difficulty,
-    state.missionIndex,
-    squadSize(state),
-  )
+  return report.outcome === 'success'
+    && report.stars >= maxStarsFor(state.difficulty)
+    && missionsUntilHonors(state.missionIndex, squadSize(state)) === 0
 }
 
 // Missions until the cadence next puts honors on the table: 0 when the current
@@ -895,21 +897,21 @@ export function missionsUntilHonors(missionIndex: number, squadSizeValue: number
   return (interval - (missionIndex % interval)) % interval
 }
 
-// Why this mission has no honors, for the UI — null when it does (or when the
-// draft hasn't been reported yet).
-export function bonusIneligibilityReason(state: DiveState): string | null {
-  const report = state.lastReport
-  if (!report || report.outcome !== 'success') {
-    return null
+// Where Squad Honors stand for the reported mission. The cadence is named first:
+// more stars never bring a mission that isn't due any closer.
+export type HonorsStatus
+  = | { kind: 'due' }
+    | { kind: 'cadence', missions: number }
+    | { kind: 'stars', stars: number }
+
+export function honorsStatus(state: DiveState): HonorsStatus {
+  const missions = missionsUntilHonors(state.missionIndex, squadSize(state))
+  if (missions > 0) {
+    return { kind: 'cadence', missions }
   }
-  if (report.stars < maxStarsFor(state.difficulty)) {
-    return `Squad honors need a max-star clear (${maxStarsFor(state.difficulty)} stars at this difficulty).`
-  }
-  const interval = bonusIntervalFor(squadSize(state))
-  if (state.missionIndex % interval !== 0) {
-    return `Squad honors are due every ${interval} mission${interval === 1 ? '' : 's'} for a squad of ${squadSize(state)}.`
-  }
-  return null
+  return bonusEligible(state)
+    ? { kind: 'due' }
+    : { kind: 'stars', stars: maxStarsFor(state.difficulty) }
 }
 
 // The mission's spun bonus-honors contest. Like the Wheel, the contest only
@@ -1082,40 +1084,25 @@ export function canFailMisfortune(state: DiveState): boolean {
   return state.phase === 'diving' && state.misfortuneAccepted && !state.misfortuneFailed
 }
 
-// The debrief: the beat between the report and the roll. HD2's stats screen is
-// up, so everything it proves is settled here, before any offer exists: Squad
-// Honors, then the stats-checked rules. The report banks the haul but leaves
-// `offerSeed` unset; the host's DEAL_REWARDS seeds it and opens the draft.
+// The debrief: the beat between extraction and the roll. HD2's stats screen is
+// up, so the host copies its numbers in, names Squad Honors and settles the
+// stats-checked rules, all editable. The host's DEAL_REWARDS pays the mission
+// and seeds the offer, which is what closes it.
 export function debriefOpen(state: DiveState): boolean {
   return state.phase === 'rewards' && state.offerSeed === null
 }
 
-// Stats-checked pacts (the 'stats' accountability channel) whose break can
-// still be marked. A break is an ordinary failed pact: it costs the draft an
-// option, so the mark must land before the deal. Unmarked means held.
-export function statsPendingPactIds(state: DiveState, diver: DiverState): string[] {
-  if (!debriefOpen(state)) {
-    return []
-  }
-  return diver.pactIds.filter(id =>
-    pactById(id)?.accountability === 'stats' && !diver.failedPactIds.includes(id))
-}
-
-// The accepted directive, when it is stats-verified and not yet marked broke.
-// It is the squad's, so the host marks it.
-export function statsPendingMisfortune(state: DiveState): Misfortune | null {
-  if (!debriefOpen(state) || state.misfortuneFailed) {
-    return null
-  }
-  const misfortune = activeMisfortune(state)
-  return misfortune?.accountability === 'stats' ? misfortune : null
+// Rules only HD2's stats screen can prove. Unmarked means held.
+export function isStatsPact(pactId: string): boolean {
+  return pactById(pactId)?.accountability === 'stats'
 }
 
 // A due Squad Honors contest (rolled or not yet) with nobody named holds the
-// deal: its token pays into this very draft.
+// deal: its token pays into this very draft. A named diver who has since left
+// the squad doesn't count.
 export function honorsDue(state: DiveState): boolean {
   return debriefOpen(state)
-    && state.bonusWinnerIds.length === 0
+    && bonusWinners(state).length === 0
     && bonusEligible(state)
 }
 
@@ -1145,7 +1132,7 @@ export function statsRules(state: DiveState): StatsRule[] {
   }
   for (const diver of state.divers) {
     for (const id of diver.pactIds) {
-      if (pactById(id)?.accountability === 'stats') {
+      if (isStatsPact(id)) {
         rules.push({ scope: 'pact', diverId: diver.id, conditionId: id, broke: diver.failedPactIds.includes(id) })
       }
     }
@@ -1159,14 +1146,24 @@ export function allDiversPicked(state: DiveState): boolean {
   )
 }
 
+// The squad has banked an operation's last haul and has a difficulty left to
+// climb to: the one moment between missions that gets its own screen.
+export function operationCleared(state: DiveState): boolean {
+  return state.phase === 'rewards'
+    && !debriefOpen(state)
+    && allDiversPicked(state)
+    && state.missionInOperation >= missionsPerOperation(state.difficulty)
+    && state.difficulty < MAX_DIFFICULTY
+}
+
 // The divers whose own move still gates the squad: an unlocked pact hand, or an
-// open reward draft. Host-only beats gate on the host instead, so they report
-// nobody here.
+// open reward draft. Host-only beats (the debrief is one) gate on the host
+// instead, so they report nobody here.
 export function awaitingDiverIds(state: DiveState): string[] {
   if (state.phase === 'pacts') {
     return activeDivers(state).filter(diver => !diver.pactsLocked).map(diver => diver.id)
   }
-  if (state.phase === 'rewards') {
+  if (state.phase === 'rewards' && !debriefOpen(state)) {
     return activeDivers(state)
       .filter(diver => diver.pickedOptionId === null && !diver.rewardBanned)
       .map(diver => diver.id)

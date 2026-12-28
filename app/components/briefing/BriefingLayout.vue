@@ -138,7 +138,7 @@ const STEP_META: Record<BriefingStepId, { label: string, title: string, icon: Co
   spin: { label: 'Spin', title: 'Spin the wheel', icon: IconWheel },
   pacts: { label: 'Swear', title: 'Swear pacts', icon: IconPact },
   dive: { label: 'Dive', title: 'Dive', icon: IconHellpod },
-  report: { label: 'Report', title: 'Report', icon: IconStar },
+  report: { label: 'Debrief', title: 'Debrief', icon: IconStar },
   loot: { label: 'Loot', title: 'Loot', icon: IconLoot },
 }
 const activeStep = ref<string>(props.steps[0]?.id ?? 'spin')

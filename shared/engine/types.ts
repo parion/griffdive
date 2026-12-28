@@ -95,7 +95,7 @@ export interface DiverState {
   // as complete without a pick. Reset with the pacts every mission.
   rewardBanned: boolean
   // What the current draft was dealt against: the diver's holdings and bans
-  // when the mission reported. The offer derives from this snapshot, not live
+  // when the draft was dealt. The offer derives from this snapshot, not live
   // holdings, so a pick, a purchase or a ban never reshuffles an offer the
   // squad has already seen. Absent (older saves) falls back to live holdings.
   // Reset with the pacts every mission.
@@ -239,16 +239,16 @@ export interface DiveState {
   // new session), keyed by their playerId: a late joiner may claim one instead
   // of rolling their Field Promotion.
   legacyCaches: Record<string, LegacyCache>
-  // Team risk snapshotted at REPORT_RESULT for the reward/forfeit offer and its
-  // odds preview. Null before the report and in older saves (live fallback).
+  // Team risk snapshotted for the reward offer (DEAL_REWARDS) or the forfeit
+  // offer (a failed REPORT_RESULT) and its odds preview. Null before that and in
+  // older saves (live fallback).
   offerTeamRisk: number | null
   offerSeed: number | null
   lastReport: MissionReport | null
-  // Bonus honors for the current mission's reward window: the host-spun
-  // contest seed (like the Wheel, spun on click) and the divers the host
-  // honored. Honors can be shared — a tie names every tied diver — so the
-  // winners are a list. Awarding banks each token immediately. Both reset
-  // every mission; the ceremony is a soft gate on ADVANCE.
+  // Bonus honors for the current mission's debrief: the host's contest seed
+  // (spins are seeds) and the divers the host named. Honors can be shared — a
+  // tie names every tied diver — so the winners are a list, renameable until
+  // DEAL_REWARDS pays the tokens. Both reset every mission.
   bonusSeed: number | null
   bonusWinnerIds: string[]
   // Seeds every diver's Brasch's Bargains shelf for the current mission. Set
@@ -268,10 +268,12 @@ export type EngineAction
     | { type: 'DEAL_PACTS' }
     | { type: 'REROLL_WHEEL', wheel: 'misfortune' | 'front' | 'strain', seed: number }
     | { type: 'SET_PACTS', playerId: string, pactIds: string[] }
-    | { type: 'FAIL_PACT', playerId: string, pactId: string }
-    | { type: 'FAIL_MISFORTUNE' }
+    | { type: 'FAIL_PACT', playerId: string, pactId: string, undo?: boolean }
+    | { type: 'FAIL_MISFORTUNE', undo?: boolean }
     | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[] }
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'RESUME_MISSION' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }
@@ -281,7 +283,7 @@ export type EngineAction
     | { type: 'DEAL_REWARDS' }
     | { type: 'REROLL_REWARDS', playerId: string, seed: number }
     | { type: 'BAN_REWARDS', playerId: string, optionIds: string[] }
-    | { type: 'SPIN_BONUS', seed: number, stars?: number, outcome?: MissionOutcome }
+    | { type: 'SPIN_BONUS', seed: number }
     | { type: 'AWARD_BONUS', playerIds: string[] }
     | { type: 'LEAVE_DIVE', playerId: string }
     | { type: 'SET_AWAY', playerId: string, away: boolean }

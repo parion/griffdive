@@ -342,11 +342,13 @@ const seats = computed(() => {
   return base
 })
 
-// Liberty's Cross specimen: bumping the key remounts the band so the unfurl replays.
+// Liberty's Cross specimen: bumping the key remounts the slot so the unfurl replays.
 const crossRun = ref(0)
 const crossClaimed = ref<string | null>(null)
+const crossChoosing = ref(false)
+const crossOption = computed(() => lootOptions.value.find(option => option.choice))
 
-// Reward reveal specimen: one pull per tier, dealt out of order, each pinned
+// Reward reveal specimen: a full offer, dealt out of order, each pinned
 // mid-zone on a difficulty 10 line so the whole ladder lands in one replay.
 const lootRun = ref(0)
 const LOOT_DIFFICULTY = 10
@@ -357,7 +359,7 @@ const lootOptions = computed<RewardOption[]>(() => {
     const zone = zones.find(entry => entry.tier === tier)!
     return Math.round((zone.start + zone.end) / 2)
   }
-  const deal: RewardTier[] = ['B', 'S', 'C', 'A', 'S+']
+  const deal: RewardTier[] = ['B', 'S', 'A', 'S+']
   return deal.map((tier, index) => ({
     optionId: `kit-loot-${index}`,
     item: ALL_ITEMS.find(item => item.tier === (tier === 'S+' ? 's' : tier.toLowerCase()))!,
@@ -1125,13 +1127,15 @@ onBeforeUnmount(() => {
           <span class="cap"><b>Focus</b> · 2px gold ring · 3px offset</span>
         </div>
         <div class="cell">
-          <MissionSampleCanister
+          <DebriefCount
             v-model="samples"
-            :max="40"
-            tone="common"
-            label="Common"
+            label="Common samples"
             icon="/images/svgs/Common_Sample_Icon.svg"
-          /><span class="cap"><b>Tube slider</b> · {{ samples }}/40</span>
+            tone="var(--sample-common)"
+            :full="40"
+            :max="80"
+            editable
+          /><span class="cap"><b>Stepper</b> · tap the number to type · {{ samples }}/80</span>
         </div>
       </div>
     </section>
@@ -2451,7 +2455,7 @@ onBeforeUnmount(() => {
       <div class="sh">
         <span class="disp sn">11</span><h2 class="lbl">
           Liberty’s Cross
-        </h2><span class="dash" /><span class="sub">S+ bonus band · unfurl · crest</span>
+        </h2><span class="dash" /><span class="sub">S+ slot · unfurl · crest</span>
       </div>
 
       <div class="surface-actions">
@@ -2463,13 +2467,26 @@ onBeforeUnmount(() => {
         >
           Replay unfurl
         </button>
-        <span class="sub">{{ crossClaimed ? `Claimed ${ITEMS_BY_ID.get(crossClaimed)?.displayName}` : 'Claim opens the armory; nothing is banked here' }}</span>
+        <span class="sub">{{ crossClaimed ? `Claimed ${ITEMS_BY_ID.get(crossClaimed)?.displayName}` : 'The card opens the armory; nothing is banked here' }}</span>
       </div>
-      <LibertyCrossBand
+      <RewardReveal
         :key="crossRun"
+        class="cross-demo"
+        :cue="{ tier: 'S+', start: 0, impact: 0 }"
+      >
+        <RewardCard
+          :option="crossOption"
+          :chosen="crossClaimed ? ITEMS_BY_ID.get(crossClaimed) : null"
+          :selected="crossClaimed !== null"
+          @choose="crossChoosing = true"
+        />
+      </RewardReveal>
+      <RewardDiversChoicePicker
+        :open="crossChoosing"
         :pool="[...ALL_ITEMS]"
         :owned-ids="[]"
-        @choose="itemId => crossClaimed = itemId"
+        @close="crossChoosing = false"
+        @choose="itemId => { crossClaimed = itemId; crossChoosing = false }"
       />
     </section>
 
@@ -2500,9 +2517,8 @@ onBeforeUnmount(() => {
         :picked-id="null"
         :pool="[...ALL_ITEMS]"
         :owned-ids="[]"
-        :stars="5"
         :difficulty="LOOT_DIFFICULTY"
-        :team-risk="LOOT_VALOR"
+        :valor="LOOT_VALOR"
       />
     </section>
 
@@ -2955,11 +2971,7 @@ onBeforeUnmount(() => {
 .draw-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .live-note { margin: 0; color: var(--dim); font-size: 11px; line-height: 1.45; }
 
-/* The band's mobile layout assumes a wider column than this specimen's mobile
-   card; shrink its type so the unfurl stays inside the cut. */
-#liberty :deep(.cross-title) { font-size: clamp(16px, 4cqi, 2.1rem); }
-#liberty :deep(.cross-sub) { font-size: clamp(12px, 2.2cqi, 17px); }
-#liberty :deep(.cross-copy) { min-width: 0; }
+.cross-demo { width: 258px; height: 368px; }
 
 /* ---- Briefing ------------------------------------------------------------ */
 .briefing-rail-demo { min-width: 0; }

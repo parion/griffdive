@@ -4,8 +4,7 @@ import type { RewardTier } from '~~/shared/engine/types'
  * Reward reveal pacing (ms). `lead` runs from a card's first frame to its
  * impact; `hold` is the beat after impact before the next card starts. Rarer
  * tiers wind up longer and leave more air, so the drama scales with the pull.
- * S+ is `LibertyCrossBand`'s unfurl: its suspense beat, the beam, then the
- * band opens around 900ms in.
+ * S+ is the slot's unfurl: the beam, then the card opens out of it.
  */
 export const REVEAL_BEATS: Readonly<Record<RewardTier, { lead: number, hold: number }>> = {
   'C': { lead: 260, hold: 90 },
@@ -20,9 +19,6 @@ export const REVEAL_OPENING = 320
 
 /** `pin-land` in ValorRoll reaches the strip 540ms in (60% of 900ms). */
 export const PIN_IMPACT = 540
-
-/** Air after the last card lands, so its shockwave clears before company joins. */
-export const REVEAL_SETTLE = 600
 
 export interface RevealCue {
   tier: RewardTier
@@ -44,14 +40,4 @@ export function revealTimeline(tiers: readonly RewardTier[]): RevealCue[] {
 /** The Valor pin drops so it strikes the line as its card lands. */
 export function pinDelay(cue: RevealCue): number {
   return Math.max(0, cue.impact - PIN_IMPACT)
-}
-
-/**
- * Ms from a draft's first frame until its last reveal has landed and settled.
- * A trailing S+ counts: Liberty's Cross's band unfurls past its own beat.
- */
-export function revealDuration(tiers: readonly RewardTier[]): number {
-  const cues = revealTimeline(tiers)
-  const last = cues[cues.length - 1]
-  return last ? last.impact + REVEAL_SETTLE : 0
 }

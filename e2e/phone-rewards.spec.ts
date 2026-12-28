@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleClimb, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief } from './helpers'
 
 // Picking a reward is self-service. The phone draft once gated it on host
 // control, so every non-host diver on a phone was locked out of their own pick.
@@ -33,31 +33,29 @@ test('phone draft: a non-host diver can bank their reward', async ({ browser }) 
   await pageA.getByRole('button', { name: 'Dive with no pacts' }).click()
 
   await pageA.getByRole('button', { name: 'Extracted' }).click()
-  await pageA.getByRole('button', { name: 'File report' }).click()
-  // The debrief settles honors and the stats check first; the host's roll opens
-  // the draft for the joiner.
-  await settleDebrief(pageB, { host: false })
+  // The squad watches the host's debrief fill in, controls and all left to them.
+  const barB = pageB.locator('#phone-bar-primary')
+  await expect(pageB.getByRole('heading', { name: 'Debrief' })).toBeAttached()
+  await pageA.getByLabel('Common samples', { exact: true }).fill('17')
+  await expect(pageB.getByRole('img', { name: 'Common samples: 17' })).toBeVisible()
+  await expect(pageB.getByRole('button', { name: 'Raise Common samples' })).toHaveCount(0)
+  await expect(barB).toContainText('Waiting for HOST')
+  await expect(pageA.locator('.dock .seat').filter({ hasText: 'DUO' })).toContainText('Ready')
+
   await settleDebrief(pageA)
-  const option = pageB.locator('.phone-loot .loot-card').first()
-  await expect(option).toBeEnabled()
-  await option.click()
-  await expect(pageB.locator('#phone-bar-primary')).toContainText('Bank')
-  await pageB.locator('#phone-bar-primary').getByRole('button', { name: /^Bank / }).click()
-  await expect(pageB.locator('#phone-bar-primary')).toContainText('Banked')
-  await expect(pageA.locator('.squad-pick.done')).toHaveCount(1)
+  await expect(pageB.locator('.loot .loot-card').first()).toBeEnabled()
+  await expect(barB).toContainText('Pick one')
+  await bankFirst(pageB)
 
-  // The joiner never sees a dead advance control: their bar confirms the bank
-  // while the host finishes their own pick.
-  await expect(pageB.locator('#phone-bar-primary')).toContainText('Banked')
-  await pageA.locator('.loot-card').first().click()
-  await pageA.getByRole('button', { name: /^Bank / }).click()
+  // The same screen settles, and their pick shows in the host's dock.
+  await expect(pageB.getByRole('heading', { name: 'Banked' })).toBeVisible()
+  await expect(barB).toContainText('Waiting for HOST')
+  await expect(pageA.getByRole('img', { name: /^DUO banked / })).toBeVisible()
 
-  // Everyone banked: the climbs page leaves only the host's call to the next
-  // drop, and tells the joiner what the squad is waiting on.
-  await expect(pageB.locator('.climb')).toBeVisible()
-  await settleClimb(pageB, { host: false })
-  await settleClimb(pageA)
-  await expect(pageA.getByRole('button', { name: /Next mission/ })).toBeEnabled()
+  await bankFirst(pageA)
+  await expect(pageB.getByRole('img', { name: /^HOST banked / })).toBeVisible()
+  await expect(barB).toContainText('Waiting for HOST')
+  await expect(pageA.getByRole('button', { name: 'Next mission' })).toBeEnabled()
 
   await contextA.close()
   await contextB.close()

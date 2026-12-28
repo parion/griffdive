@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dismissWarbondIntro, settleClimb, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, settleDebrief } from './helpers'
 
 const VIEWPORT = { width: 390, height: 844 }
 
@@ -76,37 +76,17 @@ test('phone: the action bar is pinned on every screen of a dive', async ({ brows
   await expectPinnedBar(page, '6-diving')
 
   await page.locator('#phone-bar-primary').getByRole('button', { name: 'Extracted' }).click()
-  await expect(page.getByRole('heading', { name: 'Mission report' })).toBeVisible()
-  await expectPinnedBar(page, '7-report')
-
-  await page.locator('#phone-bar-primary').getByRole('button', { name: 'File report' }).click()
+  await expect(page.locator('.debrief')).toBeVisible()
+  await expectPinnedBar(page, '7-debrief')
   await settleDebrief(page)
 
-  await expect(page.locator('.phone-loot .loot-card').first()).toBeVisible()
-  await expect(async () => {
-    const labels = await page.locator('.phone-loot .pin-flag').evaluateAll(nodes =>
-      nodes.map((node) => {
-        const { x, y, width, height } = node.getBoundingClientRect()
-        return { x, y, width, height }
-      }))
-    for (let i = 0; i < labels.length; i++) {
-      for (let j = i + 1; j < labels.length; j++) {
-        const a = labels[i]!
-        const b = labels[j]!
-        const overlaps = a.x < b.x + b.width && a.x + a.width > b.x
-          && a.y < b.y + b.height && a.y + a.height > b.y
-        expect(overlaps, `roll labels ${i} and ${j} overlap`).toBe(false)
-      }
-    }
-  }).toPass()
+  await expect(page.locator('.loot .loot-card').first()).toBeVisible()
   await expectPinnedBar(page, '8-draft')
-  await page.locator('.phone-loot .loot-card').first().click()
-  await expectPinnedBar(page, '9-draft-banked')
-  await page.locator('#phone-bar-primary').getByRole('button', { name: /^Bank / }).click()
-  // Banking lands on the climbs page; its bar gates on the stats check and honors.
-  await expect(page.locator('.climb')).toBeVisible()
-  await expectPinnedBar(page, '9b-climb')
-  await settleClimb(page)
+  await page.locator('.loot .loot-card').first().click()
+  await expectPinnedBar(page, '9-draft-picked')
+  await page.locator('#phone-bar-primary').getByRole('button', { name: 'Bank it' }).click()
+  await expect(page.getByRole('heading', { name: 'Banked' })).toBeVisible()
+  await expectPinnedBar(page, '9b-banked')
   await expect(page.locator('#phone-bar-primary').getByRole('button', { name: 'Next mission' })).toBeVisible()
 
   await context.close()
@@ -140,17 +120,17 @@ test('phone: a failed mission lands on the pinned remove bar', async ({ browser 
 
   // Failure only takes earned gear, so clear mission 1 and bank a reward first.
   await primary.getByRole('button', { name: 'Extracted' }).click()
-  await primary.getByRole('button', { name: 'File report' }).click()
   await settleDebrief(page)
-  await page.locator('.phone-loot .loot-card').first().click()
-  await primary.getByRole('button', { name: /^Bank / }).click()
-  await settleClimb(page)
+  await bankFirst(page)
   await primary.getByRole('button', { name: /Next mission/ }).click()
   await diveToPacts(false)
 
-  await page.locator('#phone-bar-secondary').getByRole('button', { name: 'Mission failed' }).click()
-  await expectPinnedBar(page, '10-diving-confirm-failure')
-  await page.locator('#phone-bar-primary').getByRole('button', { name: 'File failure' }).click()
+  // A tap is not enough to fail a mission; the hold is the confirmation.
+  const fail = page.locator('#phone-bar-secondary').getByRole('button', { name: 'Mission failed' })
+  await fail.click()
+  await expect(page.locator('.phone-field')).toBeVisible()
+  await expectPinnedBar(page, '10-diving-failure')
+  await fail.click({ delay: 900 })
 
   await expect(page.getByRole('heading', { name: 'Mission failed' }).first()).toBeVisible()
   await expectPinnedBar(page, '11-forfeit')

@@ -33,7 +33,7 @@ app/
                    shared by the achieved and abandoned endings, DivePhone — the phone-shell
                    orchestrator),
                    phone/ (PhoneShell — the fixed frame, PhoneTopBar/PhoneWheel/PhonePacts/
-                   PhoneDiving/PhoneRewardDraft — per-phase layouts, PhoneActionBar — the pinned
+                   PhoneDiving — per-phase layouts, PhoneActionBar — the pinned
                    bottom bar every phase fills through deferred Teleports),
                    bridge/ (the Bridge home's sections: BridgeDeploy — host / join / solo
                    console, BridgeWheel — the self-spinning showcase wheel, BridgeRecord — the
@@ -56,20 +56,16 @@ app/
                    and the lobby, CrusadeLadder — the 3→10 ladder, CrusadeStrip),
                    kit/ (KitPanel — the lean Kit, KitStarting — the issued starting kit,
                    KitSection/KitTile/KitSnapshot/KitReveal),
-                   mission/ (MissionReport — stars, haul, time cells, honors; MissionTrack,
-                   MissionBankedHaul, MissionSampleCanister — the report's tinted sample tubes),
-                   debrief/ (DebriefStage — the squad-wide beat between the report and the roll:
-                   report strip, Squad Honors, stats check, the host's Roll the loot;
-                   DebriefHonors/DebriefStats),
-                   climb/ (ClimbCleared — the squad-climbs page after every draft: report strip,
-                   haul, Brasch, the next-drop CTA; ClimbReport, ClimbFoot — the shared host CTA),
-                   honors/ (HonorsReel), reward/ (RewardDraft, RewardReveal,
-                   RewardDiversChoicePicker), liberty-cross/ (LibertyCrossBand/Emblem),
-                   squad/ (SquadDock — seats, presence, honors tokens, Steam/invite;
-                   SquadDraftBoard, SquadForfeitBoard), forfeit/ (ForfeitPicker),
-                   field-promotion/ (FieldPromotionGate — the mid-crusade catch-up gate),
-                   brasch/ (BraschBargains — the counter modal/fullscreen shop, BraschShopDoor —
-                   the regroup-beat entry, BraschShelfSlot/BraschArmorPack — the shelf cards,
+                   debrief/ (DebriefStage — the live, squad-wide debrief; DebriefReport and
+                   DebriefCount — stars, samples, time; DebriefHonors, DebriefStats),
+                   climb/ (ClimbCleared — the operation-end verdict),
+                   honors/ (HonorsReel), reward/ (RewardDraft, RewardCard, RewardReveal,
+                   RewardDiversChoicePicker), liberty-cross/ (LibertyCrossEmblem),
+                   squad/ (SquadDock — seats, presence, Steam/invite;
+                   SquadBankedTile — what a seat banked, SquadForfeitBoard), forfeit/ (ForfeitPicker),
+                   field-promotion/ (FieldPromotionGate — the mid-crusade catch-up gate, FieldPromotionPicks),
+                   brasch/ (BraschBargains — the counter modal/fullscreen shop,
+                   BraschShelfSlot/BraschArmorPack — the shelf cards,
                    BraschPackReveal — the sealed-pack fan), credit/ (CreditAmount),
                    feedback/ (FeedbackSheet — the no-account feedback form, see Feedback inbox),
                    steam/ (SteamLobbyBar/Box), codex/ (CodexBrowser, CodexDrawer), warbond/
@@ -296,8 +292,8 @@ saves to churn the 500-slot saved set. The recommended order is:
 Canonical engine actions (the reducer union; keep names stable):
 
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
-`DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId}` `FAIL_MISFORTUNE{}` `SET_WARBONDS{playerId,warbondCodes}`
-`REPORT_RESULT{outcome,stars,timePct?,samples?}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
+`DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes}`
+`REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
 `AWARD_BONUS{playerIds}` `CLAIM_CATCHUP_OPTION{playerId,optionId}` `CLAIM_CACHE{playerId,cacheOwnerId}`
@@ -306,7 +302,7 @@ Canonical engine actions (the reducer union; keep names stable):
 
 Authority rules: host-only actions are `START_DIVE`, `SET_TIER_LIST` (lobby only; the reducer
 refuses it after launch), `SPIN_WHEEL`, `ACCEPT_MISFORTUNE`,
-`ACCEPT_STRAIN`, `DEAL_PACTS`, `REROLL_WHEEL`, `REPORT_RESULT`, `FAIL_MISFORTUNE`, `SPIN_BONUS`, `AWARD_BONUS`, `DEAL_REWARDS`, `ADVANCE`, `END_DIVE`,
+`ACCEPT_STRAIN`, `DEAL_PACTS`, `REROLL_WHEEL`, `REPORT_RESULT`, `SET_REPORT`, `RESUME_MISSION`, `FAIL_MISFORTUNE`, `SPIN_BONUS`, `AWARD_BONUS`, `DEAL_REWARDS`, `ADVANCE`, `END_DIVE`,
 `KICK_DIVER`, `TRANSFER_HOST`. `SET_PACTS`, `SET_WARBONDS`, `PICK_REWARD`, `FORFEIT_ITEM`, `BUY_ITEM`, `SET_NAME`,
 `REROLL_REWARDS`, `BAN_REWARDS`, `CLAIM_CATCHUP_OPTION`, `CLAIM_CACHE`, `LEAVE_DIVE`, `SET_AWAY` are
 self-service. Saved dives are outside the engine union: `save-dive` may be sent by any seated

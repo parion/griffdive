@@ -110,27 +110,24 @@ await host.getByRole('button', { name: /^Swear \d+ pacts?/ }).click()
 
 await host.getByRole('heading', { name: 'Hold the line' }).waitFor()
 await host.getByRole('button', { name: 'Extracted' }).click()
-await host.getByRole('heading', { name: 'Mission report' }).waitFor()
-for (const [label, n] of [['Common sample count', '24'], ['Rare sample count', '8'], ['Super sample count', '2']]) {
-  const field = host.getByLabel(label)
+await host.getByRole('heading', { name: 'Debrief' }).waitFor()
+for (const [label, n] of [['Common samples', '24'], ['Rare samples', '8'], ['Super samples', '2']]) {
+  const field = host.getByLabel(label, { exact: true })
   if (await field.isVisible().catch(() => false)) await field.fill(n)
 }
-await host.screenshot({ path: `${out}/report.png` })
-await host.getByRole('button', { name: 'File report' }).click()
-await host.getByRole('heading', { name: 'Bank one item' }).waitFor()
-await host.waitForTimeout(800)
-
-const award = host.getByRole('button', { name: 'Award Squad Honors token to GRIFFON' })
-if (await award.isVisible({ timeout: 1500 }).catch(() => false)) {
-  await award.click()
-  await host.locator('.honors-award').click()
-  await host.waitForTimeout(500)
+await host.screenshot({ path: `${out}/debrief.png` })
+const winner = host.getByRole('group', { name: 'Honors winners' }).getByRole('button', { name: 'GRIFFON' })
+if (await winner.isVisible().catch(() => false)) {
+  await winner.click()
 }
+await host.getByRole('button', { name: /^Roll \d items?$/ }).click()
+await host.getByRole('heading', { name: 'Bank one' }).waitFor()
+await host.waitForTimeout(800)
 
 const tierOf = async () => (await host.locator('.loot-card').allInnerTexts()).join(' ')
 // One honors token buys one reroll: spend it only when the first draft shows no S.
 if (!/\bS\b/.test(await tierOf())) {
-  const reroll = host.getByRole('button', { name: /^Reroll · 1 token/ })
+  const reroll = host.getByRole('button', { name: /^Reroll/ })
   if (await reroll.isEnabled().catch(() => false)) {
     await reroll.click()
     await host.waitForTimeout(800)

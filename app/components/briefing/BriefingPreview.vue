@@ -171,7 +171,7 @@ const loot = (['c', 'b', 'a'] as const).flatMap((tier, i) => {
           <span class="pv-cap">Time left</span>
           <span class="rep-bar"><i class="rep-fill clock" /></span>
         </span>
-        <span class="rep-file">File report</span>
+        <span class="rep-file">Roll 3 items</span>
       </div>
     </div>
 

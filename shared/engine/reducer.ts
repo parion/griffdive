@@ -1,12 +1,12 @@
 import { ALL_WARBOND_CODES, WARBONDS } from '../data/catalog'
-import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection } from './types'
+import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
 import { hasLegalLoadout, pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligibleFor, canBuyArmorPack, canBuyItem, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, squadSize, statsPendingMisfortune, statsPendingPactIds, strainDecision, teamRiskOf } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf } from './selectors'
 import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -39,6 +39,36 @@ function commit(state: DiveState, patch: Partial<DiveState>, action: EngineActio
     ...patch,
     actionLog: [...state.actionLog.slice(-(ACTION_LOG_CAP - 1)), action],
   }
+}
+
+// The report as the engine keeps it. wiki.gg Mission Result: a completed mission
+// never awards zero stars, and higher stars unlock only at higher difficulties;
+// a failed mission awards none. Time and samples are honor-system, but malformed
+// numbers must not mint absurd credits.
+function settledReport(state: DiveState, filed: MissionReport): MissionReport {
+  const count = (value: number): number => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0))
+  return {
+    outcome: filed.outcome,
+    stars: filed.outcome === 'success'
+      ? Math.min(Math.max(count(Math.round(filed.stars)), 1), maxStarsFor(state.difficulty))
+      : 0,
+    timePct: filed.timePct === undefined ? undefined : Math.min(count(filed.timePct), 100),
+    samples: filed.samples
+      ? {
+          common: count(filed.samples.common),
+          rare: count(filed.samples.rare),
+          super: count(filed.samples.super),
+        }
+      : undefined,
+  }
+}
+
+function sameReport(a: MissionReport, b: MissionReport): boolean {
+  return a.stars === b.stars
+    && a.timePct === b.timePct
+    && a.samples?.common === b.samples?.common
+    && a.samples?.rare === b.samples?.rare
+    && a.samples?.super === b.samples?.super
 }
 
 function applyStart(
@@ -480,12 +510,24 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       // Broken pacts are marked while the mission runs. A stats-verified pact
       // can only be proven once HD2's stats screen is up, so its window is the
       // debrief, before the deal. Either way the mark is the same: the pact's
-      // risk is voided and the draft loses an option.
+      // risk is voided and the draft loses an option. A debrief mark comes off
+      // again with `undo`; a field mark is final while the mission runs.
       const diver = state.divers.find(candidate => candidate.id === action.playerId)
-      if (!diver || !diver.pactIds.includes(action.pactId) || diver.failedPactIds.includes(action.pactId)) {
+      if (!diver || !diver.pactIds.includes(action.pactId)) {
         return state
       }
-      if (state.phase !== 'diving' && !statsPendingPactIds(state, diver).includes(action.pactId)) {
+      const settling = debriefOpen(state) && isStatsPact(action.pactId)
+      const failed = diver.failedPactIds.includes(action.pactId)
+      if (action.undo) {
+        return settling && failed
+          ? commit(state, {
+              divers: state.divers.map(candidate => candidate.id === diver.id
+                ? { ...candidate, failedPactIds: candidate.failedPactIds.filter(id => id !== action.pactId) }
+                : candidate),
+            }, action)
+          : state
+      }
+      if (failed || (state.phase !== 'diving' && !settling)) {
         return state
       }
       const divers = state.divers.map(candidate =>
@@ -500,9 +542,15 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       // A team directive broken is marked once, by the host: in the field while
       // the mission runs, or — for a stats-verified directive — at the debrief,
       // before the deal. The squad still dove under the rule, but its shared
-      // risk is voided and every diver forfeits a reward option.
-      const diving = state.phase === 'diving' && state.misfortuneAccepted && !state.misfortuneFailed
-      if (!diving && statsPendingMisfortune(state) === null) {
+      // risk is voided and every diver forfeits a reward option. As with pacts,
+      // only the debrief's mark can be undone.
+      const settling = debriefOpen(state) && activeMisfortune(state)?.accountability === 'stats'
+      if (action.undo) {
+        return settling && state.misfortuneFailed
+          ? commit(state, { misfortuneFailed: false }, action)
+          : state
+      }
+      if (state.misfortuneFailed || (!canFailMisfortune(state) && !settling)) {
         return state
       }
       return commit(state, { misfortuneFailed: true }, action)
@@ -529,64 +577,11 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (state.phase !== 'diving' || !state.wheel || !state.frontId) {
         return state
       }
-      // wiki.gg Mission Result: a completed mission never awards zero stars,
-      // and higher stars unlock only at higher difficulties. Failed missions
-      // award none.
-      const stars = action.outcome === 'success'
-        ? Math.min(Math.max(Math.round(action.stars), 1), maxStarsFor(state.difficulty))
-        : 0
-      // Samples are honor-system like the rest of the report, but malformed
-      // counts must not mint absurd credits: clamp to non-negative integers.
-      const sampleCount = (value: number): number =>
-        Math.max(0, Math.floor(Number.isFinite(value) ? value : 0))
-      const samples = action.samples
-        ? {
-            common: sampleCount(action.samples.common),
-            rare: sampleCount(action.samples.rare),
-            super: sampleCount(action.samples.super),
-          }
-        : undefined
-      const report = { outcome: action.outcome, stars, timePct: action.timePct, samples }
-      // Honors are spun on the report form before the numbers are filed. If the
-      // filed report no longer qualifies, strike the spin and claw back any
-      // token it auto-banked — otherwise a full-star spin could be filed as a
-      // failure (or a lower-star clear) and still mint honors.
-      const honorsEligible = state.bonusSeed !== null
-        && bonusEligibleFor(
-          report.outcome,
-          report.stars,
-          state.difficulty,
-          state.missionIndex,
-          squadSize(state),
-        )
-      const revokeHonors = state.bonusSeed !== null && !honorsEligible
-      const bankedWinners = new Set(state.bonusWinnerIds)
-      const settleHonors = (divers: DiverState[]): DiverState[] => revokeHonors
-        ? divers.map(diver => bankedWinners.has(diver.id)
-            ? { ...diver, rewardTokens: Math.max(0, diver.rewardTokens - 1) }
-            : diver)
-        : divers
-      const honorsPatch = revokeHonors ? { bonusSeed: null, bonusWinnerIds: [] } : {}
+      const report = settledReport(state, action)
       if (action.outcome === 'success') {
-        // The sample haul banks as credits into every diver's purse — a
-        // mid-mission joiner dove too. The report freezes each diver's
-        // exclusions; the offer itself waits for the debrief's DEAL_REWARDS.
-        const haul = missionHaul(report)
-        const divers = settleHonors(state.divers.map(diver => ({
-          ...diver,
-          credits: diver.credits + haul,
-          draftExcludedIds: [...(state.personalInventories[diver.id] ?? []), ...diver.bannedItemIds],
-        })))
-        return commit(state, {
-          phase: 'rewards',
-          lastReport: report,
-          divers,
-          completedCombos: [
-            ...state.completedCombos,
-            comboKey(state.wheel.misfortuneId, state.frontId, state.strainId),
-          ],
-          ...honorsPatch,
-        }, action)
+        // Extraction only opens the debrief. Its numbers stay editable and
+        // nothing is paid until the host's DEAL_REWARDS closes it.
+        return commit(state, { phase: 'rewards', lastReport: report }, action)
       }
       // A failure deals every diver their forfeit offer, rolled like a draft off
       // the mission's offer seed. With nothing owed (empty kits) the operation
@@ -594,12 +589,44 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       const failed = commit(state, {
         phase: 'forfeit',
         lastReport: report,
-        divers: settleHonors(state.divers),
         offerTeamRisk: teamRiskOf(state),
         offerSeed: deriveSeed(state.wheel.seed, state.missionIndex),
-        ...honorsPatch,
+        // A contest spun before the host went back to the field dies with it.
+        bonusSeed: null,
+        bonusWinnerIds: [],
       }, action)
       return settleForfeit(failed)
+    }
+
+    case 'SET_REPORT': {
+      // The host copies HD2's stats screen into the open debrief. Every tap is
+      // an edit of the same report, so a run of them keeps one log entry
+      // instead of pushing real play out of the capped log.
+      if (!debriefOpen(state) || !state.lastReport) {
+        return state
+      }
+      const report = settledReport(state, {
+        outcome: 'success',
+        stars: action.stars,
+        timePct: action.timePct,
+        samples: action.samples,
+      })
+      if (sameReport(report, state.lastReport)) {
+        return state
+      }
+      const editing = state.actionLog.at(-1)?.type === 'SET_REPORT'
+      const base = editing ? { ...state, actionLog: state.actionLog.slice(0, -1) } : state
+      return commit(base, { lastReport: report }, action)
+    }
+
+    case 'RESUME_MISSION': {
+      // A mistaken Extracted goes back to the field with nothing paid. The
+      // honors contest and its winners stay, so leaving and coming back can
+      // never fish for a different one.
+      if (!debriefOpen(state)) {
+        return state
+      }
+      return commit(state, { phase: 'diving', lastReport: null }, action)
     }
 
     case 'FORFEIT_ITEM': {
@@ -757,15 +784,33 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
     }
 
     case 'DEAL_REWARDS': {
-      // The debrief's close: Squad Honors named, every break marked. The offer
-      // derives from the report's risk and each diver's failed marks, so both
-      // are frozen here, and the host's call is what opens the roll.
-      if (!debriefReady(state) || !state.wheel) {
+      // The debrief's close, and the only place a cleared mission pays: the
+      // report, the winners and every break are final from here. The haul banks
+      // into every purse (a mid-mission joiner dove too), honors tokens land in
+      // time for this very draft, and the offer's risk, seed and exclusions
+      // freeze together.
+      if (!debriefReady(state) || !state.wheel || !state.frontId) {
         return state
       }
+      const haul = missionHaul(state.lastReport)
+      const honored = bonusEligible(state) ? bonusWinners(state).map(diver => diver.id) : []
       return commit(state, {
         offerTeamRisk: teamRiskOf(state),
         offerSeed: deriveSeed(state.wheel.seed, state.missionIndex),
+        bonusSeed: honored.length > 0 ? state.bonusSeed : null,
+        bonusWinnerIds: honored,
+        divers: state.divers.map(diver => ({
+          ...diver,
+          credits: diver.credits + haul,
+          rewardTokens: honored.includes(diver.id)
+            ? Math.min(REWARD_TOKEN_CAP, diver.rewardTokens + 1)
+            : diver.rewardTokens,
+          draftExcludedIds: [...(state.personalInventories[diver.id] ?? []), ...diver.bannedItemIds],
+        })),
+        completedCombos: [
+          ...state.completedCombos,
+          comboKey(state.wheel.misfortuneId, state.frontId, state.strainId),
+        ],
       }, action)
     }
 
@@ -969,77 +1014,35 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
     }
 
     case 'SPIN_BONUS': {
-      // Host-only, like the Wheel: the contest is spun on click at the report,
-      // before the loot draft, and the seed is what syncs (spins are seeds).
-      // The report form passes its stars because REPORT_RESULT has not landed
-      // yet; a filed report uses the same predicate.
-      if (state.phase !== 'diving' && state.phase !== 'rewards') {
+      // Host-only, like the Wheel: the seed is what syncs (spins are seeds).
+      // One contest per mission, however the stars are edited afterwards.
+      if (!debriefOpen(state) || state.bonusSeed !== null || !bonusEligible(state)) {
         return state
       }
-      if (state.bonusSeed !== null) {
-        return state
-      }
-      const filed = state.lastReport
-      const outcome = state.phase === 'diving'
-        ? action.outcome ?? 'success'
-        : filed?.outcome ?? 'failure'
-      const stars = state.phase === 'diving'
-        ? action.stars ?? 0
-        : filed?.stars ?? 0
-      if (!bonusEligibleFor(
-        outcome,
-        stars,
-        state.difficulty,
-        state.missionIndex,
-        squadSize(state),
-      )) {
-        return state
-      }
-      // Only one diver can win (solo): the selection is redundant, so the spin
-      // resolves the ceremony and banks the token immediately.
+      // A lone diver is always the winner, so there is nobody to name.
       const candidates = activeDivers(state)
-      if (candidates.length === 1) {
-        const winner = candidates[0]!
-        const divers = state.divers.map(diver =>
-          diver.id === winner.id
-            ? { ...diver, rewardTokens: Math.min(REWARD_TOKEN_CAP, diver.rewardTokens + 1) }
-            : diver,
-        )
-        return commit(
-          state,
-          { bonusSeed: action.seed, bonusWinnerIds: [winner.id], divers },
-          action,
-        )
-      }
-      return commit(state, { bonusSeed: action.seed }, action)
+      return commit(state, {
+        bonusSeed: action.seed,
+        bonusWinnerIds: candidates.length === 1 ? [candidates[0]!.id] : [],
+      }, action)
     }
 
     case 'AWARD_BONUS': {
-      // Host-only: the host reads HD2's end screen and names the winner(s) of
-      // the spun contest. Ties are common, so the action carries a list — every
-      // tied diver banks a token. Awarding banks the tokens immediately — there
-      // is no separate claim step. The spin already validated eligibility, and
-      // the award can happen at the report or in the dock during loot.
-      if (
-        (state.phase !== 'diving' && state.phase !== 'rewards')
-        || state.bonusSeed === null
-        || state.bonusWinnerIds.length > 0
-      ) {
+      // Host-only: the host reads HD2's stats screen and names the winners of
+      // the spun contest. Ties are common, so the action carries the whole
+      // list, and it can be renamed until the deal pays the tokens.
+      if (!debriefOpen(state) || state.bonusSeed === null) {
         return state
       }
-      // Every named id must be a seated diver; an unknown id voids the award.
-      // Duplicates collapse so a repeated id banks one token.
       const winnerIds = [...new Set(action.playerIds)]
-      if (winnerIds.length === 0 || !winnerIds.every(id => state.divers.some(diver => diver.id === id))) {
+      if (!winnerIds.every(id => state.divers.some(diver => diver.id === id))) {
         return state
       }
-      const winners = new Set(winnerIds)
-      const divers = state.divers.map(diver =>
-        winners.has(diver.id)
-          ? { ...diver, rewardTokens: Math.min(REWARD_TOKEN_CAP, diver.rewardTokens + 1) }
-          : diver,
-      )
-      return commit(state, { divers, bonusWinnerIds: winnerIds }, action)
+      const named = state.bonusWinnerIds
+      if (winnerIds.length === named.length && winnerIds.every(id => named.includes(id))) {
+        return state
+      }
+      return commit(state, { bonusWinnerIds: winnerIds }, action)
     }
 
     case 'SET_NAME': {

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign, settleClimb, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, fileCallsign, settleDebrief } from './helpers'
 
 // HD2's stats screen is up right after the report, so a rule only it can prove
 // is settled in the debrief, before the roll. The pact hand is random: redeal fresh
@@ -30,60 +30,42 @@ async function diveWithStatsPact(browser: Browser): Promise<Page> {
   throw new Error('no hand offered a stats-verified pact')
 }
 
-async function fileSuccess(page: Page): Promise<void> {
+test('debrief: a broken rule costs this draft an item, and comes off again until the roll', async ({ browser }) => {
+  const page = await diveWithStatsPact(browser)
   await page.getByRole('button', { name: 'Extracted' }).click()
-  await page.getByRole('button', { name: 'File report' }).click()
-  // The debrief opens first; the draft waits for the host's roll.
-  await expect(page.getByRole('heading', { name: 'Read the stats screen' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Bank one item' })).toBeHidden()
-}
+  await expect(page.getByRole('heading', { name: 'Debrief' })).toBeVisible()
 
-async function bank(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Bank one item' })).toBeVisible()
-  await page.locator('.loot-card').first().click()
-  await page.getByRole('button', { name: /^Bank / }).click()
-  await expect(page.locator('.climb')).toBeVisible()
-}
-
-test('debrief: stats rules are held by default, so the roll is open', async ({ browser }) => {
-  const page = await diveWithStatsPact(browser)
-  await fileSuccess(page)
-
-  const debrief = page.locator('.debrief')
-  await expect(debrief.getByLabel('Mission report')).toBeVisible()
-  await expect(debrief.getByLabel('Stats check')).toContainText('Held by default')
-  await expect(debrief.locator('.rule-row.held')).toBeVisible()
-  await expect(debrief.locator('.cta')).toBeEnabled()
+  // Three stars at Medium earn three items; untouched rules count as kept.
+  const broke = page.locator('.debrief').getByRole('button', { name: /^GRIFFON broke / })
+  await expect(broke).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Roll 3 items' })).toBeEnabled()
+  await broke.click()
+  await expect(page.getByRole('button', { name: 'Roll 2 items' })).toBeEnabled()
+  await broke.click()
+  await expect(page.getByRole('button', { name: 'Roll 3 items' })).toBeEnabled()
+  await broke.click()
 
   await settleDebrief(page)
-  await bank(page)
-  await settleClimb(page)
-  await expect(page.locator('.climb').getByLabel('Stats check')).toHaveCount(0)
-  await page.context().close()
-})
-
-test('debrief: a broke mark takes two taps and costs this draft an option', async ({ browser }) => {
-  const page = await diveWithStatsPact(browser)
-  await fileSuccess(page)
-
-  const debrief = page.locator('.debrief')
-  await debrief.locator('.act.broke').click()
-  // The mark is one-way: the first tap only arms it.
-  await expect(debrief.locator('.act.broke')).toContainText('Confirm?')
-  await debrief.locator('.act.broke').click()
-  await expect(debrief.locator('.rule-row.broke')).toContainText('loot option lost')
-
-  await settleDebrief(page)
-  // A full-star clear deals three options; the broken pact costs one.
+  // The lost slot stays in place, named for the rule that cost it.
   await expect(page.locator('.loot-card')).toHaveCount(2)
-  await bank(page)
+  await expect(page.getByRole('img', { name: /^Item lost: broke / })).toHaveCount(1)
+  await bankFirst(page)
 
   // Nothing is owed: the next mission swears no forced pact.
-  await settleClimb(page)
-  await page.locator('.climb .cta').click()
+  await page.getByRole('button', { name: 'Next mission' }).click()
   await page.getByRole('button', { name: 'Spin', exact: true }).click()
   await page.locator('.directive-card').getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
   await expect(page.getByRole('region', { name: 'Penance owed' })).toHaveCount(0)
+  await page.context().close()
+})
+
+test('debrief: Back returns to the mission with nothing paid', async ({ browser }) => {
+  const page = await diveWithStatsPact(browser)
+  await page.getByRole('button', { name: 'Extracted' }).click()
+  await page.getByLabel('Common samples', { exact: true }).fill('12')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Hold the line' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Brasch's Bargains, 0 credits/ })).toBeVisible()
   await page.context().close()
 })

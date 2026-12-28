@@ -5,7 +5,11 @@ import { HONORS_REEL_MS } from '~/utils/motion'
 
 // The Squad Honors slot reel. Presentation only: the stat is the engine's
 // seeded result; this strip just winds down onto it when it arrives.
-const props = defineProps<{ stat: BonusStat | null }>()
+const props = withDefaults(defineProps<{
+  stat: BonusStat | null
+  // One row instead of three, where a phone has no height for the neighbours.
+  single?: boolean
+}>(), { single: false })
 const emit = defineEmits<{ landed: [] }>()
 
 // Presentation-only glyph per end-of-mission stat; `BONUS_STATS` stays the
@@ -28,11 +32,12 @@ const STAT_ICONS: Readonly<Record<string, string>> = {
 // The strip is the stat pool repeated so it can wind down onto the winner
 // from well above it.
 const COPIES = 4
-const ROW_H = 36
+const ROW_H = props.single ? 44 : 36
+const BAND_TOP = props.single ? 0 : ROW_H
 const rows = Array.from({ length: COPIES }, () => BONUS_STATS).flat()
 
 function offsetFor(row: number): number {
-  return ROW_H - row * ROW_H
+  return BAND_TOP - row * ROW_H
 }
 
 // The strip parks a copy down so a stat shows above and below the band.
@@ -79,8 +84,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div
     class="reel"
-    :class="{ landed, spinning }"
-    :style="{ '--row-h': `${ROW_H}px` }"
+    :class="{ landed, spinning, single }"
+    :style="{ '--row-h': `${ROW_H}px`, '--band-top': `${BAND_TOP}px` }"
   >
     <div
       class="view"
@@ -145,12 +150,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .reel {
   position: relative;
   overflow: hidden;
-  flex: 1 1 340px;
   min-width: 0;
   container-type: inline-size;
-  height: calc(var(--row-h) * 3);
+  height: calc(var(--band-top) * 2 + var(--row-h));
   background: rgba(0, 0, 0, 0.32);
-  box-shadow: inset 1px 0 0 var(--line-3);
 }
 .view {
   position: absolute;
@@ -159,6 +162,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%);
 }
+.single .view { -webkit-mask-image: none; mask-image: none; }
 .strip {
   transition-property: transform;
   transition-timing-function: cubic-bezier(0.12, 0.64, 0.14, 1);
@@ -187,7 +191,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   position: absolute;
   left: 0;
   right: 0;
-  top: var(--row-h);
+  top: var(--band-top);
   height: var(--row-h);
   border-top: 1px solid var(--line-4);
   border-bottom: 1px solid var(--line-4);
@@ -198,7 +202,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .reel.landed .band { animation: bandFlash 0.5s ease-out both; }
 .tri {
   position: absolute;
-  top: calc(var(--row-h) * 1.5 - 8px);
+  top: calc(var(--band-top) + var(--row-h) / 2 - 8px);
   width: 11px;
   height: 16px;
   background: var(--gold);
@@ -207,11 +211,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .tri.right { right: 10px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 
 @media (max-width: 800px) {
-  .label { font-size: 0.95rem; }
+  .label { font-size: 0.86rem; white-space: nowrap; }
   .row { padding: 0 30px 0 34px; }
-  .reel {
-    flex-basis: 100%;
-    box-shadow: inset 0 1px 0 var(--line-3);
-  }
 }
 </style>

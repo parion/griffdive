@@ -64,11 +64,11 @@ async function run(label, viewport, scale) {
 
   await page.getByRole('heading', { name: 'Hold the line' }).waitFor()
   await click('button', 'Extracted')
-  await page.getByRole('heading', { name: 'Mission report' }).waitFor()
-  await page.getByLabel('Common sample count').fill('12')
-  await shot('06-report')
-  await click('button', 'File report')
-  await page.getByRole('heading', { name: 'Bank one item' }).waitFor()
+  await page.getByRole('heading', { name: 'Debrief' }).waitFor()
+  await page.getByLabel('Common samples', { exact: true }).fill('12')
+  await shot('06-debrief')
+  await click('button', /^Roll \d items?$/)
+  await page.getByRole('heading', { name: 'Bank one' }).waitFor()
   await shot('07-rewards')
   await ctx.close()
 }

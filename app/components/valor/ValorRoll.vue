@@ -22,6 +22,8 @@ const props = withDefaults(defineProps<{
   note?: string
   locked?: boolean
   compact?: boolean
+  // The line alone: `label` still names it for assistive tech.
+  bare?: boolean
 }>(), {
   markers: () => [],
   deltas: () => ({}),
@@ -29,6 +31,7 @@ const props = withDefaults(defineProps<{
   note: '',
   locked: false,
   compact: false,
+  bare: false,
 })
 
 const inspected = ref<string | null>(null)
@@ -154,7 +157,10 @@ function markerTone(marker: ValorMarker): RewardTier {
     class="roll"
     :class="{ compact, locked }"
   >
-    <div class="roll-head">
+    <div
+      v-if="!bare"
+      class="roll-head"
+    >
       <span class="roll-title">
         <svg
           width="16"

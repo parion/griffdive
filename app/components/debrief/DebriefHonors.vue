@@ -1,203 +1,171 @@
 <script setup lang="ts">
-import {
-  bonusFor,
-  bonusIneligibilityReason,
-  bonusWinners,
-  honorsDue,
-} from '~~/shared/engine/selectors'
+import { bonusFor, honorsDue, honorsStatus } from '~~/shared/engine/selectors'
 import type { DiveState } from '~~/shared/engine/types'
 import { HONORS_AUTO_ROLL_MS } from '~/utils/motion'
 
-// Squad Honors is seeded when the report is filed, then revealed in the
-// debrief, before the roll. The host names whoever leads it on HD2's stats
-// screen, and the token it banks can reroll this very draft.
+// Squad Honors: the reel names a stat, the host taps whoever leads it on HD2's
+// stats screen. Ties take several taps, and a tap undoes itself until the roll.
 const props = defineProps<{
   state: DiveState
   isHost: boolean
+  phone?: boolean
 }>()
 
 const emit = defineEmits<{
-  spinBonus: []
-  awardBonus: [playerIds: string[]]
+  spin: []
+  award: [playerIds: string[]]
 }>()
 
-const due = computed(() => honorsDue(props.state))
-const stat = computed(() => bonusFor(props.state))
-const winners = computed(() => bonusWinners(props.state))
-const awarded = computed(() => winners.value.length > 0)
-const rolled = computed(() => props.state.bonusSeed !== null)
-const needsRoll = computed(() => due.value && !rolled.value)
-const reason = computed(() => bonusIneligibilityReason(props.state) ?? 'Not this mission.')
-const hostName = computed(() =>
-  upperName(props.state.divers.find(diver => diver.id === props.state.hostId)?.name) ?? 'The host')
-const reelLanded = ref(false)
-watch(rolled, (value) => {
-  if (!value) {
-    reelLanded.value = false
+const status = computed(() => honorsStatus(props.state))
+const due = computed(() => status.value.kind === 'due')
+const offLine = computed(() => {
+  const now = status.value
+  if (now.kind === 'stars') {
+    return now.stars === 1 ? 'Squad Honors need 1 star' : `Squad Honors need ${now.stars} stars`
   }
+  if (now.kind === 'cadence') {
+    return now.missions === 1 ? 'Squad Honors next mission' : `Squad Honors in ${now.missions} missions`
+  }
+  return ''
 })
 
-let rollTimer: ReturnType<typeof setTimeout> | undefined
+let spinTimer: ReturnType<typeof setTimeout> | undefined
 const reduced = import.meta.client
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 watch(
-  () => props.isHost && needsRoll.value,
-  (rollNow) => {
-    clearTimeout(rollTimer)
-    if (rollNow) {
-      rollTimer = setTimeout(() => emit('spinBonus'), reduced ? 250 : HONORS_AUTO_ROLL_MS)
+  () => props.isHost && honorsDue(props.state) && props.state.bonusSeed === null,
+  (spinNow) => {
+    clearTimeout(spinTimer)
+    if (spinNow) {
+      spinTimer = setTimeout(() => emit('spin'), reduced ? 0 : HONORS_AUTO_ROLL_MS)
     }
   },
   { immediate: true },
 )
-onBeforeUnmount(() => clearTimeout(rollTimer))
+onBeforeUnmount(() => clearTimeout(spinTimer))
 
-const picking = ref<string[]>([])
-const canAward = computed(() =>
-  props.isHost && rolled.value && !awarded.value && reelLanded.value)
-const seated = computed(() => props.state.divers.filter(diver => !diver.away))
+const landed = ref(false)
+const present = computed(() => props.state.divers.filter(diver => !diver.away))
+const namable = computed(() => props.isHost && landed.value && present.value.length > 1)
 
-function togglePick(diverId: string): void {
-  picking.value = picking.value.includes(diverId)
-    ? picking.value.filter(id => id !== diverId)
-    : [...picking.value, diverId]
+function named(diverId: string): boolean {
+  return landed.value && props.state.bonusWinnerIds.includes(diverId)
 }
 
-function award(): void {
-  if (picking.value.length === 0) {
-    return
-  }
-  emit('awardBonus', picking.value)
-  picking.value = []
+function toggle(diverId: string): void {
+  const winners = props.state.bonusWinnerIds
+  emit('award', winners.includes(diverId)
+    ? winners.filter(id => id !== diverId)
+    : [...winners, diverId])
 }
 </script>
 
 <template>
   <section
     class="honors"
-    :class="{ live: due || awarded }"
+    :class="{ phone }"
     aria-label="Squad Honors"
   >
-    <div class="honors-id">
-      <span
-        class="hex"
-        aria-hidden="true"
-      >1</span>
-      <span class="honors-copy">
-        <span class="disp">Squad Honors</span>
-        <span class="tiny">
-          {{ awarded ? 'Token banked' : !due ? 'Not this mission' : needsRoll ? 'Rolling the stat…' : reelLanded ? 'Read the stats screen' : 'Stat drawn' }}
-        </span>
-      </span>
-    </div>
-
-    <div
-      v-if="due || awarded"
-      class="reel-slot"
-    >
+    <div class="box">
+      <!-- Kept mounted while hidden: dropping a star and putting it back must
+           not replay a reel that already landed. -->
       <HonorsReel
-        :stat="stat"
-        @landed="reelLanded = true"
+        v-show="due"
+        :stat="bonusFor(state)"
+        :single="phone"
+        @landed="landed = true"
       />
-    </div>
-    <p
-      v-else
-      class="off"
-    >
-      {{ reason }}
-    </p>
-
-    <div
-      v-if="canAward"
-      class="pick"
-    >
-      <p class="pick-note">
-        Whoever leads <b>{{ stat?.label }}</b> on the stats screen takes the token. Ties share it.
+      <p
+        v-if="!due"
+        class="disp off"
+      >
+        {{ offLine }}
       </p>
-      <div class="pick-row">
-        <button
-          v-for="diver in seated"
-          :key="diver.id"
-          class="winner"
-          type="button"
-          :aria-pressed="picking.includes(diver.id)"
-          :aria-label="`Award Squad Honors token to ${diver.name}`"
-          @click="togglePick(diver.id)"
-        >
-          {{ upperName(diver.name) }}
-        </button>
-        <button
-          class="award"
-          type="button"
-          :disabled="picking.length === 0"
-          @click="award"
-        >
-          Award{{ picking.length > 1 ? ` ${picking.length}` : '' }}
-        </button>
-      </div>
     </div>
-    <p
-      v-else-if="rolled && !awarded && reelLanded"
-      class="pick-note"
+    <div
+      v-if="due"
+      class="names"
+      role="group"
+      aria-label="Honors winners"
     >
-      {{ hostName }} is naming the winner from the stats screen.
-    </p>
-    <p
-      v-else-if="awarded"
-      class="pick-note done"
-    >
-      {{ winners.map(diver => upperName(diver.name)).join(' · ') }} banked a reward token.
-    </p>
+      <button
+        v-for="diver in present"
+        :key="diver.id"
+        class="name"
+        type="button"
+        :aria-pressed="named(diver.id)"
+        :disabled="!namable"
+        @click="toggle(diver.id)"
+      >
+        <span class="name-text">{{ upperName(diver.name) }}</span>
+        <span
+          v-if="named(diver.id)"
+          class="token"
+          role="img"
+          aria-label="plus one reward token"
+        >+1</span>
+      </button>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.honors {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line-3);
-}
-.honors > * { flex-shrink: 0; }
-.honors.live { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, var(--line-3)); }
-.honors-id { display: flex; align-items: center; gap: 12px; }
-.hex {
+.box { height: 108px; }
+.off {
   display: grid;
-  place-items: center;
-  width: 34px;
-  height: 38px;
-  background: var(--gold);
-  color: var(--on-gold);
-  font: 800 16px var(--font-display);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0 20px;
+  background: rgba(0, 0, 0, 0.32);
+  color: var(--dim);
+  font-size: 18px;
 }
-.honors-copy { display: flex; flex-direction: column; gap: 2px; }
-.honors-copy .disp { font-size: 18px; }
-.tiny { color: var(--muted); font-size: 11px; }
-.off { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-/* The reel is built for a flex row; a plain block slot keeps its 3-row height. */
-.reel-slot { display: block; }
-.pick { display: flex; flex-direction: column; gap: 8px; }
-.pick-note { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.pick-note b { color: var(--gold); }
-.pick-note.done { color: var(--teal); }
-.pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.winner,
-.award {
-  min-height: 40px;
-  padding: 0 14px;
+.names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 6px;
   border: 0;
-  background: transparent;
+  background: var(--raised);
   color: var(--khaki);
-  font: 700 12px var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 700 13px var(--font-body);
+  letter-spacing: 0.04em;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--line-4);
+  transition: background-color var(--dur-fast), color var(--dur-fast), transform 0.08s;
 }
-.winner[aria-pressed='true'] { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
-.award { background: var(--gold); color: var(--on-gold); box-shadow: none; }
-.award:disabled { background: var(--raised); color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-3); cursor: not-allowed; }
+.name:hover:not(:disabled) { color: var(--text); box-shadow: inset 0 0 0 1px var(--line-5); }
+.name:active:not(:disabled) { transform: translateY(1px); }
+.name:disabled { cursor: default; }
+.name[aria-pressed='true'] { background: var(--gold); color: var(--on-gold); }
+.name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.token {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  background: var(--on-gold);
+  color: var(--gold);
+  font: 800 11px var(--font-display);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  animation: token-in 0.35s var(--ease-snap);
+}
+@keyframes token-in { from { scale: 0.3; opacity: 0; } }
+
+.phone .box { height: 44px; }
+.phone .off { padding: 0 12px; font-size: 13px; }
+.phone .names { gap: 4px; margin-top: 4px; }
+.phone .name { height: 44px; font-size: 12px; }
+/* Four names on a phone leave no room for the token; the gold key says it. */
+.phone .token { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.phone .name { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .token { animation: none; }
+}
 </style>

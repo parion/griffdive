@@ -83,6 +83,7 @@ IDs are stable and append-only; do not renumber.
 | N51 | Heat ladders / bounties | Feature/Rules | L | Spec'd, gated | roadmap |
 | N52 | Low-end phone + Lighthouse pass | Infra/Perf | M | Done (measured) | marketing checklist |
 | N53 | Debrief stage: Squad Honors + stats check settle before the roll; Penance retired | Rules/UX | L | Done | playtest |
+| N56 | Loot stage rework: one frame from debrief to next mission, live debrief, no page between missions | Rules/UX | L | Done | playtest |
 | N54 | Pact vocabulary: bring vs carry, Primary Concern bans pickups, Thirsty, friendly-fire exemption on death rules | Rules | M | Done | playtest |
 | N55 | Vehicles/mechs gated to difficulty 7; Liberty's Cross can claim armor passives; Combat Hatchet in the starting kit; pact screen no longer lists reserve stratagems as banned | Rules/Bug | M | Done | playtest |
 
@@ -806,6 +807,11 @@ reducer tie/empty-award tests and the v14→v15 migration tests.
 
 ## Accepted / notes
 
+- **Loot stage rework (N56, 2026-12-28).** The report form, debrief, draft and climbs page became one
+  fixed frame. `REPORT_RESULT` success opens the debrief and pays nothing; `SET_REPORT` edits it live,
+  `RESUME_MISSION` goes back, and `DEAL_REWARDS` is the only place a clear pays. The mid-operation
+  climbs page, the squad draft board, Brasch's door and the Liberty's Cross band are gone. No schema
+  or engine-version bump: no field was added, and a room caught mid-draft keeps its `offerSeed`.
 - **Debrief replaces the post-draft stats check (N53, 2026-11-15).** Squad Honors and the stats
   check moved from the climbs page to a squad-wide `DebriefStage` between the report and the roll;
   `DEAL_REWARDS` (host) seeds the offer, so a stats break is an ordinary failed mark that costs this

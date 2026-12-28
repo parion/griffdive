@@ -31,13 +31,12 @@ restart keeps it. Every mission begins with a fresh misfortune draw. Per mission
    The odds line previews the tier chances their personal Valor buys, before a pact is sworn.
 4. **Dive** — play the mission in Helldivers 2. Success = main objectives complete **and** the squad
    extracts. Objectives complete + squad wipe = failure (extraction rule).
-5. **Report** — squad records outcome: success (stars 1–max, optional time %) or failure (no stars,
-   no reward draft — each diver faces a forfeit offer instead). A success opens the
-   **debrief** first: the rules only HD2's stats screen can prove, and — on a full-star clear —
-   **bonus honors**, are settled together before the loot rolls (see The debrief — stats check &
-   squad honors).
-6. **Rewards** (success only) — the host files the report (stars + time + the samples the squad
-   extracted), which banks a credit haul into every diver's purse. Each diver is then dealt N
+5. **Debrief** — the host calls **Extracted** or **Mission failed**. A success opens the **debrief**:
+   the stars, samples and time off HD2's stats screen, the rules only that screen can prove, and — on
+   a full-star clear when they are due — the **Squad Honors**, all on one live page (see The
+   debrief). A failure has no stars and no draft: each diver faces a forfeit offer instead.
+6. **Rewards** (success only) — the host closes the debrief with **Roll N items**, which banks the
+   credit haul into every diver's purse. Each diver is dealt N
    options; **every option rolls its own d100 tier** on the same Valor odds line, and the diver
    picks one — nothing waits on a stats rule, because the draft is paid first. All rewards go to
    the diver's personal inventory — stratagems included. Armor passives are **not** in the reward
@@ -489,39 +488,44 @@ ADVANCE). Failed pacts ride the diver's state (`failedPactIds`), reset with the 
 mission, and land in the action log for audit. A stats-verified pact is judged in the debrief,
 before the roll, and a break there is the same mark (below).
 
-**The debrief — stats check & squad honors.**
+**The debrief.**
 
 HD2's end-of-mission stats screen is up the moment the mission ends, so everything it proves is
-settled in one squad-wide beat **between the report and the roll**. Filing a successful report banks
-the credit haul and freezes each diver's holdings but leaves `offerSeed` unset: the squad lands in
-the **debrief** (`DebriefStage`, `debriefOpen`) with no offer dealt. The host's `DEAL_REWARDS` closes
-it, seeds the offer and freezes the team risk, and the draft opens. After the draft the squad regroups
-on the **squad-climbs page** (`ClimbCleared`): the report strip, each diver's haul, Brasch's
-Bargains (hidden until the shop can open) and the host's call to the next drop; at an operation's
-end it also shows the difficulty emblem and the climb ladder.
+settled on one page **between the field and the roll**. A successful `REPORT_RESULT` only opens that
+page (phase `rewards`, `lastReport` set, `offerSeed` unset, `debriefOpen`): it **pays nothing**. The
+host edits the draft report live and every diver watches it fill in; the host's `DEAL_REWARDS` closes
+the page and is the **only place a clear pays**.
 
+- **The report.** `SET_REPORT{stars,timePct?,samples?}` (host-only) replaces the draft. It opens at the
+  difficulty's maximum stars with no samples and 0% time, and the engine clamps every edit (stars,
+  time, whole non-negative samples; see `settledReport`). An edit that changes nothing is a no-op, and
+  consecutive edits collapse into one action-log entry, so the log keeps the final figure.
 - **Stats check.** Every rule on the `stats` accountability channel in force (Stim Abstinent, Cold
   Steel, Clean Hands; Peacekeepers and Stim Shortage among directives) is listed with its owner
-  (`statsRules`). **Held is the default**: the only mark anyone makes is **Broke**, a second
-  confirming tap. A break is the ordinary failed mark — `FAIL_PACT` / `FAIL_MISFORTUNE`, whose
-  window now includes the debrief for stats-channel rules (`statsPendingPactIds`,
-  `statsPendingMisfortune`) — so its risk is voided and the draft loses an option, exactly as a
-  field break does. A diver marks their own pacts, the host marks any diver's and the directive.
-  Because the offer derives from those marks, the window closes with `DEAL_REWARDS`; field and
-  loadout rules are judged live and never appear here. There is no debt, no Penance and no
-  carry-over: what is broken is paid in this draft.
-- **Squad Honors.** Filing an eligible report sends the `SPIN_BONUS` seed; the debrief reveals the
-  seeded contest and the host names the winner(s). There is no manual roll control. An older
-  in-progress report with no seed auto-rolls on entry as recovery. A solo diver (or a lone present
-  diver) wins outright. The token it banks is **already in hand for this very draft**.
-- **The gate.** `DEAL_REWARDS` is refused while a Squad Honors contest is due or unnamed
-  (`honorsDue`, `debriefReady`); the page's CTA names what is left ("Rolling Squad Honors", "Name
-  the Squad Honors winner"). Once dealt, `ADVANCE` needs only every draft banked.
-- Failed missions skip the debrief (there is no draft): the forfeit follows.
+  (`statsRules`). **Held is the default**: the only mark is **Broke**, one tap, and tapping again takes
+  it back (`FAIL_PACT` / `FAIL_MISFORTUNE` with `undo`, accepted only in the debrief and only for
+  stats-channel rules). A break is the ordinary failed mark, so its risk is voided and the draft loses
+  an option, exactly as a field break does. A diver marks their own pacts, the host marks any diver's
+  and the directive. Field and loadout rules are judged live, are one-way and never appear here.
+- **Squad Honors.** When the draft report qualifies (`honorsStatus`) the host's client sends the
+  `SPIN_BONUS` seed and the page reveals the contest; the host names the winner(s). There is no manual
+  roll control. A lone diver is named by the spin itself. See Reward tokens & squad honors.
+- **Back.** `RESUME_MISSION` (host-only) returns the squad to `diving` when Extracted was a mis-tap.
+  The seeded contest and its winners are kept, so going back and forth never rerolls the honors; a
+  mission that then fails strikes them.
+- **The deal.** `DEAL_REWARDS{seed}` is refused while a due contest is unspun or unnamed
+  (`debriefReady`); the CTA names what is left. It then settles everything at once: the credit haul,
+  the honors tokens, the finished operation's combo, each diver's frozen holdings, the frozen team
+  risk and the offer seed. The token is **in hand for this very draft**.
+- **After the draft** there is no page between missions: once everyone has banked, the same loot
+  screen carries the host's next-mission button (`ADVANCE`). Only the end of an operation gets a page
+  of its own (`ClimbCleared`).
+- A save or room caught mid-draft by an update already carries its `offerSeed`, so it opens straight
+  into the draft.
 
 **Failed directives:** the same rule applies to the squad's team directive. The host marks it
-broken in the field (`FAIL_MISFORTUNE`, host-only, `diving` phase only; the UI asks for a confirm
-since the mark is one-way) and `state.misfortuneFailed` is set. The unconditional restrictions it
+broken in the field (`FAIL_MISFORTUNE`, host-only; the UI asks for a confirm
+since a field mark is one-way, and a stats-verified directive is judged in the debrief instead) and `state.misfortuneFailed` is set. The unconditional restrictions it
 imposed still stand for the mission, but its **shared risk is voided for every diver** — `teamRiskOf`
 drops the directive's contribution, so every diver's Valor and odds preview fall — and each diver
 forfeits one reward option (`OPTIONS_LOST_PER_FAILED_DIRECTIVE`, floored at one). The
@@ -643,13 +647,13 @@ option roll:   each option rolls a d100 face on the odds line. Zone width is
   per draft; a second S+ face rerolls inside S. The option rides a stable sentinel id
   (`DIVERS_CHOICE_OPTION_ID` in `shared/engine/rewards.ts`); the UI opens a minified codex picker,
   and `PICK_REWARD` carries the named item in `choiceItemId`.
-- **The offer is frozen at the deal.** `REPORT_RESULT` snapshots each drafting diver's holdings
+- **The offer is frozen at the deal.** `DEAL_REWARDS` snapshots each drafting diver's holdings
   and bans into `DiverState.draftExcludedIds`, and `diverOptions` rolls against that snapshot, not
   live holdings — so a pick or a Bargains purchase never reshuffles an offer the squad has seen,
   and every client (and a reload) re-derives the same cards. `PICK_REWARD` refuses an item the diver
   has gained since the deal (a catch-up claim), so the frozen offer can't bank a duplicate. The
   snapshot resets with the pacts. A pre-snapshot save falls back to live holdings.
-- **The odds line is frozen at the report too.** `REPORT_RESULT` also snapshots the squad-size-weighted
+- **The odds line is frozen with it.** `DEAL_REWARDS` (or a failure's `REPORT_RESULT`) also snapshots the squad-size-weighted
   team risk into `DiveState.offerTeamRisk`; the reward and forfeit windows read that value through
   `teamRiskOf` instead of the live roster. A diver stepping away, rejoining or leaving cannot move
   everyone else's Valor or reroll their cards mid-draft. The snapshot clears with the pacts; a
@@ -736,7 +740,7 @@ Upstream's D tier has no equivalent, and anything imported as D is dropped rathe
 
 Samples recovered on a mission are not a Valor term. They are exchanged for **credits**, the
 currency of **Brasch's Bargains** (marked in the UI by a custom credit glyph, `icon/IconCredit.vue`).
-A successful report banks each diver seated by report time a credit haul in their personal purse
+Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in their personal purse
 (`DiverState.credits`) — a mid-mission joiner dove too, so the haul is theirs:
 
 ```text
@@ -751,7 +755,7 @@ by `KICK_DIVER` who later rejoins starts empty, and so does a new session forked
 no cap. The game's own sample mix (commons dominate early, supers appear at diff 6) does the
 difficulty scaling.
 
-The report form caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
+The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every
 sample pickup, so a squad can bring home more than the map spawned; the regular spawn table alone
 would make those hauls unreportable. The filed count remains honor-system: the engine only clamps it
@@ -884,8 +888,8 @@ never won, so it is never taken.
   exposes gear up to the difficulty's base tier. A kit with nothing under the ceiling falls back to
   every earned item, so a diver holding any earned gear always owes something. Failed pacts and a failed
   directive void their risk first, as they do for rewards.
-- **Seeded, never stored:** the offer derives from the mission's offer seed (set at the report, as
-  on a clear) folded with the diver id, stream `FORFEIT_STREAM` (salt 6). Every client computes the
+- **Seeded, never stored:** the offer derives from the mission's offer seed (set when the failure is
+  reported) folded with the diver id, stream `FORFEIT_STREAM` (salt 6). Every client computes the
   same offer, and it is public (the squad sees each diver's choice).
 - **Self-service:** `FORFEIT_ITEM{playerId,itemId}` — each diver surrenders one item from their own
   offer, once (a repeat or an item outside the offer is refused). Chosen items are only removed
@@ -895,27 +899,25 @@ never won, so it is never taken.
 
 ### Reward tokens & squad honors
 
-**Honors are seeded when the report is filed, then revealed in the debrief.** On a **full-star clear**
+**Honors are seeded and revealed in the debrief.** On a **full-star clear**
 (`stars === maxStarsFor(difficulty)`) the mission offers one **bonus honors** contest (a
 Mario-Party bonus star): a random stat from HD2's end-of-mission screen — kills, accuracy, deaths,
 stims, samples, friendly fire, … — with a winning direction (*most* or *least*), each entry in
 `BONUS_STATS` (`shared/engine/config.ts`). *Times reinforcing* counts reinforcements the diver
-called for squadmates, so it awards the **most**. Honors are a **limited prize** (`bonusEligibleFor`): the
+called for squadmates, so it awards the **most**. Honors are a **limited prize** (`honorsStatus`): the
 token only lands when the **squad-size cadence** is due — `BONUS_TOKEN_INTERVAL` awards a
 four-diver squad every mission, a three- or two-diver squad every other mission, and a solo diver
-every third. The report form says whether honors are due (or why not and when they return,
-`missionsUntilHonors`), and filing it sends the seed when the report qualifies.
+every third. When they are not due, the page says so in one line: the stars they need, or the missions
+until they return (`missionsUntilHonors`).
 
-In the debrief (see above) the squad reveals the contest seeded at report
-time: `SPIN_BONUS{seed, outcome, stars}` is host-only and runs before `REPORT_RESULT`; the seed is
-what syncs (`rollBonus`, stream salt 4). An older in-progress `rewards` state without a seed gets an
-automatic recovery spin on entry, with no manual button. **The app never captures the
-stats**: the host reads HD2's stats screen and names the winner(s) (`AWARD_BONUS{playerIds}`,
-host-only) there. Ties are common, so an award names **one or several** divers — every tied
-diver banks a token. Awarding banks each winner's **one flexible reward token** immediately (capped
-at `REWARD_TOKEN_CAP`, 3); there is no separate claim step. When only one diver can win (solo, or a
-squad where everyone else sat the draft out), selection is redundant: the spin resolves the ceremony
-and banks the token by itself. `REPORT_RESULT` strikes a spin whose filed report no longer qualifies.
+`SPIN_BONUS{seed}` is host-only and valid only in the debrief while honors are due; the seed is what
+syncs (`rollBonus`, stream salt 4). Every eligible debrief sends it once, by itself. **The app never
+captures the stats**: the host reads HD2's stats screen and names the winner(s)
+(`AWARD_BONUS{playerIds}`, host-only). Ties are common, so an award names **one or several** divers,
+and it can be changed or cleared until the deal. Neither action pays: `DEAL_REWARDS` banks each named,
+still-seated winner **one flexible reward token** (capped at `REWARD_TOKEN_CAP`, 3), and only if the
+final report still qualifies. When only one diver can win (solo, or a squad where everyone else has
+stepped away) the spin names them.
 
 A token is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
 diver's own offer. A reroll must move (a seed that re-derives the same offer is refused, mirroring
@@ -923,9 +925,8 @@ diver's own offer. A reroll must move (a seed that re-derives the same offer is 
 (`BAN_REWARDS`) remains in the engine for older sessions and saves, but the lit-pass UI no longer
 offers it; the redesigned draft spends tokens on rerolls only.
 
-The ceremony is a **hard gate** on `DEAL_REWARDS` (`honorsDue`, via `debriefReady`), so a token
-banked in the debrief can reroll **this mission's** draft. The debrief's honors card shows the
-rolled stat and the banked token; the squad dock does not duplicate that prompt during rewards. Claimed tokens persist across missions; reroll seeds and the old ban flag reset with the
+The ceremony is a **hard gate** on `DEAL_REWARDS` (`debriefReady`), so a token won in the debrief can
+reroll **this mission's** draft. Claimed tokens persist across missions; reroll seeds and the old ban flag reset with the
 pacts. Negative targeting (bans) did not violate "guarantee rarity class, never
 specific items" — it narrows a pool, it never names a reward.
 

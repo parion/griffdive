@@ -8,7 +8,6 @@ import type { DivePhase, DiveState } from '~~/shared/engine/types'
 const props = withDefaults(defineProps<{
   state: DiveState
   phase: DivePhase
-  reporting?: boolean
   mode: 'local' | 'room'
   slotName: string
   status: DiveSessionStatus
@@ -16,7 +15,6 @@ const props = withDefaults(defineProps<{
   canControl?: boolean
   isHost?: boolean
 }>(), {
-  reporting: false,
   saved: false,
   canControl: false,
   isHost: false,
@@ -77,7 +75,6 @@ const online = computed(() => props.status === 'connected')
     <DivePhaseTabs
       class="beats"
       :phase="phase"
-      :reporting="reporting"
     />
 
     <div class="actions">

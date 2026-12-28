@@ -64,16 +64,11 @@ test('landscape tablet: the terminal keeps every phase inside the centre column'
   await expectNoVerticalOverflow(page)
 
   await page.getByRole('button', { name: 'Extracted' }).click()
-  await expect(page.getByRole('heading', { name: 'Mission report' })).toBeVisible()
-  await expectCentreFits(page)
-  await expectNoVerticalOverflow(page)
-
-  await page.getByRole('button', { name: 'File report' }).click()
-  await expect(page.getByRole('heading', { name: 'Read the stats screen' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Debrief' })).toBeVisible()
   await expectCentreFits(page)
   await expectNoVerticalOverflow(page)
   await settleDebrief(page)
-  await expect(page.getByRole('heading', { name: 'Bank one item' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bank one' })).toBeVisible()
   await expectCentreFits(page)
   await expectNoVerticalOverflow(page)
 
