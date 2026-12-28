@@ -164,7 +164,6 @@ export const TIER_LIST_PRESETS: readonly TierListPreset[] = [
         'md14incendiarymines',
         'cqc20breachinghammer',
         '40kmeltagun',
-        'ar23lliberatorlegacy',
         'las22shear',
         'ce96lasgun',
         'be3hive',

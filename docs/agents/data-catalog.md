@@ -25,7 +25,10 @@
   wiki (helldivers.wiki.gg) is the check on upstream: released items it lacks go in the importer's
   `WIKI_ITEMS` (today the Hazmat and Reinforced Concussive Padding passives). Left out on purpose:
   stratagems only lent for an event or a running campaign (Orbital Confetti, Eagle Fly By, the two
-  Buzzard strikes) and ground-only weapons (SG-88, CQC-72). A catalog refresh that grows a reward or catch-up pool is
+  Buzzard strikes), ground-only weapons (SG-88, CQC-72) and the Liberator Legacy (only accounts
+  from before 2026-10-27 have it). The three FRV Support boosters grant an
+  FRV, so the importer tags them `Vehicles` to hold them back with vehicles; nothing reads that
+  tag until the vehicle difficulty gate (PR #135) lands. A catalog refresh that grows a reward or catch-up pool is
   expected to move the seeded golden replay — regenerate goldens (`GRIFFDIVE_UPDATE_GOLDENS=1 pnpm
   test`) instead of treating it as an engine regression.
   The importer regenerates raw JSON, so the committed `shared/data/*.ts` are the output of

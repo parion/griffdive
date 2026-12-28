@@ -254,7 +254,6 @@ export const TIER_SLOTS: readonly string[] = [
   'td110maelstrom',
   'las44nova',
   'amw20apex',
-  'ar23lliberatorlegacy',
   'las22shear',
   'ce96lasgun',
   'cqc63crysknife',

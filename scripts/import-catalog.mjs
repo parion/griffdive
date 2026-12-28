@@ -115,6 +115,9 @@ const SPECIAL_WARBONDS = {
 // Codes excluded from the catalog — their items are dropped with them.
 const EXCLUDED_WARBOND_CODES = new Set(['warbond2'])
 
+// Liberator Legacy only went to accounts that predate 2026-10-27, so newer players can't equip it.
+const EXCLUDED_ITEM_IDS = new Set(['ar23lliberatorlegacy'])
+
 // Local corrections to the vendored upstream snapshot, applied after conversion
 // so a catalog refresh re-applies them instead of reverting the generated data.
 // The `antitank` flag follows the wiki's Anti-Tank trait list
@@ -189,6 +192,10 @@ const ITEM_OVERRIDES = {
   bom30stoneburner: { tags: ['belt', 'at'] },
   apw1antimaterielrifle: { displayName: 'Anti-Materiel Rifle' },
   ce96lasgun: { displayName: 'Lasgun' },
+  // These grant an FRV, so they are held back with vehicles.
+  frvsupportgunner: { tags: ['Vehicles'] },
+  frvsupportsupply: { tags: ['Vehicles'] },
+  frvsupportincinerator: { tags: ['Vehicles'] },
   las22shear: { displayName: 'Shear' },
   las12sai: { displayName: 'Sai' },
   supplementaryadrenaline: { displayName: 'Supplemental Adrenaline' },
@@ -233,7 +240,7 @@ for (const source of SOURCES) {
   const rawItems = readRaw(source.file, source.constName)
   const items = [
     ...rawItems
-      .filter(raw => !EXCLUDED_WARBOND_CODES.has(raw.warbondCode))
+      .filter(raw => !EXCLUDED_WARBOND_CODES.has(raw.warbondCode) && !EXCLUDED_ITEM_IDS.has(raw.internalName))
       .map(raw => toItem(raw, source.category)),
     ...(WIKI_ITEMS[source.exportName] ?? []).map(withAntitank),
   ]
