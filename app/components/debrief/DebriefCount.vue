@@ -130,8 +130,9 @@ function settle(): void {
   position: relative;
   display: grid;
   grid-template: 'read read' minmax(0, 1fr) / 1fr 1fr;
+  container-type: inline-size;
   min-width: 0;
-  height: 216px;
+  height: 196px;
   background: color-mix(in srgb, var(--c) 9%, var(--panel));
 }
 .count.editable { grid-template: 'read read' minmax(0, 1fr) 'less more' 48px / 1fr 1fr; }
@@ -147,7 +148,7 @@ function settle(): void {
 }
 label.read { cursor: text; }
 .mark { width: 26px; height: 26px; color: var(--khaki); object-fit: contain; }
-.num { display: inline-flex; align-items: baseline; font-size: 44px; line-height: 1; }
+.num { display: inline-flex; align-items: baseline; font-size: min(44px, 32cqi); line-height: 1; }
 .num small { font-size: 0.42em; }
 .field {
   width: calc(var(--digits) * 0.84em + 6px);
@@ -188,7 +189,7 @@ label.read { cursor: text; }
 .editable .level { bottom: 48px; }
 
 /* Two by two on a phone, so each stepper is a full thumb wide. */
-.count.phone { grid-template: 'read' 1fr / 1fr; height: 52px; }
+.count.phone { grid-template: 'read' 1fr / 1fr; height: clamp(52px, 7.6vh, 64px); }
 .count.phone.editable { grid-template: 'less read more' 1fr / 48px minmax(0, 1fr) 48px; }
 .phone .read { flex-direction: row; gap: 5px; }
 .phone .mark { flex: none; width: 16px; height: 16px; }

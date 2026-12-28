@@ -75,12 +75,15 @@ set; extracted references are git-ignored and presentation-only. Nothing here to
   **aside** (`RulePart.aside`): smaller, `--dim` and italic, so the headline reads first. Rules
   use brackets for extra detail, never an em dash.
 - **Loot stage**: everything after the field happens in one frame (`DiveStage`: title, content, foot)
-  that never changes size, so the button stays under the thumb from **Debrief** to **Bank one** to
-  **Banked** to the next mission. Sizes belong to the layout, never to the diver count or the length
-  of a name: count slots, cards and the CTA have fixed boxes and copy fits inside them. No sentence
-  explains a control, nothing is stated twice, and an end state is a verdict and one button. Never
-  name a local class `.row` or `.rule` (`main.css` owns both), and never style a bare `.phone` in a
-  scoped block whose child also takes a `phone` class: the rule lands on the child's root.
+  that never changes size, so the button stays in one place from **Debrief** to **Bank one** to
+  **Banked** to the next mission: centred, at the bottom. The frame takes its height from the stage it
+  sits in (`100cqh`; `DiveFrame`'s stage is a size container), never from the viewport, because the
+  Steam bar and banners eat into it; the foot is sticky, so content that still runs long scrolls
+  under the button and never pushes it away. Sizes belong to the layout, never to the diver count or
+  the length of a name: count slots, cards and the CTA have fixed boxes and copy fits inside them. No
+  sentence explains a control, nothing is stated twice, and an end state is a verdict and one button.
+  Never name a local class `.row` or `.rule` (`main.css` owns both), and never style a bare `.phone`
+  in a scoped block whose child also takes a `phone` class: the rule lands on the child's root.
 - **Banners**: every standing message — an error, a removal, a blocked join, a locked shop, a
   server restart — is one `AppBanner` (`app/components/app/AppBanner.vue`), never a hand-rolled
   strip. One shape: a square tone glyph (`i` teal **info**, `!` orange **warn**, `×` red **error**,
@@ -358,7 +361,8 @@ then a **Pacts sworn** ledger — one row per pact (diver, lit skulls, name, one
 confirm on the second tap). Each row is an accordion (`PactLedger`, shared with the phone) that
 opens on the vow and its accountability line, lit by a gold edge; your own pacts start open,
 everyone else's start shut. Hosts call **Extracted** (one
-tap, undone by the debrief's Back) or hold **Mission failed**; squadmates get a
+tap, undone by the debrief's Back) or hold **Mission failed**, in a bar that sticks to the foot of
+the stage however long the ledger runs; squadmates get a
 waiting gate. Beside the column the `DiveSidebar` opens its **Kit** panel for every diver on
 spacious desktop (`fieldKit`, at least 1200px wide and 800px high), non-modal so the field screen
 stays live; the Hide control or the KIT tab folds it away. At landscape-tablet and small-laptop
@@ -372,18 +376,25 @@ One live page for the whole squad. The host's controls are real; a squadmate see
 without them and a foot that reads "Waiting for" the host.
 
 - **The report** (`DebriefReport`): bare stars, then four fixed slots (`DebriefCount`) for common, rare
-  and super samples and time left, then the credits they come to, live. A slot is a stepper that
+  and super samples and time left. The credits they come to sit beside the stars, live. A slot is a stepper that
   also takes a typed number, filled from below against its ceiling. A sample the difficulty never spawns is dimmed.
-- **Squad Honors** (`DebriefHonors`): the `HonorsReel` spins itself and the squad's names sit under it as
-  toggles. A lone diver is lit already. When nothing is due the slot holds one line instead: the
-  stars it needs or when honors return.
+- **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
+  then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
+  on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick
+  by one at a time (`HONORS_REEL_MS`). When the stat was drawn before the page opened (a reload, Back)
+  the title still holds for `HONORS_TITLE_MS` first. Reduced motion holds the title, then cuts to the
+  stat. The squad's names sit under it as toggles, dim until the reel lands. A lone diver is lit
+  already. When nothing is due the slot holds one line instead: the stars it needs or when honors
+  return.
 - **Stats check** (`DebriefStats`): one line per rule with its owner and a **Broke** toggle. Nothing is
   written for a rule that held. A squad with no such rule has no list.
 - **The foot**: Back, and one button that says what it does, **Roll 4 items**. While something is
   missing the same box names it ("Name the honors winner"), dashed and quiet, never a dimmed primary.
 
 On phones the slots are a 2×2 grid with the − and + either side of the number, each at least 44px,
-the title is kept for screen readers only, and four divers with four rules fit 360×640 unscrolled.
+and four divers with four rules fit 360×640 unscrolled. Below 740px of height the title is kept for
+screen readers only and the reel shows a single row; taller phones get the title, the three-row reel
+and more air.
 
 #### Mission failed — `DivePhaseForfeit`
 
@@ -407,8 +418,9 @@ and rolled tier, nothing else. The art is letterboxed with `object-fit: contain`
 Armor passives never appear here (see *Kit, Armory, Warbonds, and the Bargains counter*).
 
 Picking a card selects it and the foot's CTA banks it; a **Reroll** sits beside it only while the
-diver holds an honors token. After banking, the title reads **Banked**, the pick stays lit, the rest
-fade in place, and the foot waits on whoever is left, by name when it is one diver. Once everyone
+diver holds an honors token. After banking, the title reads **Banked** and the pick stands alone, one
+upright card of the same modest size on every screen: the odds line and everything passed over leave.
+The foot waits on whoever is left, by name when it is one diver. Once everyone
 has banked the host's button becomes the next mission. **There is no page between missions.** A pick
 is local and survives the squad's syncs; only a new offer (a reroll) clears it.
 

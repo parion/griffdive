@@ -66,25 +66,24 @@ function toggle(diverId: string): void {
     :class="{ phone }"
     aria-label="Squad Honors"
   >
-    <div class="box">
-      <!-- Kept mounted while hidden: dropping a star and putting it back must
+    <!-- Kept mounted while hidden: dropping a star and putting it back must
            not replay a reel that already landed. -->
-      <HonorsReel
-        v-show="due"
-        :stat="bonusFor(state)"
-        :single="phone"
-        @landed="landed = true"
-      />
-      <p
-        v-if="!due"
-        class="disp off"
-      >
-        {{ offLine }}
-      </p>
-    </div>
+    <HonorsReel
+      v-show="due"
+      :stat="bonusFor(state)"
+      :phone="phone"
+      @landed="landed = true"
+    />
+    <p
+      v-if="!due"
+      class="disp off"
+    >
+      {{ offLine }}
+    </p>
     <div
       v-if="due"
       class="names"
+      :class="{ waiting: !landed }"
       role="group"
       aria-label="Honors winners"
     >
@@ -110,11 +109,10 @@ function toggle(diverId: string): void {
 </template>
 
 <style scoped>
-.box { height: 108px; }
 .off {
   display: grid;
   align-items: center;
-  height: 100%;
+  height: 108px;
   margin: 0;
   padding: 0 20px;
   background: rgba(0, 0, 0, 0.32);
@@ -136,11 +134,13 @@ function toggle(diverId: string): void {
   font: 700 13px var(--font-body);
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background-color var(--dur-fast), color var(--dur-fast), transform 0.08s;
+  transition: background-color var(--dur-fast), color var(--dur-fast), opacity var(--dur-med), transform 0.08s;
 }
 .name:hover:not(:disabled) { color: var(--text); box-shadow: inset 0 0 0 1px var(--line-5); }
 .name:active:not(:disabled) { transform: translateY(1px); }
 .name:disabled { cursor: default; }
+/* Nobody can be named until the reel lands. */
+.names.waiting .name { opacity: 0.45; }
 .name[aria-pressed='true'] { background: var(--gold); color: var(--on-gold); }
 .name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .token {
@@ -157,8 +157,7 @@ function toggle(diverId: string): void {
 }
 @keyframes token-in { from { scale: 0.3; opacity: 0; } }
 
-.phone .box { height: 44px; }
-.phone .off { padding: 0 12px; font-size: 13px; }
+.phone .off { height: 44px; padding: 0 12px; font-size: 13px; }
 .phone .names { gap: 4px; margin-top: 4px; }
 .phone .name { height: 44px; font-size: 12px; }
 /* Four names on a phone leave no room for the token; the gold key says it. */

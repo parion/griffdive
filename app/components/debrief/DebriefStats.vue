@@ -74,13 +74,13 @@ function toggle(rule: StatsRule): void {
 </template>
 
 <style scoped>
-.stats { display: grid; gap: 4px; margin: 28px 0 24px; padding: 0; list-style: none; }
+.stats { display: grid; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; }
 .stat-row {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr) 96px;
   align-items: center;
   gap: 12px;
-  min-height: 52px;
+  min-height: 44px;
 }
 .who {
   overflow: hidden;
@@ -119,4 +119,7 @@ function toggle(rule: StatsRule): void {
 .phone .who { grid-area: who; font-size: 11px; }
 .phone .text { grid-area: text; font-size: 13px; line-height: 1.2; }
 .phone .mark { grid-area: mark; }
+@media (min-height: 740px) {
+  .stats.phone { gap: 8px; margin-top: 12px; }
+}
 </style>

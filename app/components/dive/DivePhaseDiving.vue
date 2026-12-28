@@ -299,17 +299,23 @@ function toggleFail(): void {
 .strain-line span { color: var(--muted); font-size: 12px; }
 
 .outcomes {
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 14px;
   width: min(100%, 680px);
   margin-inline: auto;
+  /* The ledger can outgrow the stage; the call on the mission stays in reach. */
+  position: sticky;
+  bottom: calc(-1 * var(--stage-foot, 0px));
+  z-index: 5;
+  margin-bottom: calc(-1 * var(--stage-foot, 0px));
+  padding: 16px 0 var(--stage-foot, 0px);
+  background: linear-gradient(180deg, transparent, var(--ground) 16px);
 }
-.fail { min-height: 60px; padding: 0 22px; font-size: 14px; }
+.fail { min-height: 60px; padding: 0 8px; }
+.fail :deep(.hold-label) { font-size: 15px; letter-spacing: 0; }
 .cta {
   display: inline-flex;
-  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 14px;
@@ -331,8 +337,5 @@ function toggleFail(): void {
 
 @media (max-width: 860px) {
   .field-title { font-size: 38px; }
-}
-@media (max-width: 520px) {
-  .outcomes { flex-direction: column-reverse; }
 }
 </style>

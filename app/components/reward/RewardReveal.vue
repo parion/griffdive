@@ -3,12 +3,11 @@ import type { RevealCue } from '~/utils/rewardReveal'
 
 // Presentation only: the card inside is live from the first frame; this
 // wrapper just stages its entrance. `instant` skips it (a reload onto a
-// resolved draft); `muted` stops the ambient glow once the card is passed over.
+// resolved draft).
 const props = withDefaults(defineProps<{
   cue: RevealCue
   instant?: boolean
-  muted?: boolean
-}>(), { instant: false, muted: false })
+}>(), { instant: false })
 
 const style = computed(() => ({
   '--delay': `${props.cue.start}ms`,
@@ -19,7 +18,7 @@ const style = computed(() => ({
 <template>
   <div
     class="reveal"
-    :class="{ instant, muted }"
+    :class="{ instant }"
     :data-tier="cue.tier"
     :style="style"
   >
@@ -82,12 +81,10 @@ const style = computed(() => ({
     jolt 0.36s ease-out var(--impact) backwards,
     glow 3.6s ease-in-out calc(var(--impact) + 1.2s) infinite;
 }
-.reveal.muted[data-tier='S'] { animation: slam 1s var(--delay) backwards, jolt 0.36s ease-out var(--impact) backwards; }
 /* S+ unfurls: a line of light draws across the slot, the card opens out of it,
    then Liberty's Cross assembles its own crest off the inherited --delay. */
 .reveal[data-tier='S+'] { animation: glow 5s ease-in-out calc(var(--delay) + 2.6s) infinite; }
 .reveal[data-tier='S+'] :slotted(.loot-card) { animation: unfurl 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--delay) + 0.5s) backwards; }
-.reveal.muted[data-tier='S+'] { animation: none; }
 .reveal.instant[data-tier],
 .reveal.instant[data-tier] :slotted(.loot-card) { animation: none; }
 .reveal-beam {
