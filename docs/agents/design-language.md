@@ -203,7 +203,8 @@ component. Top to bottom:
   (the connector is never a display word) — a one-paragraph pitch, chevron anchor links to the
   four beats, and the
   **`BridgeDeploy`** drop console: the gold **Host a squad dive** CTA over two matching halves,
-  **Join a squad** (six-cell room code + Join) and **Play solo** (one full-width **Solo drop**
+  **Join a squad** (six-cell room code + Join, over a matching line with **Paste**, which reads a
+  code or invite link off the clipboard) and **Play solo** (one full-width **Solo drop**
   button, with a one-line **Solo setup** under it showing what it will launch with — difficulty,
   mode, front — whose **Change** opens the Solo setup dialog; no name field: a fresh browser files
   its callsign on the host tutorial that opens the dive, and a returning one reuses its saved

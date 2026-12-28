@@ -309,6 +309,15 @@ test('Set warbonds opens only the warbond slide-over', async ({ page }) => {
   await expect(drawer.getByRole('radio')).toHaveCount(0)
 })
 
+test('Paste fills the join code from an invite link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  await page.evaluate(() => navigator.clipboard.writeText('https://griffdive.com/dive/ABC234'))
+  await page.getByRole('button', { name: 'Paste invite code' }).click()
+  await expect(page.getByLabel('Room code')).toHaveValue('ABC234')
+  await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeEnabled()
+})
+
 test('the Solo setup line reads back what Solo drop will launch', async ({ page }) => {
   await page.route('**/api/war/major-order', route => route.fulfill({
     status: 200,
