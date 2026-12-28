@@ -10,6 +10,8 @@ Griffdive stands on the work of the Helldivers community. Thank you.
   `f84e870200dc0e174bddd6da89f8ecac9eac58bf`.
 - Converted to the Griffdive schema by `scripts/import-catalog.mjs` into `shared/data/`.
   Regenerate with: `node scripts/import-catalog.mjs`.
+- Specialists (`shared/data/specialists.ts`) evolve Penitent Crusade's specialists; the Zealous
+  Martyr and the Eagle/Orbital Ground Coordinators are adapted from its roster.
 
 ## Live war data (Major Orders)
 
