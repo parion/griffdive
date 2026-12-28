@@ -3,7 +3,6 @@
 // in the squad sees the same slot without the controls.
 const props = withDefaults(defineProps<{
   label: string
-  icon?: string
   // Fills the level bar; a typed count may pass it.
   full: number
   max: number
@@ -11,53 +10,26 @@ const props = withDefaults(defineProps<{
   unit?: string
   tone: string
   editable?: boolean
-  // This difficulty never spawns it: the slot keeps its place, dimmed.
-  absent?: boolean
   phone?: boolean
-}>(), { icon: '', step: 1, unit: '', editable: false, absent: false, phone: false })
+}>(), { step: 1, unit: '', editable: false, phone: false })
 
 const model = defineModel<number>({ required: true })
-
-const typed = ref(String(model.value))
-const typing = ref(false)
-watch(model, (value) => {
-  if (!typing.value) {
-    typed.value = String(value)
-  }
-})
 
 const level = computed(() => Math.min(100, (model.value / Math.max(1, props.full)) * 100))
 
 function set(value: number): void {
   model.value = Math.min(props.max, Math.max(0, value))
 }
-
-function type(event: Event): void {
-  const input = event.target as HTMLInputElement
-  typed.value = input.value.replace(/\D/g, '').slice(0, 3)
-  input.value = typed.value
-  set(Number(typed.value))
-}
-
-function focus(event: FocusEvent): void {
-  typing.value = true
-  ;(event.target as HTMLInputElement).select()
-}
-
-function settle(): void {
-  typing.value = false
-  typed.value = String(model.value)
-}
 </script>
 
 <template>
   <div
     class="count"
-    :class="{ phone, absent, editable: editable && !absent }"
+    :class="{ phone, editable }"
     :style="{ '--c': tone, '--level': `${level}%` }"
   >
     <button
-      v-if="editable && !absent"
+      v-if="editable"
       class="step less"
       type="button"
       :aria-label="`Lower ${label}`"
@@ -68,35 +40,17 @@ function settle(): void {
     </button>
     <!-- A label, so the whole face of the slot is the tap target for typing. -->
     <component
-      :is="editable && !absent ? 'label' : 'span'"
+      :is="editable ? 'label' : 'span'"
       class="read"
     >
-      <img
-        v-if="icon"
-        class="mark"
-        :src="icon"
-        alt=""
-        draggable="false"
-      >
-      <IconClock
-        v-else
-        class="mark"
-      />
+      <IconClock class="mark" />
       <span class="num disp">
-        <input
-          v-if="editable && !absent"
-          class="field"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          :aria-label="label"
-          :value="typed"
-          :style="{ '--digits': Math.max(1, typed.length) }"
-          @focus="focus"
-          @input="type"
-          @blur="settle"
-          @keydown.enter="($event.target as HTMLInputElement).blur()"
-        >
+        <DebriefField
+          v-if="editable"
+          v-model="model"
+          :label="label"
+          :max="max"
+        />
         <span
           v-else
           role="img"
@@ -109,7 +63,7 @@ function settle(): void {
       </span>
     </component>
     <button
-      v-if="editable && !absent"
+      v-if="editable"
       class="step more"
       type="button"
       :aria-label="`Raise ${label}`"
@@ -136,7 +90,6 @@ function settle(): void {
   background: color-mix(in srgb, var(--c) 9%, var(--panel));
 }
 .count.editable { grid-template: 'read read' minmax(0, 1fr) 'less more' 48px / 1fr 1fr; }
-.count.absent { opacity: 0.3; }
 .read {
   grid-area: read;
   display: flex;
@@ -147,20 +100,9 @@ function settle(): void {
   min-width: 0;
 }
 label.read { cursor: text; }
-.mark { width: 26px; height: 26px; color: var(--khaki); object-fit: contain; }
+.mark { width: 26px; height: 26px; color: var(--khaki); }
 .num { display: inline-flex; align-items: baseline; font-size: min(44px, 32cqi); line-height: 1; }
 .num small { font-size: 0.42em; }
-.field {
-  width: calc(var(--digits) * 0.84em + 6px);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-stretch: inherit;
-  text-align: center;
-  cursor: text;
-}
 .step {
   border: 0;
   background: rgba(0, 0, 0, 0.28);
@@ -189,11 +131,14 @@ label.read { cursor: text; }
 .editable .level { bottom: 48px; }
 
 /* Two by two on a phone, so each stepper is a full thumb wide. */
-.count.phone { grid-template: 'read' 1fr / 1fr; height: clamp(52px, 7.6vh, 64px); }
+.count.phone { grid-template: 'read' 1fr / 1fr; height: 52px; }
 .count.phone.editable { grid-template: 'less read more' 1fr / 48px minmax(0, 1fr) 48px; }
 .phone .read { flex-direction: row; gap: 5px; }
 .phone .mark { flex: none; width: 16px; height: 16px; }
 .phone .num { font-size: 20px; }
 .phone .more { box-shadow: none; }
 .phone .level { bottom: 0; height: 3px; }
+@media (min-height: 740px) {
+  .count.phone { height: 44px; }
+}
 </style>

@@ -15,6 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ advance: [] }>()
 
+const self = computed(() => props.state.divers.find(diver => diver.id === props.selfId) ?? null)
 const next = computed(() => props.state.difficulty + 1)
 const rungs = Array.from({ length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 }, (_, index) => MIN_DIFFICULTY + index)
 </script>
@@ -61,6 +62,11 @@ const rungs = Array.from({ length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 }, (_, in
           {{ rung }}
         </li>
       </ol>
+      <!-- Last call: the shelf restocks once the next operation starts. -->
+      <BraschNote
+        :state="state"
+        :self="self"
+      />
     </div>
 
     <template #foot>
@@ -105,6 +111,11 @@ const rungs = Array.from({ length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 }, (_, in
 .phone .number { font-size: min(36px, 9.6vw); }
 .phone .name { margin-top: -6px; font-size: 19px; }
 .phone .rung { height: 40px; font-size: 15px; }
+
+@media (max-height: 760px) {
+  .verdict:not(.phone) { gap: 20px; }
+  .verdict:not(.phone) .emblem { height: 110px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .emblem,

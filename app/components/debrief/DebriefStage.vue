@@ -137,6 +137,6 @@ function back(): void {
 }
 .cols.phone { grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
 @media (min-height: 740px) {
-  .cols.phone { gap: 12px; margin-top: 8px; }
+  .cols.phone { gap: 10px; margin-top: 6px; }
 }
 </style>

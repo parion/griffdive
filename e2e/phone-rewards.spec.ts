@@ -38,22 +38,28 @@ test('phone draft: a non-host diver can bank their reward', async ({ browser }) 
   await expect(pageB.getByRole('heading', { name: 'Debrief' })).toBeAttached()
   await pageA.getByLabel('Common samples', { exact: true }).fill('17')
   await expect(pageB.getByRole('img', { name: 'Common samples: 17' })).toBeVisible()
-  await expect(pageB.getByRole('button', { name: 'Raise Common samples' })).toHaveCount(0)
+  await expect(pageB.getByRole('slider')).toHaveCount(0)
   await expect(barB).toContainText('Waiting for HOST')
   await expect(pageA.locator('.dock .seat').filter({ hasText: 'DUO' })).toContainText('Ready')
 
   await settleDebrief(pageA)
   await expect(pageB.locator('.loot .loot-card').first()).toBeEnabled()
   await expect(barB).toContainText('Pick one')
+  // Their loot sits under yours, to read and not to press.
+  const theirs = pageB.getByRole('group', { name: 'HOST’s loot' })
+  await expect(theirs).toContainText('Choosing')
+  await expect(theirs.getByRole('img')).toHaveCount(3)
+  await expect(theirs.getByRole('button')).toHaveCount(0)
   await bankFirst(pageB)
 
   // The same screen settles, and their pick shows in the host's dock.
   await expect(pageB.getByRole('heading', { name: 'Banked' })).toBeVisible()
   await expect(barB).toContainText('Waiting for HOST')
+  await expect(pageB.getByText('Opens after your first operation')).toBeVisible()
   await expect(pageA.getByRole('img', { name: /^DUO banked / })).toBeVisible()
 
   await bankFirst(pageA)
-  await expect(pageB.getByRole('img', { name: /^HOST banked / })).toBeVisible()
+  await expect(pageB.getByRole('group', { name: 'HOST’s loot' })).toContainText('Banked')
   await expect(barB).toContainText('Waiting for HOST')
   await expect(pageA.getByRole('button', { name: 'Next mission' })).toBeEnabled()
 

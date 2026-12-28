@@ -155,8 +155,7 @@ merge with them.
 - **`SquadDock`** anchors the bottom: status lamps and names for every diver (`.seat` cards —
   not the global `.chip` tag utility), open seats, Steam lobby and invite copy. In the debrief
   the host's seat reads "Host · debriefing" and nobody reads as drafting; once loot is dealt each seat
-  gains a `SquadBankedTile`: the diver's initial until they bank, then the item with its tier edge.
-  Items they passed over are not shown anywhere. For the host the Steam control toggles a
+  gains a `SquadBankedTile`: the diver's initial until they bank, then the item with its tier edge. For the host the Steam control toggles a
   **Steam lobby bar** docked just above the squad bar: pin or change the `steam://joinlobby/…`
   link, copy it, jump into the lobby, or remove it — removal closes the bar. A squadmate gets a
   direct **Join Game** link to the pinned lobby instead, and no Steam control at all while the
@@ -375,9 +374,11 @@ panel never opens by itself.
 One live page for the whole squad. The host's controls are real; a squadmate sees the same page
 without them and a foot that reads "Waiting for" the host.
 
-- **The report** (`DebriefReport`): bare stars, then four fixed slots (`DebriefCount`) for common, rare
-  and super samples and time left. The credits they come to sit beside the stars, live. A slot is a stepper that
-  also takes a typed number, filled from below against its ceiling. A sample the difficulty never spawns is dimmed.
+- **The report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
+  four fixed slots. Each sample is a **canister** (`DebriefSample`, a Reka `Slider`): drag or tap along
+  the tube to fill it, use the arrow keys, or type the count next to its icon (`DebriefField`). It tops
+  out at the Sample Scanner ceiling. Time left keeps its stepper (`DebriefCount`). A squadmate sees
+  the same canisters without the handle. A sample the difficulty never spawns is dimmed.
 - **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
   then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
   on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick
@@ -391,10 +392,10 @@ without them and a foot that reads "Waiting for" the host.
 - **The foot**: Back, and one button that says what it does, **Roll 4 items**. While something is
   missing the same box names it ("Name the honors winner"), dashed and quiet, never a dimmed primary.
 
-On phones the slots are a 2×2 grid with the − and + either side of the number, each at least 44px,
-and four divers with four rules fit 360×640 unscrolled. Below 740px of height the title is kept for
-screen readers only and the reel shows a single row; taller phones get the title, the three-row reel
-and more air.
+On phones the canisters lie on their side: full-width rows on a tall phone, a 2×2 grid below 740px of
+height. Every target is at least 44px, a vertical swipe over a slider still scrolls the page
+(`touch-action: pan-y`), and four divers with four rules fit 360×640 unscrolled. Below 740px the title
+is kept for screen readers only and the reel shows a single row.
 
 #### Mission failed — `DivePhaseForfeit`
 
@@ -413,16 +414,26 @@ class is the e2e hook.
 #### Loot — `RewardDraft`
 
 "Bank one": the odds line with one pin per option, then one `RewardCard` per option. Cards are the
-same size at one option or five (rows on phones) and centre when there are few. A card is art, name
+same size at one option or five, solo or in a squad (rows on phones), and centre when there are few. A card is art, name
 and rolled tier, nothing else. The art is letterboxed with `object-fit: contain`, never cropped.
 Armor passives never appear here (see *Kit, Armory, Warbonds, and the Bargains counter*).
 
 Picking a card selects it and the foot's CTA banks it; a **Reroll** sits beside it only while the
 diver holds an honors token. After banking, the title reads **Banked** and the pick stands alone, one
-upright card of the same modest size on every screen: the odds line and everything passed over leave.
+upright card of the same modest size on every screen: the odds line and your own passed-over items leave.
 The foot waits on whoever is left, by name when it is one diver. Once everyone
 has banked the host's button becomes the next mission. **There is no page between missions.** A pick
 is local and survives the squad's syncs; only a new offer (a reroll) clears it.
+
+**The squad's loot sits under yours** (`SquadOffers`): each squadmate's name, whether they are choosing
+or banked, and their offer as small tier-edged tiles; what they took is outlined in gold and the rest
+fade. It is to read, never to press, always laid out in thirds (one row per diver on phones), and it
+waits for your own reveal to land. A solo dive has no such section. Where a short screen can't hold
+everything the stage scrolls and your own cards come first.
+
+**Once you have banked, Brasch's Bargains is noted under the pick** (`BraschNote`): open, your credits
+and **Shop**, which opens the counter. While it is shut it is one quiet line with the reason from
+`bargainsClosedReason`.
 
 **Liberty's Cross takes a normal card slot.** The card opens the armory picker; the named item then
 fills the same card with its own art and name, and opening it again changes the pick. It is recovered
@@ -441,7 +452,7 @@ resolved on mount shows settled, and nothing gates input: cards are pickable fro
 The one page that follows a draft, and only at the end of an operation, once **every** diver has
 banked. It is a verdict: "Operation cleared", the next difficulty's emblem over rays, the 3–10
 ladder, and the host's button (**Start operation**, or **Finish the crusade** at the top). What was
-earned is in the Kit and Brasch is in the rail, so neither is repeated here. Rays, halo and embers
+earned is in the Kit. The `BraschNote` stays for the last call, before the shelf restocks. Rays, halo and embers
 are stilled by reduced motion.
 
 #### Run complete — `DiveCompleteOverlay`
@@ -516,8 +527,8 @@ icon full size over a blurred copy of itself, so each frame glows in its own col
 groups take their in-game frame colours (Eagle/Orbital red, Supply blue, Defense green). Tiles
 carry a tier stripe and lift on hover; banned icons drop their glow.
 
-**Brasch's Bargains** is a counter, not a drawer: the rail tab is its only door and
-shows the purse. On desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
+**Brasch's Bargains** is a counter, not a drawer: its doors are the rail tab,
+which shows the purse, and the `BraschNote` shown once loot is banked. On desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
 the whole viewport. The interior is a sign (operation/mission, the title, a purse), a shelf and a
 footer, and nothing else: no explanatory paragraphs.
 

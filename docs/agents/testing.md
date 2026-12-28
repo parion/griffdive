@@ -71,7 +71,7 @@
   before a spec reads the draft, and `bankFirst` banks a diver's first card (`e2e/climb.spec.ts` covers
   Held by default, a Broke that costs the draft an option and can be taken back, and Back;
   `e2e/loot-stage.spec.ts` covers the forward button staying in view for a squad of four at 1280×720
-  and on a phone, and, with motion on, the honors reel visibly spinning for host and squadmate);
+  and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate);
   the Armor Pack and achievement specs cover escalation/reveal bounds and the compact recap.
   Room creation is
   rate-limited per address (10/min in production) and the whole suite shares one address, as are WebSocket joins (20/min), so the e2e server runs with `ROOM_CREATE_LIMIT=200` and

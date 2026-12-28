@@ -97,7 +97,7 @@ const name = computed(() => {
   --tier: var(--tier-c);
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 84px;
+  grid-template-rows: minmax(0, 1fr) 68px;
   width: 100%;
   min-width: 0;
   height: 100%;

@@ -120,6 +120,6 @@ function toggle(rule: StatsRule): void {
 .phone .text { grid-area: text; font-size: 13px; line-height: 1.2; }
 .phone .mark { grid-area: mark; }
 @media (min-height: 740px) {
-  .stats.phone { gap: 8px; margin-top: 12px; }
+  .stats.phone { gap: 4px; margin-top: 8px; }
 }
 </style>

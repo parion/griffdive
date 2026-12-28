@@ -70,6 +70,8 @@ const shown = computed(() => props.options
 const cues = computed(() => revealTimeline(props.options.map(tierOf)))
 // A reload onto a settled draft shows it settled, with no replay.
 const instant = resolved.value
+// The squad's loot waits for the local reveal, or it would upstage it.
+const squadDelay = computed(() => cues.value.at(-1)?.impact ?? 0)
 const markers = computed(() => props.options.flatMap((option, index) =>
   typeof option.roll === 'number'
     ? [{
@@ -135,10 +137,6 @@ const rerollLabel = computed(() => {
     :title="title"
     :phone="phone"
   >
-    <template #aside>
-      <slot name="aside" />
-    </template>
-
     <ValorRoll
       v-if="!phone && !resolved && options.length"
       :zones="zones"
@@ -184,6 +182,18 @@ const rerollLabel = computed(() => {
       </div>
     </div>
 
+    <slot
+      v-if="resolved"
+      name="banked"
+    />
+    <div
+      v-if="$slots.squad"
+      class="squad"
+      :style="{ '--after': instant ? '0ms' : `${squadDelay}ms` }"
+    >
+      <slot name="squad" />
+    </div>
+
     <RewardDiversChoicePicker
       :open="choosing"
       :pool="pool"
@@ -212,22 +222,28 @@ const rerollLabel = computed(() => {
   flex: 1 1 0;
   justify-content: center;
   gap: 16px;
-  min-height: 220px;
-  max-height: 368px;
-  margin: 16px 0 24px;
+  min-height: 200px;
+  /* Leaves the squad's strip its room, solo or not, so cards never change size. */
+  max-height: clamp(200px, 100cqh - 316px, 368px);
+  margin: 16px 0;
 }
 /* Always a quarter of the track: a short offer leaves a gap, never a bigger card. */
 .slot { flex: none; width: calc((100% - 48px) / 4); min-width: 0; }
 
 .cards.phone { flex: none; flex-direction: column; gap: 6px; max-height: none; min-height: 0; margin: 8px 0 0; }
-.phone .slot { width: 100%; height: clamp(92px, 14vh, 120px); }
+.phone .slot { width: 100%; height: clamp(84px, 11vh, 104px); }
 
 /* The verdict: the pick alone, the same upright card on every screen. */
-.cards.settled { align-items: center; margin-block: auto; }
+.cards.settled { align-items: center; margin-block: auto 12px; }
 .settled .slot { width: 220px; height: min(100%, 300px); animation: settle 0.4s var(--ease-snap); }
-.cards.phone.settled { flex: 1 1 0; justify-content: center; }
+.cards.phone.settled { flex: 1 1 0; justify-content: center; margin-top: 10px; }
+
+.squad { flex: none; margin-top: 12px; animation: squad-in 0.4s var(--ease-out) var(--after) backwards; }
+.settled ~ .squad { margin-block: auto 0; padding-top: 12px; }
+@keyframes squad-in { from { opacity: 0; } }
 @keyframes settle { from { scale: 0.94; } }
 @media (prefers-reduced-motion: reduce) {
-  .settled .slot { animation: none; }
+  .settled .slot,
+  .squad { animation: none; }
 }
 </style>
