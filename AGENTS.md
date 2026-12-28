@@ -143,6 +143,9 @@ Update this table the moment a command lands.
   the icon/head-link generator, the latter a build-time dev dep). `reka-ui` (Phase 4; the Vue port
   of Radix primitives — the accessible Toast in `app/AppToastStack.vue`; headless, import components
   explicitly).
+  `@nuxt/icon` with `@iconify-json/lucide` (build-time dev dep) for general-purpose glyphs,
+  `<Icon name="lucide:…">`: bundled into the client with the Iconify API off, so it stays offline
+  and private. Game and brand glyphs stay hand-drawn in `icon/`.
   `@nuxt/test-utils` remains optional until a Nuxt-runtime test actually needs it.
 
 ## Attribution & licensing

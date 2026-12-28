@@ -174,7 +174,10 @@ function join(): void {
               aria-label="Paste invite code"
               @click="pasteCode"
             >
-              <IconClipboard class="col-icon" />
+              <Icon
+                name="lucide:clipboard-paste"
+                class="col-icon"
+              />
               Paste
             </button>
           </div>
@@ -209,7 +212,10 @@ function join(): void {
           >
             <span><span class="sr-only">Solo setup: </span>{{ soloSetup }}</span>
             <span class="col-act">
-              <IconSliders class="col-icon" />
+              <Icon
+                name="lucide:sliders-horizontal"
+                class="col-icon"
+              />
               Change
             </span>
           </button>
