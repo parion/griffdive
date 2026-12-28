@@ -174,6 +174,7 @@ function join(): void {
               aria-label="Paste invite code"
               @click="pasteCode"
             >
+              <IconClipboard class="col-icon" />
               Paste
             </button>
           </div>
@@ -207,7 +208,10 @@ function join(): void {
             @click="emit('setup')"
           >
             <span><span class="sr-only">Solo setup: </span>{{ soloSetup }}</span>
-            <span class="col-act">Change</span>
+            <span class="col-act">
+              <IconSliders class="col-icon" />
+              Change
+            </span>
           </button>
         </div>
       </div>
@@ -391,6 +395,9 @@ function join(): void {
   text-transform: uppercase;
 }
 .col-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex-shrink: 0;
   align-self: stretch;
   padding: 0;
@@ -402,6 +409,7 @@ function join(): void {
   text-transform: inherit;
   cursor: pointer;
 }
+.col-icon { width: 14px; height: 14px; }
 .solo-setup {
   border: 0;
   background: none;
