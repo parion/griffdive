@@ -240,5 +240,7 @@ function toggleFail(): void {
 .strain-line { display: flex; align-items: center; gap: 7px; color: var(--orange); font-size: var(--fs-sm); }
 .strain-line span { color: var(--muted); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; }
 .sworn { --ledger-pad: 12px; }
-.fail { width: 100%; min-height: 56px; padding: 0 6px; font-size: 12px; }
+.fail { width: 100%; min-height: 56px; padding: 0 4px; }
+.fail :deep(.hold-label) { font-size: 14px; letter-spacing: 0; }
+.fail :deep(.hold-hint) { letter-spacing: 0; white-space: nowrap; }
 </style>
