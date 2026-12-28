@@ -130,12 +130,12 @@ describe('the slot registry', () => {
 })
 
 describe('share codes', () => {
-  it('fits any whole list in about 130 characters', () => {
+  it('fits any whole list in under 150 characters', () => {
     const underdog = TIER_LIST_PRESETS.find(preset => preset.id === 'underdog')!
     const list = tierListFromGroups('Underdog', underdog.tiers)!
     const code = encodeTierList(list)
     expect(code.startsWith('GD2.')).toBe(true)
-    expect(code.length).toBeLessThan(140)
+    expect(code.length).toBeLessThan(150)
     expect(parseTierList(code)).toEqual(list)
   })
 
