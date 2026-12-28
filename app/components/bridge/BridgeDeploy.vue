@@ -3,11 +3,12 @@ import { isRoomCode } from '~~/shared/utils/room-code'
 
 // The drop console: every way onto the Destroyer in one lit panel — host a
 // squad, join one by code, or drop solo. The callsign is filed on the host
-// tutorial that follows, never here. The ship's tools (Codex, warbonds and the
-// run's setup, save import) sit under the panel as quiet icon buttons.
+// tutorial that follows, never here. The solo run's setup reads as one line under
+// Solo drop; the ship's tools (Codex, warbonds, save import) sit under the panel
+// as quiet icon buttons.
 defineProps<{
   hosting: boolean
-  setupLabel: string
+  soloSetup: string
 }>()
 
 const emit = defineEmits<{
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   solo: []
   codex: []
   setup: []
+  warbonds: []
   import: [event: Event]
 }>()
 
@@ -165,6 +167,15 @@ function join(): void {
             ><path d="M12 3v11M7 10l5 5 5-5M6 21h12" /></svg>
             <span class="disp">Solo drop</span>
           </button>
+          <button
+            class="solo-setup"
+            type="button"
+            aria-haspopup="dialog"
+            @click="emit('setup')"
+          >
+            <span class="solo-setup-now"><span class="sr-only">Solo setup: </span>{{ soloSetup }}</span>
+            <span class="solo-setup-change">Change</span>
+          </button>
         </div>
       </div>
     </section>
@@ -186,8 +197,7 @@ function join(): void {
         class="tool"
         type="button"
         aria-haspopup="dialog"
-        :aria-label="setupLabel"
-        @click="emit('setup')"
+        @click="emit('warbonds')"
       >
         <IconWarbond class="tool-icon" />
         <span>Set warbonds</span>
@@ -330,6 +340,31 @@ function join(): void {
 }
 .solo-drop .disp { font-size: 14px; }
 .solo-drop:hover:not(:disabled) { border-color: var(--gold); background: rgba(255, 214, 66, 0.08); color: var(--gold); }
+
+.solo-setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--khaki);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.solo-setup-now { min-width: 0; }
+.solo-setup-change { flex-shrink: 0; color: var(--gold); }
+.solo-setup:hover { color: var(--text); }
+.solo-setup:hover .solo-setup-change { text-decoration: underline; }
 
 .deploy-wrap { display: grid; gap: 10px; min-width: 0; }
 

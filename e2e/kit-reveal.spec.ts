@@ -3,8 +3,8 @@ import { dismissBriefing, dismissWarbondIntro, fileCallsign } from './helpers'
 
 test('solo: a SEAF launch deals the pack into the "?" boxes before the wheel', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /^Set warbonds/ }).click()
-  const setup = page.getByRole('dialog', { name: 'Variant & warbonds' })
+  await page.getByRole('button', { name: /^Solo setup/ }).click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
   await setup.getByRole('radio', { name: /^Suicide Mission/ }).click()
   // The setup kit tells weapons apart and ends each section in "?" boxes.
   for (const heading of ['Primary', 'Secondary', 'Throwables', 'Armor passives', 'Boosters', 'Stratagems']) {

@@ -211,8 +211,8 @@ test('a live Major Order chosen at setup pins the front for the run', async ({ p
   await page.goto('/')
 
   // The front plan is part of the crusade setup, not the call screen.
-  await page.getByRole('button', { name: /^Set warbonds/ }).click()
-  const setup = page.getByRole('dialog', { name: 'Variant & warbonds' })
+  await page.getByRole('button', { name: /^Solo setup/ }).click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
   // A live order is the default plan, featured with its fronts.
   const orderPlan = setup.getByRole('radio', { name: /Major Order/ })
   await expect(orderPlan).toHaveAttribute('aria-checked', 'true')
@@ -220,7 +220,7 @@ test('a live Major Order chosen at setup pins the front for the run', async ({ p
   // The gated planet does not pin its front until it opens.
   await expect(orderPlan).not.toContainText('Illuminate')
   await setup.getByRole('button', { name: /^Close/ }).first().click()
-  // Its name contains "warbonds": let it close before the dive's intro check.
+  // Let it close before the dive's intro check.
   await expect(setup).toBeHidden()
   await page.getByRole('button', { name: 'Solo drop' }).click()
   await fileCallsign(page, 'Griffon')
@@ -277,8 +277,8 @@ test('a faction locked at setup pins the front without a Major Order tag', async
 
   await page.goto('/')
 
-  await page.getByRole('button', { name: /^Set warbonds/ }).click()
-  const setup = page.getByRole('dialog', { name: 'Variant & warbonds' })
+  await page.getByRole('button', { name: /^Solo setup/ }).click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
   // With no order running, the Major Order plan can't be chosen.
   await expect(setup.getByText('No active Major Order')).toBeVisible()
   await expect(setup.getByRole('radio', { name: /Major Order/ })).toBeDisabled()
@@ -286,7 +286,7 @@ test('a faction locked at setup pins the front without a Major Order tag', async
   await setup.getByRole('group', { name: 'Enemy' })
     .getByRole('button', { name: 'Automatons', exact: true }).click()
   await setup.getByRole('button', { name: /^Close/ }).first().click()
-  // Its name contains "warbonds": let it close before the dive's intro check.
+  // Let it close before the dive's intro check.
   await expect(setup).toBeHidden()
   await page.getByRole('button', { name: 'Solo drop' }).click()
   await fileCallsign(page, 'Griffon')
@@ -298,6 +298,34 @@ test('a faction locked at setup pins the front without a Major Order tag', async
 
   await page.getByRole('button', { name: 'Spin', exact: true }).click()
   await expect(page.locator('.front-pin')).toContainText('Automatons')
+})
+
+test('Set warbonds opens only the warbond slide-over', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Set warbonds' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Warbonds' })
+  await expect(drawer).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(drawer.getByRole('radio')).toHaveCount(0)
+})
+
+test('the Solo setup line reads back what Solo drop will launch', async ({ page }) => {
+  await page.route('**/api/war/major-order', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ status: 'none', order: null }),
+  }))
+  await page.goto('/')
+  const line = page.getByRole('button', { name: /^Solo setup/ })
+  await expect(line).toContainText('Medium · Random front')
+  await line.click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
+  await setup.getByRole('radio', { name: /^Suicide Mission/ }).click()
+  await setup.getByRole('radio', { name: /Pick one enemy/ }).click()
+  await setup.getByRole('group', { name: 'Enemy' })
+    .getByRole('button', { name: 'Automatons', exact: true }).click()
+  await setup.getByRole('button', { name: /^Close/ }).first().click()
+  await expect(line).toContainText('Suicide Mission · SEAF Support · Automatons')
 })
 
 test('a failed mission labels the operation failed and removes an earned item', async ({ page }) => {
