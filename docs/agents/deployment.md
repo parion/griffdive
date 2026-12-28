@@ -142,7 +142,8 @@ record behind every time. The job runs `flyctl deploy --remote-only --wait-timeo
 the `Dockerfile` + `fly.toml` in repo using the `FLY_API_TOKEN` repo secret (an app-scoped deploy
 token), then smoke-checks `/api/rooms` before the deployment is marked
 success. `.github/workflows/preview.yml` deploys a per-PR review app
-(`pr-<n>-parion-griffdive.fly.dev`, via `superfly/fly-pr-review-apps` with `fly.review.toml` and
+(`pr-<n>-parion-griffdive.fly.dev`, in `fra` because Fly no longer places new machines in `ams`,
+via `superfly/fly-pr-review-apps` with `fly.review.toml` and
 the org-scoped `FLY_REVIEW_TOKEN` secret) whose URL shows in the PR UI; the app is destroyed
 when the PR closes. The image
 runs `node .output/server/index.mjs` on internal port 8080. `fly.toml` pins one machine
