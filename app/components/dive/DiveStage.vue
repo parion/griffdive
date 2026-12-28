@@ -28,7 +28,6 @@ const titleId = useId()
       >
         {{ title }}
       </h1>
-      <slot name="aside" />
     </header>
     <slot />
     <slot name="foot" />

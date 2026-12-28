@@ -56,15 +56,18 @@ app/
                    and the lobby, CrusadeLadder — the 3→10 ladder, CrusadeStrip),
                    kit/ (KitPanel — the lean Kit, KitStarting — the issued starting kit,
                    KitSection/KitTile/KitSnapshot/KitReveal),
-                   debrief/ (DebriefStage — the live, squad-wide debrief; DebriefReport and
-                   DebriefCount — stars, samples, time; DebriefHonors, DebriefStats),
+                   debrief/ (DebriefStage — the live, squad-wide debrief; DebriefReport,
+                   DebriefSample, DebriefCount and DebriefField — stars, sample sliders, time, the
+                   typed number; DebriefHonors, DebriefStats),
                    climb/ (ClimbCleared — the operation-end verdict),
                    honors/ (HonorsReel), reward/ (RewardDraft, RewardCard, RewardReveal,
                    RewardDiversChoicePicker), liberty-cross/ (LibertyCrossEmblem),
                    squad/ (SquadDock — seats, presence, Steam/invite;
-                   SquadBankedTile — what a seat banked, SquadForfeitBoard), forfeit/ (ForfeitPicker),
+                   SquadBankedTile — what a seat banked, SquadOffers — the squad's loot under
+                   yours, SquadForfeitBoard), forfeit/ (ForfeitPicker),
                    field-promotion/ (FieldPromotionGate — the mid-crusade catch-up gate, FieldPromotionPicks),
                    brasch/ (BraschBargains — the counter modal/fullscreen shop,
+                   BraschNote — the line to the counter once loot is banked,
                    BraschShelfSlot/BraschArmorPack — the shelf cards,
                    BraschPackReveal — the sealed-pack fan), credit/ (CreditAmount),
                    feedback/ (FeedbackSheet — the no-account feedback form, see Feedback inbox),

@@ -64,9 +64,18 @@ test('a squad of four never has to scroll to the forward button', async ({ brows
   await roll.click()
 
   for (const page of pages) {
+    // Yours first, theirs beneath.
+    const theirs = page.getByRole('region', { name: 'Squad loot' })
+    await expect(theirs.getByRole('group')).toHaveCount(3)
+    // One reading of both boxes, so a late layout shift can't fake or hide an overlap.
+    await expect.poll(() => theirs.evaluate((strip) => {
+      const cards = [...document.querySelectorAll('.loot-card')].map(card => card.getBoundingClientRect().bottom)
+      return strip.getBoundingClientRect().top - Math.max(...cards)
+    })).toBeGreaterThan(0)
     await bankFirst(page)
     // The pick stands alone; what was passed over is gone.
     await expect(page.locator('.loot-card')).toHaveCount(1)
+    await expect(page.getByText('Opens after your first operation')).toBeVisible()
   }
   await expect(host.getByRole('button', { name: 'Next mission' })).toBeInViewport({ ratio: 1 })
   for (const page of pages.slice(1)) {

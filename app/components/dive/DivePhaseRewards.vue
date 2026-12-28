@@ -64,22 +64,21 @@ const advanceLabel = computed(() =>
     @reroll="emit('reroll')"
     @advance="emit('advance')"
   >
+    <template #banked>
+      <BraschNote
+        :state="state"
+        :self="self"
+      />
+    </template>
     <template
-      v-if="phone && squadmates.length"
-      #aside
+      v-if="squadmates.length"
+      #squad
     >
-      <span class="mates">
-        <SquadBankedTile
-          v-for="diver in squadmates"
-          :key="diver.id"
-          :state="state"
-          :diver="diver"
-        />
-      </span>
+      <SquadOffers
+        :state="state"
+        :divers="squadmates"
+        :phone="phone"
+      />
     </template>
   </RewardDraft>
 </template>
-
-<style scoped>
-.mates { display: flex; gap: 4px; }
-</style>

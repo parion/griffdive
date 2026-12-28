@@ -102,15 +102,26 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Squad Honors need 3 stars')
   await page.getByRole('radio', { name: '3 stars' }).click()
 
-  // Samples step or type. Medium spawns at most 18 commons; the Sample Scanner
+  // Samples slide or type. Medium spawns at most 18 commons; the Sample Scanner
   // can double pickups, so a typed count tops out at 36.
   const common = page.getByLabel('Common samples', { exact: true })
   await common.fill('90')
   await common.press('Enter')
   await expect(common).toHaveValue('36')
   await common.fill('11')
-  await page.getByRole('button', { name: 'Raise Common samples' }).click()
+  const slider = page.getByRole('slider', { name: 'Common samples slider' })
+  await slider.press('ArrowUp')
   await expect(common).toHaveValue('12')
+  // Dragged to the top it holds the ceiling, and to the bottom nothing.
+  const tube = (await page.locator('.debrief .tube').first().boundingBox())!
+  await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(tube.x + tube.width / 2, tube.y - 10, { steps: 4 })
+  await expect(common).toHaveValue('36')
+  await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height + 10, { steps: 4 })
+  await page.mouse.up()
+  await expect(common).toHaveValue('0')
+  await common.fill('12')
   await page.getByLabel('Time left, percent', { exact: true }).fill('60')
   await expect(page.locator('.debrief').getByRole('img', { name: 'plus 9 credits' })).toBeVisible()
   await settleDebrief(page)

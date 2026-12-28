@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { maxStarsFor, sampleAvailability, sampleReportCeiling } from '~~/shared/engine/config'
+import { maxStarsFor, sampleReportCeiling } from '~~/shared/engine/config'
 import { missionHaul } from '~~/shared/engine/rewards'
 import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 
@@ -20,13 +20,12 @@ const maxStars = computed(() => maxStarsFor(props.difficulty))
 const samples = computed(() => props.report.samples ?? NO_SAMPLES)
 const haul = computed(() => missionHaul(props.report))
 const kinds = computed(() => {
-  const spawned = sampleAvailability(props.difficulty)
   const ceiling = sampleReportCeiling(props.difficulty)
   return [
     { key: 'common' as const, label: 'Common samples', icon: '/images/svgs/Common_Sample_Icon.svg', tone: 'var(--sample-common)' },
     { key: 'rare' as const, label: 'Rare samples', icon: '/images/svgs/Rare_Sample_Icon.svg', tone: 'var(--sample-rare)' },
     { key: 'super' as const, label: 'Super samples', icon: '/images/svgs/Super_Sample_Icon.svg', tone: 'var(--sample-super)' },
-  ].map(kind => ({ ...kind, full: spawned[kind.key], max: ceiling[kind.key] }))
+  ].map(kind => ({ ...kind, max: ceiling[kind.key] }))
 })
 </script>
 
@@ -44,16 +43,14 @@ const kinds = computed(() => {
       @update:model-value="emit('edit', { ...report, stars: $event })"
     />
     <div class="counts">
-      <DebriefCount
+      <DebriefSample
         v-for="kind in kinds"
         :key="kind.key"
         :model-value="samples[kind.key]"
         :label="kind.label"
         :icon="kind.icon"
         :tone="kind.tone"
-        :full="kind.full"
         :max="kind.max"
-        :absent="kind.max === 0"
         :editable="editable"
         :phone="phone"
         @update:model-value="emit('edit', { ...report, samples: { ...samples, [kind.key]: $event } })"
@@ -93,6 +90,10 @@ const kinds = computed(() => {
 .phone .stars :deep(.star) { flex-basis: 48px; }
 .phone .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .phone .haul { font-size: 20px; }
+/* A tall phone gives each slider the full width; a short one pairs them up. */
+@media (min-height: 740px) {
+  .phone .counts { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .haul { animation: none; }
