@@ -7,7 +7,7 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 - Source: [Selenestica/hd2-random-strat](https://github.com/Selenestica/hd2-random-strat) by
   Selenestica — MIT license.
 - Vendored snapshot: `scripts/upstream/`, upstream commit
-  `a9c580acef6ce99a920b9375f1e6252c82e8b1c8`.
+  `f84e870200dc0e174bddd6da89f8ecac9eac58bf`.
 - Converted to the Griffdive schema by `scripts/import-catalog.mjs` into `shared/data/`.
   Regenerate with: `node scripts/import-catalog.mjs`.
 
@@ -27,6 +27,8 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 - Bundled in `public/images/svgs/` (imported via the Penitent Crusade asset bundle); resolved to
   URLs by `shared/data/images.ts`. The stratagem art has since been replaced with an updated set of
   `.webp` renders (the directory name is historical); the sample icons remain SVG.
+- The DI-2 Shield Piercer and BOM-30 Stone Burner icons, which upstream lacks, are `.webp` renders of
+  the [helldivers.wiki.gg](https://helldivers.wiki.gg) SVGs.
 
 ## Equipment images
 

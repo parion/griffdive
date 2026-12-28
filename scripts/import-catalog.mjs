@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const UPSTREAM_SHA = 'a9c580acef6ce99a920b9375f1e6252c82e8b1c8'
+const UPSTREAM_SHA = 'f84e870200dc0e174bddd6da89f8ecac9eac58bf'
 const REPORT_ONLY = process.argv.includes('--report')
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -86,6 +86,10 @@ function toItem(raw, categoryOverride) {
   if ('imageURL' in raw) item.imageURL = raw.imageURL.replace(/\.svg$/, '.webp')
   if ('passive' in raw) item.passive = raw.passive
   Object.assign(item, ITEM_OVERRIDES[item.id])
+  return withAntitank(item)
+}
+
+function withAntitank(item) {
   if ('antitank' in item || WIKI_ANTITANK.has(item.id)) item.antitank = WIKI_ANTITANK.has(item.id)
   return item
 }
@@ -111,12 +115,16 @@ const SPECIAL_WARBONDS = {
 // Codes excluded from the catalog — their items are dropped with them.
 const EXCLUDED_WARBOND_CODES = new Set(['warbond2'])
 
+// Liberator Legacy only went to accounts that predate 2026-10-27, so newer players can't equip it.
+const EXCLUDED_ITEM_IDS = new Set(['ar23lliberatorlegacy'])
+
 // Local corrections to the vendored upstream snapshot, applied after conversion
 // so a catalog refresh re-applies them instead of reverting the generated data.
 // The `antitank` flag follows the wiki's Anti-Tank trait list
 // (helldivers.wiki.gg/wiki/Equipment_Traits#Anti-Tank) plus items whose own page
-// lists an Anti-Tank armor penetration on their main attack (Giga, Ultimatum,
-// Epoch, Apex, Eagle Gas Airstrike) — the list omits them. Not upstream's: it
+// lists an Anti-Tank armor penetration on a deliberate attack (Giga, Ultimatum,
+// Epoch, Apex, Eagle Gas Airstrike, the Shear's overheat shot) — the list omits
+// some of them. Not upstream's: it
 // feeds the Anti-Tank Abstinent pact ban (shared/engine/pacts.ts) and the AT
 // badge (app/components/item/ItemCard.vue). An item not listed here is not AT.
 const WIKI_ANTITANK = new Set([
@@ -128,8 +136,10 @@ const WIKI_ANTITANK = new Set([
   'axarc3k9',
   'b100portablehellbomb',
   'bmdc4pack',
+  'bom30stoneburner',
   'cqc20breachinghammer',
   'cqc9defoliationtool',
+  'di2shieldpiercer',
   'eagle110mmrocketpods',
   'eagle500kgbomb',
   'eagleairstrike',
@@ -146,6 +156,7 @@ const WIKI_ANTITANK = new Set([
   'g60antitankseeker',
   'gp20ultimatum',
   'gr8recoillessrifle',
+  'las22shear',
   'las44nova',
   'las99quasarcannon',
   'leveller',
@@ -171,13 +182,49 @@ const WIKI_ANTITANK = new Set([
   'tm01luremine',
 ])
 
-// Upstream's `antitank` flag is a game-truth claim, not an opaque tag: it feeds
-// the Anti-Tank Abstinent pact ban (shared/engine/pacts.ts) and the AT badge
-// (app/components/item/ItemCard.vue). Keyed by item id.
+// Where the wiki and upstream disagree, keyed by item id. `tags` are game-truth
+// claims too: `Weapons` is the support weapon slot, `Backpacks` the back slot and
+// `belt` the wiki's Utility Item, and the pact bans read the first two.
 const ITEM_OVERRIDES = {
+  // Backpack-fed; upstream dropped `Backpacks` along with `bullets`.
+  amw20apex: { tags: ['Weapons', 'Backpacks', 'bullets', 'at'] },
+  // A Utility Item like the C4 Pack and Solo Silo, not a support weapon.
+  bom30stoneburner: { tags: ['belt', 'at'] },
+  apw1antimaterielrifle: { displayName: 'Anti-Materiel Rifle' },
+  ce96lasgun: { displayName: 'Lasgun' },
+  // These grant an FRV, so they are held back with vehicles.
+  frvsupportgunner: { tags: ['Vehicles'] },
+  frvsupportsupply: { tags: ['Vehicles'] },
+  frvsupportincinerator: { tags: ['Vehicles'] },
+  las22shear: { displayName: 'Shear' },
+  las12sai: { displayName: 'Sai' },
+  supplementaryadrenaline: { displayName: 'Supplemental Adrenaline' },
+  // The game has three Concussive Padding passives; upstream lists one. The
+  // upstream id stays the Grenadier one and WIKI_ITEMS adds the other two.
+  concussivepadding: { displayName: 'Concussive Padding, Grenadier' },
   // The Eruptor is an explosive primary with limited armour penetration, not an
   // anti-tank weapon — it must not read as AT.
   r36eruptor: { antitank: false },
+}
+
+// Released items upstream lacks, per the wiki, appended after upstream's own
+// entries in the named export. If upstream adds one under another id, that is a
+// rename: keep this id or ship a save remap.
+const WIKI_ITEMS = {
+  armorPassives: [
+    { id: 'concussivepaddinghazmat', displayName: 'Concussive Padding, Hazmat', warbondCode: 'warbond24', index: 31 },
+    { id: 'concussivepaddingreinforced', displayName: 'Concussive Padding, Reinforced', warbondCode: 'warbond1', index: 32 },
+  ].map(({ id, displayName, warbondCode, index }) => ({
+    id,
+    displayName,
+    type: 'equipment',
+    category: 'armorPassive',
+    tags: ['ArmorPassive'],
+    warbondCode,
+    tier: 'b',
+    index,
+    imageURL: 'concussivepadding.webp',
+  })),
 }
 
 function emitFile(fileName, headerLines, importLine, bodyLines) {
@@ -191,9 +238,12 @@ const converted = []
 
 for (const source of SOURCES) {
   const rawItems = readRaw(source.file, source.constName)
-  const items = rawItems
-    .filter(raw => !EXCLUDED_WARBOND_CODES.has(raw.warbondCode))
-    .map(raw => toItem(raw, source.category))
+  const items = [
+    ...rawItems
+      .filter(raw => !EXCLUDED_WARBOND_CODES.has(raw.warbondCode) && !EXCLUDED_ITEM_IDS.has(raw.internalName))
+      .map(raw => toItem(raw, source.category)),
+    ...(WIKI_ITEMS[source.exportName] ?? []).map(withAntitank),
+  ]
   converted.push({ source, items })
   report.counts[source.exportName] = items.length
   for (const item of items) {

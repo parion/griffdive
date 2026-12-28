@@ -329,6 +329,17 @@ const ARMOR_PASSIVES = [
     tier: "b",
     index: 29,
   },
+  {
+    displayName: "Personal Shield",
+    type: "Equipment",
+    category: "armor",
+    tags: ["ArmorPassive"],
+    warbondCode: "warbond30",
+    internalName: "personalshield",
+    imageURL: "personalshield.webp",
+    tier: "a",
+    index: 30,
+  },
 ];
 
 // s: 1

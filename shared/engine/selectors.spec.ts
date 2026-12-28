@@ -192,6 +192,16 @@ describe('rewardPoolFor', () => {
     expect(vehicles(VEHICLE_UNLOCK_DIFFICULTY).length).toBeGreaterThan(0)
   })
 
+  it('holds the FRV Support boosters back with the vehicles they serve', () => {
+    const codes = WARBONDS.map(warbond => warbond.code)
+    const frv = ['frvsupportgunner', 'frvsupportincinerator', 'frvsupportsupply']
+    const offered = (difficulty: number) => rewardPoolFor(codes, undefined, difficulty).map(item => item.id).filter(id => frv.includes(id)).sort()
+    for (let difficulty = MIN_DIFFICULTY; difficulty < VEHICLE_UNLOCK_DIFFICULTY; difficulty++) {
+      expect(offered(difficulty)).toEqual([])
+    }
+    expect(offered(VEHICLE_UNLOCK_DIFFICULTY)).toEqual(frv)
+  })
+
   it('lets Liberty\'s Cross claim passives that drafts never roll', () => {
     const codes = WARBONDS.map(warbond => warbond.code)
     expect(catalogPoolFor(codes, undefined, 10).some(item => item.category === 'armorPassive')).toBe(true)

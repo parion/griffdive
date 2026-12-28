@@ -1,35 +1,35 @@
 {
-  "sha": "a9c580acef6ce99a920b9375f1e6252c82e8b1c8",
-  "node_id": "C_kwDOL1t6DdoAKGE5YzU4MGFjZWY2Y2U5OWE5MjBiOTM3NWYxZTYyNTJjODJlOGIxYzg",
+  "sha": "f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+  "node_id": "C_kwDOL1t6DdoAKGY4NGU4NzAyMDBkYzBlMTc0YmRkZDZkYTg5ZjhlY2FjOWVhYzU4YmY",
   "commit": {
     "author": {
       "name": "JoeBen Wilson",
       "email": "53917177+Selenestica@users.noreply.github.com",
-      "date": "2026-10-23T16:57:46Z"
+      "date": "2026-12-22T18:32:14Z"
     },
     "committer": {
-      "name": "JoeBen Wilson",
-      "email": "53917177+Selenestica@users.noreply.github.com",
-      "date": "2026-10-23T16:57:46Z"
+      "name": "GitHub",
+      "email": "noreply@github.com",
+      "date": "2026-12-22T18:32:14Z"
     },
-    "message": "portable hellbomb is tagged as expendable",
+    "message": "Merge pull request #46 from iownmmiku/feat/simplified-chinese",
     "tree": {
-      "sha": "6dd987007bb2be51552a50fe9e0ffcf9a8b607b5",
-      "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/git/trees/6dd987007bb2be51552a50fe9e0ffcf9a8b607b5"
+      "sha": "dd62a4a20306d3445d4258c3ba96a5bb25e53ca1",
+      "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/git/trees/dd62a4a20306d3445d4258c3ba96a5bb25e53ca1"
     },
-    "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/git/commits/a9c580acef6ce99a920b9375f1e6252c82e8b1c8",
+    "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/git/commits/f84e870200dc0e174bddd6da89f8ecac9eac58bf",
     "comment_count": 0,
     "verification": {
-      "verified": false,
-      "reason": "unsigned",
-      "signature": null,
-      "payload": null,
-      "verified_at": null
+      "verified": true,
+      "reason": "valid",
+      "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrKsIuCRC1aQ7uu5UhlAAAk3EQAFNSPqrgWrVxHMd3yQHK6PQJ\nGGkp4dmGGYuXYRfudUQLHVwNZWt1ESVkuPNDyGvnAQhX5+QlgIj30O1G1dCuaRBz\nMYm0PbE4GYn5PS7qcRoxM+9rRmzi7VaJuhchtnPln9ptdLf1I4ttwyD1gEUB01QN\n57buM/jEBfVc7CSMMm/hQ2aGZGwYzf+OvTwYTAYaFqQaxTziIl1JvuZCnimt6lrZ\n9iIrCJSexi+2ZNjORxdiEFUha+Qrv4BMxCFtoN8JtrzrFqeA70302ZP0AgKtdVKN\nOauP5GF/kvH5lyjsotci43+gjUVL9jDvNDFygiReHAiy0BCIWDWSHnjqqsuDrt2M\nSLh/cfrxMwIDsBGhi6bemSN4ogch//rMidWojQSnwMO6L/WAckZWyNwcZtwhsgvy\nP4Gv6ydbJzCRGOh7NCrdIiad8JfsEEPZoYpZzyboYM43Bf6zTtiUo7hY+IyS8mfs\n6MSOP6R0ePGcDqjAWX15m/OkgqXMFnCOrvuBF4/YivXBgVcL1OFkuvKza/IHoNLN\nsTMUgoXMbMXS7tww1toEiOdnU/cOuiDUwMOukdA10z+doQa8sApt/9YXKhVfpkfr\nixrGrJvkRQqwbxwlkQOf7wUXWI/c5kARIlDXA9bap3yXg6xNdNmYgAhgFgfEbylO\nW/MBvriS31aUyMBKSR8K\n=D6+2\n-----END PGP SIGNATURE-----\n",
+      "payload": "tree dd62a4a20306d3445d4258c3ba96a5bb25e53ca1\nparent 0a145d7d12fda6a5c3a6e1893943855a45cdeb54\nparent 9c18baff6ba739852a98cfe120da2dc007e72ee1\nauthor JoeBen Wilson <53917177+Selenestica@users.noreply.github.com> 1797964334 -0500\ncommitter GitHub <noreply@github.com> 1797964334 -0500\n\nMerge pull request #46 from iownmmiku/feat/simplified-chinese",
+      "verified_at": "2026-12-22T18:32:14Z"
     }
   },
-  "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/a9c580acef6ce99a920b9375f1e6252c82e8b1c8",
-  "html_url": "https://github.com/Selenestica/hd2-random-strat/commit/a9c580acef6ce99a920b9375f1e6252c82e8b1c8",
-  "comments_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/a9c580acef6ce99a920b9375f1e6252c82e8b1c8/comments",
+  "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+  "html_url": "https://github.com/Selenestica/hd2-random-strat/commit/f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+  "comments_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/f84e870200dc0e174bddd6da89f8ecac9eac58bf/comments",
   "author": {
     "login": "Selenestica",
     "id": 53917177,
@@ -52,50 +52,258 @@
     "site_admin": false
   },
   "committer": {
-    "login": "Selenestica",
-    "id": 53917177,
-    "node_id": "MDQ6VXNlcjUzOTE3MTc3",
-    "avatar_url": "https://avatars.githubusercontent.com/u/53917177?v=4",
+    "login": "web-flow",
+    "id": 19864447,
+    "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+    "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
     "gravatar_id": "",
-    "url": "https://api.github.com/users/Selenestica",
-    "html_url": "https://github.com/Selenestica",
-    "followers_url": "https://api.github.com/users/Selenestica/followers",
-    "following_url": "https://api.github.com/users/Selenestica/following{/other_user}",
-    "gists_url": "https://api.github.com/users/Selenestica/gists{/gist_id}",
-    "starred_url": "https://api.github.com/users/Selenestica/starred{/owner}{/repo}",
-    "subscriptions_url": "https://api.github.com/users/Selenestica/subscriptions",
-    "organizations_url": "https://api.github.com/users/Selenestica/orgs",
-    "repos_url": "https://api.github.com/users/Selenestica/repos",
-    "events_url": "https://api.github.com/users/Selenestica/events{/privacy}",
-    "received_events_url": "https://api.github.com/users/Selenestica/received_events",
+    "url": "https://api.github.com/users/web-flow",
+    "html_url": "https://github.com/web-flow",
+    "followers_url": "https://api.github.com/users/web-flow/followers",
+    "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+    "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+    "organizations_url": "https://api.github.com/users/web-flow/orgs",
+    "repos_url": "https://api.github.com/users/web-flow/repos",
+    "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/web-flow/received_events",
     "type": "User",
     "user_view_type": "public",
     "site_admin": false
   },
   "parents": [
     {
-      "sha": "4b09c72ba272c59dae8374ead943054ce5770bbf",
-      "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/4b09c72ba272c59dae8374ead943054ce5770bbf",
-      "html_url": "https://github.com/Selenestica/hd2-random-strat/commit/4b09c72ba272c59dae8374ead943054ce5770bbf"
+      "sha": "0a145d7d12fda6a5c3a6e1893943855a45cdeb54",
+      "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/0a145d7d12fda6a5c3a6e1893943855a45cdeb54",
+      "html_url": "https://github.com/Selenestica/hd2-random-strat/commit/0a145d7d12fda6a5c3a6e1893943855a45cdeb54"
+    },
+    {
+      "sha": "9c18baff6ba739852a98cfe120da2dc007e72ee1",
+      "url": "https://api.github.com/repos/Selenestica/hd2-random-strat/commits/9c18baff6ba739852a98cfe120da2dc007e72ee1",
+      "html_url": "https://github.com/Selenestica/hd2-random-strat/commit/9c18baff6ba739852a98cfe120da2dc007e72ee1"
     }
   ],
   "stats": {
-    "total": 2,
-    "additions": 1,
+    "total": 2058,
+    "additions": 2057,
     "deletions": 1
   },
   "files": [
     {
-      "sha": "99a9b65fb1467d11aca3b6def17a8930b8809f73",
-      "filename": "js/constants/stratagems.js",
+      "sha": "5353f486b6593ad347f8d607b422130188c78d67",
+      "filename": "armorlab/index.html",
       "status": "modified",
       "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/armorlab%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/armorlab%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/armorlab%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n   <body>\n     <div class=\"container mb-5\">"
+    },
+    {
+      "sha": "000e6319a804b6d8e2ae2e28886afe318e833596",
+      "filename": "budgetblitz/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/budgetblitz%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/budgetblitz%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/budgetblitz%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "0afa6d43c31984ea619c79080c5951d378ec6926",
+      "filename": "debtdivers/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/debtdivers%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/debtdivers%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/debtdivers%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script> -->\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "ae8253d457b20ee878eb267fd39d30f25fa9b6fe",
+      "filename": "freedomexpress/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/freedomexpress%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/freedomexpress%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/freedomexpress%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -47,6 +47,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "4406821d69bc05d65be1accf9827704f175fa10c",
+      "filename": "index.html",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/index.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/index.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/index.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -47,12 +47,19 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"js/i18n/language.js\"></script>\n   </head>\n   <body>\n     <div class=\"container mb-5\">\n       <div class=\"row d-flex justify-content-center\">\n         <div class=\"col-sm-12 col-lg-8 d-flex justify-content-center\"></div>\n       </div>\n+      <div class=\"d-flex justify-content-center mt-2\" translate=\"no\">\n+        <select id=\"siteLanguage\" aria-label=\"Language / \u8bed\u8a00\" class=\"form-select form-select-sm w-auto bg-dark text-light\">\n+          <option value=\"en\" lang=\"en\">English</option>\n+          <option value=\"zh-CN\" lang=\"zh-CN\">\u7b80\u4f53\u4e2d\u6587</option>\n+        </select>\n+      </div>\n       <!-- HEADER -->\n       <div class=\"row d-flex justify-content-center mt-2\">\n         <div class=\"d-flex col-6 justify-content-start\">"
+    },
+    {
+      "sha": "d1a12366d2ef56e438afa3f900947b3c32e8df98",
+      "filename": "js/i18n/language.js",
+      "status": "added",
+      "additions": 116,
+      "deletions": 0,
+      "changes": 116,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fi18n%2Flanguage.js",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fi18n%2Flanguage.js",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/js%2Fi18n%2Flanguage.js?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -0,0 +1,116 @@\n+// Shared by the static pages and the two compiled loadout builder entry points.\n+(() => {\n+  const key = \"hd2.language\";\n+  const catalog = new URL(\"zh-CN.json\", document.currentScript.src);\n+  const picker = document.getElementById(\"siteLanguage\");\n+  let language = \"en\";\n+  try {\n+    if (localStorage.getItem(key) === \"zh-CN\") language = \"zh-CN\";\n+  } catch {\n+    // The English site still works when storage is restricted.\n+  }\n+\n+  const requested = new URL(location.href).searchParams.get(\"lang\");\n+  if (requested === \"en\" || requested === \"zh-CN\") language = requested;\n+\n+  if (picker) {\n+    picker.value = language;\n+    picker.addEventListener(\"change\", () => {\n+      const url = new URL(location.href);\n+      try {\n+        localStorage.setItem(key, picker.value);\n+        url.searchParams.delete(\"lang\");\n+      } catch {\n+        url.searchParams.set(\"lang\", picker.value);\n+      }\n+      location.replace(url);\n+    });\n+  }\n+\n+  if (language !== \"zh-CN\") return;\n+  fetch(catalog)\n+    .then((response) => {\n+      if (!response.ok) throw new Error(response.statusText);\n+      return response.json();\n+    })\n+    .then(install)\n+    .catch((error) => console.warn(\"Could not load Simplified Chinese\", error));\n+\n+  function install({ messages, templates }) {\n+    const lookup = (key) => Object.hasOwn(messages, key) ? messages[key] : null;\n+    const formats = Object.entries(templates).map(([source, target]) => {\n+      const parts = source.split(\"@@\").map((part) =>\n+        part.replace(/[.*+?^$(){}|[\\]\\\\]/g, \"\\\\$&\"),\n+      );\n+      return [new RegExp(\"^\" + parts.join(\"(.{1,100}?)\") + \"$\"), target];\n+    });\n+\n+    function translate(text) {\n+      const source = text.trim().replace(/\\s+/g, \" \");\n+      if (!/[a-z]/i.test(source)) return text;\n+      let result = lookup(source);\n+      if (!result && source.length <= 256 && (!/[\\u3400-\\u9fff]/.test(source) || source.includes(\", choose your \"))) {\n+        for (const [pattern, target] of formats) {\n+          const match = pattern.exec(source);\n+          if (!match) continue;\n+          let i = 0;\n+          result = target.replace(/@@/g, () => {\n+            const value = match[++i];\n+            // Keep the party member's chosen name verbatim.\n+            if (i === 1 && source.includes(\", choose your \")) return value;\n+            return lookup(value) || value;\n+          });\n+          break;\n+        }\n+      }\n+      return result ? text.replace(text.trim(), () => result) : text;\n+    }\n+\n+    window.hd2Translate = translate;\n+    document.documentElement.lang = \"zh-CN\";\n+    const attributes = [\"title\", \"alt\", \"aria-label\", \"placeholder\"];\n+    const skip = [\n+      \"script\", \"style\", \"textarea\", \"code\", \"pre\", \"svg\", \"[contenteditable]\",\n+      \"[translate=no]\", \".party-turn-chip\", \".party-loadout-card > h3\",\n+      \".tierLabel\", \".tierSubLabel\", \"#siteLanguage\",\n+    ].join(\",\");\n+\n+    function visit(node) {\n+      if (node.nodeType === Node.TEXT_NODE) {\n+        const translated = translate(node.data);\n+        if (translated === node.data) return;\n+        // Without an explicit value, changing an option's label changes its value too.\n+        const parent = node.parentElement;\n+        if (parent?.matches(\"option:not([value])\")) parent.value = parent.value;\n+        node.data = translated;\n+        return;\n+      }\n+      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(skip)) return;\n+      for (const name of attributes) {\n+        const value = node.getAttribute(name);\n+        if (!value) continue;\n+        const translated = translate(value);\n+        if (translated !== value) node.setAttribute(name, translated);\n+      }\n+      node.childNodes.forEach(visit);\n+    }\n+\n+    visit(document.documentElement);\n+    new MutationObserver((records) => {\n+      for (const record of records) {\n+        const element = record.target.parentElement;\n+        if (element?.closest(skip)) continue;\n+        if (record.type === \"childList\") {\n+          if (!record.target.matches(skip)) record.addedNodes.forEach(visit);\n+        } else {\n+          visit(record.target);\n+        }\n+      }\n+    }).observe(document.documentElement, {\n+      childList: true,\n+      subtree: true,\n+      characterData: true,\n+      attributeFilter: attributes,\n+    });\n+  }\n+})();"
+    },
+    {
+      "sha": "c4afd6ea9c07414f06204155dfa99869928c2523",
+      "filename": "js/i18n/zh-CN.json",
+      "status": "added",
+      "additions": 1850,
+      "deletions": 0,
+      "changes": 1850,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fi18n%2Fzh-CN.json",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fi18n%2Fzh-CN.json",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/js%2Fi18n%2Fzh-CN.json?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf"
+    },
+    {
+      "sha": "187089fdbb4b09df17bb12a48289477076b8b5af",
+      "filename": "js/partyrandomizer/main.js",
+      "status": "modified",
+      "additions": 2,
       "deletions": 1,
-      "changes": 2,
-      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/a9c580acef6ce99a920b9375f1e6252c82e8b1c8/js%2Fconstants%2Fstratagems.js",
-      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/a9c580acef6ce99a920b9375f1e6252c82e8b1c8/js%2Fconstants%2Fstratagems.js",
-      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/js%2Fconstants%2Fstratagems.js?ref=a9c580acef6ce99a920b9375f1e6252c82e8b1c8",
-      "patch": "@@ -472,7 +472,7 @@ const STRATAGEMS = [\n     displayName: \"Portable Hellbomb\",\n     type: \"Stratagem\",\n     category: \"Supply\",\n-    tags: [\"Backpacks\", \"at\", \"explosive\"],\n+    tags: [\"Backpacks\", \"at\", \"explosive\", \"expendable\"],\n     warbondCode: \"warbond13\",\n     internalName: \"b100portablehellbomb\",\n     imageURL: \"b100portablehellbomb.webp\","
+      "changes": 3,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fpartyrandomizer%2Fmain.js",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/js%2Fpartyrandomizer%2Fmain.js",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/js%2Fpartyrandomizer%2Fmain.js?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -923,9 +923,10 @@ const restoreDraft = () => {\n };\n \n const beginNewDraft = () => {\n+  const message = \"Start a new draft? The current party draft will be cleared.\";\n   if (\n     draftState &&\n-    !window.confirm(\"Start a new draft? The current party draft will be cleared.\")\n+    !window.confirm(window.hd2Translate?.(message) ?? message)\n   ) {\n     return;\n   }"
+    },
+    {
+      "sha": "3c0cb554765bde6b2268cfab3812f5c8aa83875f",
+      "filename": "loadoutbuilder/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/loadoutbuilder%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/loadoutbuilder%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/loadoutbuilder%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -47,6 +47,7 @@\n     />\r\n     <script type=\"module\" crossorigin src=\"./assets/index-4Xl3eIIW.js\"></script>\n     <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CpBONM1A.css\">\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\r\n \r\n   <body>\r"
+    },
+    {
+      "sha": "7366d602db1b1610249fffcab980ecd778d5f5a4",
+      "filename": "loadoutbuilder/s/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/loadoutbuilder%2Fs%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/loadoutbuilder%2Fs%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/loadoutbuilder%2Fs%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -47,6 +47,7 @@\n     />\r\n     <script type=\"module\" crossorigin src=\"./assets/index-4Xl3eIIW.js\"></script>\n     <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CpBONM1A.css\">\n+    <script defer src=\"../../js/i18n/language.js\"></script>\n   </head>\r\n \r\n   <body>\r"
+    },
+    {
+      "sha": "7ae3ce64dbe629672d97a55805cd0472d3db4fb6",
+      "filename": "partyrandomizer/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/partyrandomizer%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/partyrandomizer%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/partyrandomizer%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -29,6 +29,7 @@\n       content=\"Draft a randomized Helldivers 2 loadout for your whole party.\"\n     />\n     <title>Helldivers 2: Party Randomizer</title>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n   <body>\n     <main class=\"container-fluid party-randomizer-shell mb-5\">"
+    },
+    {
+      "sha": "7e620725d02b206edee67f552234237dfb3791e0",
+      "filename": "penitentcrusade/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/penitentcrusade%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/penitentcrusade%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/penitentcrusade%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "26d710e1b0831e9add113b0b8bd28824fdf9d33f",
+      "filename": "randomizer/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/randomizer%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/randomizer%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/randomizer%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -47,6 +47,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n   <body>\n     <div class=\"container mb-5\">"
+    },
+    {
+      "sha": "7cc5cc75fdae79a438a96585ce03fa9ac709fe8b",
+      "filename": "randomizermarathon/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/randomizermarathon%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/randomizermarathon%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/randomizermarathon%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script> -->\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n   <body>\n     <div class=\"container mb-5\">"
+    },
+    {
+      "sha": "3a5b1933b636970d7c13abae061743dc2806aaf0",
+      "filename": "specialops/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/specialops%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/specialops%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/specialops%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "664e79e359a3b8ae9ad99e1fa1a2567555f86caf",
+      "filename": "tests/language.test.js",
+      "status": "added",
+      "additions": 69,
+      "deletions": 0,
+      "changes": 69,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/tests%2Flanguage.test.js",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/tests%2Flanguage.test.js",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/tests%2Flanguage.test.js?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -0,0 +1,69 @@\n+const assert = require(\"node:assert/strict\");\n+const fs = require(\"node:fs\");\n+const path = require(\"node:path\");\n+const test = require(\"node:test\");\n+const vm = require(\"node:vm\");\n+const { messages, templates } = require(\"../js/i18n/zh-CN.json\");\n+\n+const root = path.join(__dirname, \"..\");\n+const read = (file) => fs.readFileSync(path.join(root, file), \"utf8\");\n+\n+test(\"the catalog covers all equipment, warbonds and specialist names\", () => {\n+  for (const file of fs.readdirSync(path.join(root, \"js/constants\"))) {\n+    if (!file.endsWith(\".js\")) continue;\n+    const script = read(\"js/constants/\" + file);\n+    const name = script.match(/const\\s+(\\w+)\\s*=/)[1];\n+    const rows = vm.runInNewContext(script + \"\\n\" + name);\n+    for (const item of rows) {\n+      const label = item?.displayName;\n+      if (!label || [\"Selenestica\", \"Septimus\"].includes(label)) continue;\n+      assert.ok(messages[label], file + \": \" + label);\n+    }\n+  }\n+});\n+\n+test(\"all dynamic translations preserve the number of fields\", () => {\n+  for (const [source, target] of Object.entries(templates)) {\n+    assert.equal(source.split(\"@@\").length, target.split(\"@@\").length, source);\n+  }\n+});\n+\n+async function load(language) {\n+  const window = {};\n+  const requests = [];\n+  const element = { nodeType: 1, matches: () => false, getAttribute: () => null, childNodes: [] };\n+  const document = {\n+    currentScript: { src: \"https://example.org/js/i18n/language.js\" },\n+    getElementById: () => null,\n+    documentElement: element,\n+  };\n+  vm.runInNewContext(read(\"js/i18n/language.js\"), {\n+    window, document, URL, location: { href: \"https://example.org/\" },\n+    localStorage: { getItem: () => language },\n+    Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },\n+    MutationObserver: class { observe() {} },\n+    fetch: async (url) => {\n+      requests.push(url.href);\n+      return { ok: true, json: async () => ({ messages, templates }) };\n+    },\n+  });\n+  await new Promise(setImmediate);\n+  return { requests, translate: window.hd2Translate };\n+}\n+\n+test(\"English is the default and does not load a catalog\", async () => {\n+  const { requests, translate } = await load(null);\n+  assert.deepEqual(requests, []);\n+  assert.equal(translate, undefined);\n+});\n+\n+test(\"Chinese translates objectives, equipment and prompts without changing player names\", async () => {\n+  const { translate } = await load(\"zh-CN\");\n+  assert.equal(translate(\"  Stone Burner \"), \"  \u77f3\u711a\u5668 \");\n+  assert.equal(translate(\"Helldrivers\"), \"\u7edd\u5730\u53f8\u673a\");\n+  assert.equal(translate(\"Dune\"), \"\u6c99\u6f20\u519b\u56e2\u58eb\u5175\");\n+  assert.equal(translate(\"Die less than 8 times\"), \"\u6b7b\u4ea1\u6b21\u6570\u5c11\u4e8e8\u6b21\");\n+  assert.equal(translate(\"Apex, choose your primary\"), \"Apex\uff0c\u8bf7\u9009\u62e9\u4f60\u7684\u4e3b\u8981\u6b66\u5668\");\n+  assert.equal(translate(\"\u961f\u957f, choose your primary\"), \"\u961f\u957f\uff0c\u8bf7\u9009\u62e9\u4f60\u7684\u4e3b\u8981\u6b66\u5668\");\n+  assert.equal(translate(\"Unrecognized text\"), \"Unrecognized text\");\n+});"
+    },
+    {
+      "sha": "8cfb9b806c073c1601d461b885271b807bb0a759",
+      "filename": "thegauntlet/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/thegauntlet%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/thegauntlet%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/thegauntlet%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
+    },
+    {
+      "sha": "78a1d7b9a974fdd6bc3c32379334f44520f8fe12",
+      "filename": "tiermaker/index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "blob_url": "https://github.com/Selenestica/hd2-random-strat/blob/f84e870200dc0e174bddd6da89f8ecac9eac58bf/tiermaker%2Findex.html",
+      "raw_url": "https://github.com/Selenestica/hd2-random-strat/raw/f84e870200dc0e174bddd6da89f8ecac9eac58bf/tiermaker%2Findex.html",
+      "contents_url": "https://api.github.com/repos/Selenestica/hd2-random-strat/contents/tiermaker%2Findex.html?ref=f84e870200dc0e174bddd6da89f8ecac9eac58bf",
+      "patch": "@@ -46,6 +46,7 @@\n \n       gtag(\"config\", \"G-BFREXT7F48\");\n     </script>\n+    <script defer src=\"../js/i18n/language.js\"></script>\n   </head>\n \n   <body>"
     }
   ]
 }
