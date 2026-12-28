@@ -633,7 +633,7 @@ A drag-and-drop tier board in the tiermaker mould, built for a phone first.
 - The S label catches a slow glint every few seconds.
 
 **Shell**
-- **Entry:** the ship nav opens with a **Tier Maker** link (`IconTiers`) before Ko-fi and Star
+- **Entry:** the ship nav opens with a **Tier Maker** link (a list glyph) before Ko-fi and Star
   repo (on phones **Tiers** and **Star**, to fit). Inside the maker the header rebrands: the
   wordmark reads **Tier Maker**, the release chip goes, only the logo links back to Griffdive, and the
   nav link becomes a gold **Back to Griffdive** (**Griffdive** on phones) under `IconGriffdive`, the

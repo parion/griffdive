@@ -52,8 +52,10 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 
 ## Platform marks
 
-- Steam logo mark (`IconSteam.vue`): [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a
-  trademark of Valve Corporation; the mark labels the host's Steam lobby link only.
+- Steam and Ko-fi logo marks (`simple-icons:steam`, `simple-icons:kofi`):
+  [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a trademark of Valve Corporation; the
+  mark labels the host's Steam lobby link only. Ko-fi is a trademark of Ko-fi Labs; the mark labels
+  the tip link only.
 
 ## Fonts
 

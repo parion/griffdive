@@ -23,6 +23,13 @@ const slots = defineSlots<{
 
 // Errors interrupt; everything else waits its turn.
 const role = computed(() => (props.tone === 'error' ? 'alert' : 'status'))
+
+const TONE_ICONS = {
+  info: 'lucide:info',
+  warn: 'lucide:triangle-alert',
+  error: 'lucide:x',
+  locked: 'lucide:lock',
+} as const
 </script>
 
 <template>
@@ -39,45 +46,7 @@ const role = computed(() => (props.tone === 'error' ? 'alert' : 'status'))
         class="glyph"
         aria-hidden="true"
       >
-        <IconLock v-if="tone === 'locked'" />
-        <svg
-          v-else
-          class="mark"
-          viewBox="0 0 16 16"
-        >
-          <template v-if="tone === 'info'">
-            <rect
-              x="7"
-              y="3"
-              width="2"
-              height="2"
-            />
-            <rect
-              x="7"
-              y="6.5"
-              width="2"
-              height="6.5"
-            />
-          </template>
-          <template v-else-if="tone === 'warn'">
-            <rect
-              x="7"
-              y="3"
-              width="2"
-              height="6.5"
-            />
-            <rect
-              x="7"
-              y="11"
-              width="2"
-              height="2"
-            />
-          </template>
-          <path
-            v-else
-            d="M4.2 2.8 8 6.6l3.8-3.8 1.4 1.4L9.4 8l3.8 3.8-1.4 1.4L8 9.4l-3.8 3.8-1.4-1.4L6.6 8 2.8 4.2z"
-          />
-        </svg>
+        <Icon :name="TONE_ICONS[tone]" />
       </span>
       <p class="copy">
         <strong
@@ -135,7 +104,6 @@ const role = computed(() => (props.tone === 'error' ? 'alert' : 'status'))
   color: var(--ground);
 }
 .glyph svg { width: 14px; height: 14px; }
-.glyph .mark { fill: currentColor; }
 .locked .glyph { background: none; color: var(--tone); border: 1px solid var(--tone); }
 .live .glyph { animation: banner-breathe 1.2s var(--ease-out) infinite alternate; }
 

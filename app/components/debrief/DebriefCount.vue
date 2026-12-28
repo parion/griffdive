@@ -78,8 +78,9 @@ function settle(): void {
         alt=""
         draggable="false"
       >
-      <IconClock
+      <Icon
         v-else
+        name="lucide:clock"
         class="mark"
       />
       <span class="num disp">

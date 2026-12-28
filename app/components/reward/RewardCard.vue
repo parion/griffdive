@@ -44,13 +44,7 @@ const name = computed(() => {
     :aria-label="`Item lost: broke ${name}`"
   >
     <span class="art">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      ><path d="M4 4l16 16M20 4L4 20" /></svg>
+      <Icon name="lucide:x" />
     </span>
     <span class="name"><span
       class="disp"

@@ -157,18 +157,10 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
             type="button"
             aria-label="Close Brasch's Bargains"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 2l12 12M14 2 2 14"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-            </svg>
+            <Icon
+              name="lucide:x"
+              size="18"
+            />
           </button>
         </DialogClose>
       </header>

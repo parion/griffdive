@@ -84,6 +84,11 @@ Update this table the moment a command lands.
   one named for the prefix (`liberty-cross/` → `LibertyCross*`). Shared Reka wrappers live in
   `app/` (`App*`), glyphs in `icon/` (`Icon*`). See
   [Nuxt component names](https://nuxt.com/docs/4.x/directory-structure/app/components#component-names).
+- **Icons:** interface glyphs (arrows, close, menu, copy, download, nav) are
+  `<Icon name="lucide:…">`, and other companies' marks are `simple-icons:…`; don't hand-draw those.
+  Gameplay glyphs (conditions, skulls, stars, credits, warbonds, phases) and the brand mark stay
+  hand-drawn, in `icon/` or in their component. Icon names are bundled by scanning `.vue` files, so
+  write them as literal strings there.
 - **Components are dumb about rules.** They take state + emit intents. No tier math, no risk math,
   no progression logic in `app/components/**` — call engine selectors instead.
 - **Accessibility layer.** Reka UI is the primitive layer: import components explicitly from
@@ -143,9 +148,8 @@ Update this table the moment a command lands.
   the icon/head-link generator, the latter a build-time dev dep). `reka-ui` (Phase 4; the Vue port
   of Radix primitives — the accessible Toast in `app/AppToastStack.vue`; headless, import components
   explicitly).
-  `@nuxt/icon` with `@iconify-json/lucide` (build-time dev dep) for general-purpose glyphs,
-  `<Icon name="lucide:…">`: bundled into the client with the Iconify API off, so it stays offline
-  and private. Game and brand glyphs stay hand-drawn in `icon/`.
+  `@nuxt/icon` with `@iconify-json/lucide` and `@iconify-json/simple-icons` (build-time dev deps),
+  bundled into the client with the Iconify API off, so it stays offline and private.
   `@nuxt/test-utils` remains optional until a Nuxt-runtime test actually needs it.
 
 ## Attribution & licensing

@@ -90,14 +90,10 @@ function join(): void {
           aria-hidden="true"
         >
           <span class="pod-pips"><i class="on" /><i /><i /><i /></span>
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-          ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          <Icon
+            name="lucide:arrow-right"
+            size="24"
+          />
         </span>
       </button>
 
@@ -193,15 +189,10 @@ function join(): void {
             type="button"
             @click="emit('solo')"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            ><path d="M12 3v11M7 10l5 5 5-5M6 21h12" /></svg>
+            <Icon
+              name="lucide:download"
+              size="18"
+            />
             <span class="disp">Solo drop</span>
           </button>
           <button
@@ -233,7 +224,10 @@ function join(): void {
         aria-haspopup="dialog"
         @click="emit('codex')"
       >
-        <IconBook class="tool-icon" />
+        <Icon
+          name="lucide:book-open"
+          class="tool-icon"
+        />
         <span>View armory</span>
       </button>
       <button
@@ -253,16 +247,10 @@ function join(): void {
           aria-label="Import save"
           @change="emit('import', $event)"
         >
-        <svg
+        <Icon
+          name="lucide:upload"
           class="tool-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        ><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
+        />
         <span aria-hidden="true">Import save</span>
       </label>
     </nav>

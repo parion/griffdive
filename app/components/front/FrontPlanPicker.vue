@@ -202,7 +202,10 @@ function pick(value: unknown): void {
       type="button"
       @click="emit('refresh')"
     >
-      <IconRefresh aria-hidden="true" />
+      <Icon
+        name="lucide:rotate-cw"
+        aria-hidden="true"
+      />
       Retry the war feed
     </button>
   </div>

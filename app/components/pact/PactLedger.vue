@@ -98,18 +98,11 @@ function markPact(diverId: string, pactId: string): void {
                 :tone="pact.risk >= 3 ? 'red' : 'gold'"
               />
               <span class="pact-name">{{ pact.name }}</span>
-              <svg
+              <Icon
+                name="lucide:chevron-down"
                 class="row-chev"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                aria-hidden="true"
-              ><path
-                d="M2 4l4 4 4-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              /></svg>
+                size="14"
+              />
             </AccordionTrigger>
           </AccordionHeader>
           <span
