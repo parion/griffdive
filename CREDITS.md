@@ -21,6 +21,11 @@ Griffdive stands on the work of the Helldivers community. Thank you.
   order doesn't decode, setup falls back to the manual front picker. Griffdive is not affiliated
   with either project.
 
+## Interface icons
+
+- [Lucide](https://lucide.dev/) — ISC License, via `@iconify-json/lucide` and `@nuxt/icon`; only the
+  glyphs the app uses are bundled into the client.
+
 ## Stratagem icons
 
 - [Nvigneux/Helldivers-2-Stratagems-icons-svg](https://github.com/nvigneux/Helldivers-2-Stratagems-icons-svg).
