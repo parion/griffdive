@@ -204,6 +204,9 @@ const online = computed(() => props.status === 'connected')
 }
 .link-lamp.on { background: var(--teal); box-shadow: 0 0 6px var(--teal); }
 
+@media (max-width: 1200px) {
+  .actions { flex-basis: 100px; }
+}
 @media (max-width: 980px) {
   .top { gap: 10px 16px; padding-top: 8px; padding-bottom: 8px; }
   .beats { order: 3; flex: 1 1 100%; }

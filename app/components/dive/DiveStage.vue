@@ -4,8 +4,8 @@
 // is inside, never where the main button sits.
 withDefaults(defineProps<{
   title: string
-  // Kept for assistive tech where a phone has no row to spare for it.
-  hideTitle?: boolean
+  // Kept for assistive tech: always, or only where a short phone has no row to spare.
+  hideTitle?: boolean | 'short'
   phone?: boolean
 }>(), { hideTitle: false, phone: false })
 
@@ -20,7 +20,7 @@ const titleId = useId()
   >
     <header
       class="stage-head"
-      :class="{ 'sr-only': hideTitle }"
+      :class="{ 'sr-only': hideTitle === true, 'short-hide': hideTitle === 'short' }"
     >
       <h1
         :id="titleId"
@@ -41,8 +41,9 @@ const titleId = useId()
   flex-direction: column;
   width: 100%;
   max-width: 1080px;
-  /* 208px is the top bar, the dock and the stage's own padding. */
-  min-height: clamp(540px, 100vh - 208px, 760px);
+  /* What DiveFrame's stage really has left: the dock can wrap and a banner or
+     the Steam bar can join it, so the viewport alone is not enough to go on. */
+  min-height: min(100cqh, 760px);
   margin: 0 auto;
 }
 .stage-head {
@@ -56,4 +57,10 @@ const titleId = useId()
 .stage-beat.phone { flex: 1 0 auto; min-height: 0; padding-bottom: 4px; }
 .phone .stage-head { min-height: 36px; }
 .phone .stage-title { font-size: 26px; }
+@media (max-height: 739px) {
+  .short-hide { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 760px) {
+  .stage-beat:not(.phone) .stage-title { font-size: 44px; }
+}
 </style>

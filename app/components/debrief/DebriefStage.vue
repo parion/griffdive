@@ -81,7 +81,7 @@ function back(): void {
   <DiveStage
     class="debrief"
     title="Debrief"
-    :hide-title="phone"
+    :hide-title="phone ? 'short' : false"
     :phone="phone"
   >
     <div
@@ -133,7 +133,10 @@ function back(): void {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(28px, 5cqi, 64px);
-  margin: clamp(16px, 4vh, 40px) 0 16px;
+  margin: clamp(12px, 3.4vh, 40px) 0 16px;
 }
 .cols.phone { grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
+@media (min-height: 740px) {
+  .cols.phone { gap: 12px; margin-top: 8px; }
+}
 </style>

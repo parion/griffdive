@@ -67,7 +67,6 @@ const rungs = Array.from({ length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 }, (_, in
       <DiveFoot
         label="Start the operation"
         :waiting="canControl ? '' : waitingLine(state, selfId)"
-        center
         :phone="phone"
         @go="emit('advance')"
       />

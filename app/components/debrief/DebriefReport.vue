@@ -81,16 +81,18 @@ const kinds = computed(() => {
 </template>
 
 <style scoped>
-.report { display: grid; align-content: start; }
-.stars { height: 72px; margin-bottom: 28px; }
-.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.haul { justify-self: end; margin-top: 18px; color: var(--gold); font-size: 40px; animation: haul-bump 0.24s var(--ease-out); }
+.report { display: grid; grid-template: 'stars haul' 72px 'counts counts' auto / minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 16px 12px; }
+.stars { grid-area: stars; height: 100%; margin-left: -6px; }
+.stars :deep(.star) { flex: 0 1 68px; min-width: 0; }
+.counts { grid-area: counts; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.haul { grid-area: haul; color: var(--gold); font-size: clamp(24px, 3cqi, 34px); animation: haul-bump 0.24s var(--ease-out); }
 @keyframes haul-bump { from { translate: 0 -5px; filter: brightness(1.5); } }
 
-.report.phone { grid-template: 'stars haul' 44px 'counts counts' auto / minmax(0, 1fr) auto; align-items: center; row-gap: 6px; }
-.phone .stars { grid-area: stars; height: 44px; margin: 0 0 0 -4px; }
-.phone .counts { grid-area: counts; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.phone .haul { grid-area: haul; margin: 0; font-size: 20px; }
+.report.phone { grid-template-rows: 44px auto; row-gap: 6px; }
+.phone .stars { margin-left: -4px; }
+.phone .stars :deep(.star) { flex-basis: 48px; }
+.phone .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.phone .haul { font-size: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
   .haul { animation: none; }

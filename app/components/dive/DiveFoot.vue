@@ -7,9 +7,8 @@ withDefaults(defineProps<{
   locked?: boolean
   waiting?: string
   alt?: string
-  center?: boolean
   phone?: boolean
-}>(), { locked: false, waiting: '', alt: '', center: false, phone: false })
+}>(), { locked: false, waiting: '', alt: '', phone: false })
 
 const emit = defineEmits<{ go: [], alt: [] }>()
 </script>
@@ -47,7 +46,6 @@ const emit = defineEmits<{ go: [], alt: [] }>()
   <footer
     v-else
     class="foot"
-    :class="{ center }"
   >
     <button
       v-if="alt"
@@ -76,17 +74,26 @@ const emit = defineEmits<{ go: [], alt: [] }>()
 </template>
 
 <style scoped>
+/* One place on every beat: centred, and stuck to the bottom of the stage if
+   what sits above it ever runs long. */
 .foot {
-  display: flex;
+  position: sticky;
+  bottom: calc(-1 * var(--stage-foot, 0px));
+  z-index: 5;
+  display: grid;
   flex: none;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 440px) minmax(0, 1fr);
   align-items: center;
-  justify-content: flex-end;
-  gap: 28px;
-  height: 64px;
+  gap: 20px;
   margin-top: auto;
+  margin-bottom: calc(-1 * var(--stage-foot, 0px));
+  padding: 16px 0 var(--stage-foot, 0px);
+  background: linear-gradient(180deg, transparent, var(--ground) 16px);
 }
-.foot.center { justify-content: center; }
+.cta,
+.hold { grid-column: 2; }
 .alt {
+  justify-self: end;
   min-width: 44px;
   height: 44px;
   padding: 0 8px;
@@ -103,7 +110,7 @@ const emit = defineEmits<{ go: [], alt: [] }>()
 .hold {
   display: grid;
   place-items: center;
-  width: min(100%, 440px);
+  width: 100%;
   height: 64px;
   padding: 0 16px;
   border: 0;

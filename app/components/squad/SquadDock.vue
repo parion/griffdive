@@ -383,8 +383,20 @@ function kick(diverId: string): void {
 .manage-item[data-highlighted] { background: var(--panel); color: var(--gold); }
 .manage-item.danger { color: var(--red); }
 
-@media (max-width: 900px) {
+/* One row at any squad size: a second would eat the stage above it. */
+@media (min-width: 901px) {
+  .dock,
+  .squad-side { flex-wrap: nowrap; }
+  .squad-side { flex: 1 1 auto; }
+  .seat { flex: 0 1 224px; }
+  .link-side { flex: none; }
+  .open-seat { flex: none; }
+}
+@media (max-width: 1200px) {
   .link-label { display: none; }
+  .link-btn { min-width: 44px; justify-content: center; }
+}
+@media (max-width: 900px) {
   /* The phone's squad sheet lists seats full width, host actions included. */
   .seat { flex-wrap: wrap; width: 100%; }
   .dock { padding-top: 8px; padding-bottom: 8px; }

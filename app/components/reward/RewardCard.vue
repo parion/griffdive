@@ -15,12 +15,11 @@ const props = withDefaults(defineProps<{
   chosen?: Item | null
   selected?: boolean
   banked?: boolean
-  faded?: boolean
   disabled?: boolean
   // A list row instead of an upright card.
   row?: boolean
   instant?: boolean
-}>(), { option: null, lostTo: '', chosen: null, selected: false, banked: false, faded: false, disabled: false, row: false, instant: false })
+}>(), { option: null, lostTo: '', chosen: null, selected: false, banked: false, disabled: false, row: false, instant: false })
 
 const emit = defineEmits<{ choose: [] }>()
 
@@ -54,7 +53,7 @@ const name = computed(() => {
   <button
     v-else
     class="card loot-card"
-    :class="{ row, selected, banked, faded }"
+    :class="{ row, selected, banked }"
     :data-tier="tier"
     type="button"
     :disabled="disabled"
@@ -117,9 +116,9 @@ const name = computed(() => {
 .art { position: relative; min-width: 0; min-height: 0; }
 .art img {
   position: absolute;
-  inset: 22% 12% 6%;
+  inset: 28% 12% 4%;
   width: 76%;
-  height: 72%;
+  height: 68%;
   object-fit: contain;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
 }
@@ -136,7 +135,6 @@ const name = computed(() => {
 .loot-card.banked { outline: 4px solid var(--gold); outline-offset: 0; }
 .loot-card.selected .tier,
 .loot-card.banked .tier { animation: slamIn 0.35s var(--ease-impact) both; }
-.loot-card.faded { opacity: 0.25; }
 
 .lost { background: color-mix(in srgb, var(--red) 9%, var(--ground)); color: var(--red); }
 .lost .art { display: grid; place-items: center; }
@@ -150,6 +148,7 @@ const name = computed(() => {
 .row .name { padding: 0 4px; }
 .row .name .disp { font-size: min(15px, 100cqi / var(--fit-len, 1)); }
 .row .tier { position: static; justify-self: center; font-size: 32px; }
+.row[data-tier='S+'] .tier { font-size: 26px; }
 .row.lost svg { width: 36px; height: 36px; }
 .row.loot-card.selected,
 .row.loot-card.banked { outline-width: 3px; outline-offset: -3px; }

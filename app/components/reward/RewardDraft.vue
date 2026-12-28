@@ -62,6 +62,11 @@ function tierOf(option: RewardOption): RewardTier {
   return option.tier ?? (option.item.tier.toUpperCase() as RewardTier)
 }
 
+// Once banked, what was passed over has nothing left to say.
+const shown = computed(() => props.options
+  .map((option, index) => ({ option, index }))
+  .filter(({ option }) => !resolved.value || bankedId.value === option.optionId))
+
 const cues = computed(() => revealTimeline(props.options.map(tierOf)))
 // A reload onto a settled draft shows it settled, with no replay.
 const instant = resolved.value
@@ -135,7 +140,7 @@ const rerollLabel = computed(() => {
     </template>
 
     <ValorRoll
-      v-if="!phone && options.length"
+      v-if="!phone && !resolved && options.length"
       :zones="zones"
       :markers="markers"
       label="Loot odds"
@@ -145,32 +150,30 @@ const rerollLabel = computed(() => {
 
     <div
       class="cards"
-      :class="{ phone }"
+      :class="{ phone, settled: resolved }"
       role="group"
       aria-label="Loot"
     >
       <RewardReveal
-        v-for="(option, index) in options"
+        v-for="{ option, index } in shown"
         :key="`${offerKey}:${option.optionId}`"
         class="slot"
         :cue="cues[index]!"
         :instant="instant"
-        :muted="resolved && bankedId !== option.optionId"
       >
         <RewardCard
           :option="option"
           :chosen="option.choice ? crossItem : null"
           :selected="!resolved && selectedId === option.optionId"
           :banked="bankedId === option.optionId"
-          :faded="resolved && bankedId !== option.optionId"
           :disabled="resolved"
-          :row="phone"
+          :row="phone && !resolved"
           :instant="instant"
           @choose="choose(option)"
         />
       </RewardReveal>
       <div
-        v-for="conditionId in lostTo"
+        v-for="conditionId in resolved ? [] : lostTo"
         :key="conditionId"
         class="slot"
       >
@@ -209,7 +212,7 @@ const rerollLabel = computed(() => {
   flex: 1 1 0;
   justify-content: center;
   gap: 16px;
-  min-height: 270px;
+  min-height: 220px;
   max-height: 368px;
   margin: 16px 0 24px;
 }
@@ -217,5 +220,14 @@ const rerollLabel = computed(() => {
 .slot { flex: none; width: calc((100% - 48px) / 4); min-width: 0; }
 
 .cards.phone { flex: none; flex-direction: column; gap: 6px; max-height: none; min-height: 0; margin: 8px 0 0; }
-.phone .slot { width: 100%; height: 92px; }
+.phone .slot { width: 100%; height: clamp(92px, 14vh, 120px); }
+
+/* The verdict: the pick alone, the same upright card on every screen. */
+.cards.settled { align-items: center; margin-block: auto; }
+.settled .slot { width: 220px; height: min(100%, 300px); animation: settle 0.4s var(--ease-snap); }
+.cards.phone.settled { flex: 1 1 0; justify-content: center; }
+@keyframes settle { from { scale: 0.94; } }
+@media (prefers-reduced-motion: reduce) {
+  .settled .slot { animation: none; }
+}
 </style>
