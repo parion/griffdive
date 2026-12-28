@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { kitAllowedOnHost } from '~~/shared/kit-access'
+import { FRONTS } from '~~/shared/data/fronts'
 import { MAX_DIFFICULTY, MIN_DIFFICULTY, SQUAD_SIZE_MAX } from '~~/shared/engine/config'
 import { STARTING_KITS } from '~~/shared/engine/progression'
 import { createDiveState } from '~~/shared/engine/reducer'
@@ -15,9 +16,9 @@ const saves = useSaves()
 const sessions = useSessionSaves()
 const recentRooms = useRecentRooms()
 const { push: pushToast } = useToasts()
-const { ownedWarbonds: myWarbonds, setOwned: setMyWarbonds } = useOwnedWarbonds()
+const { ownedWarbonds: myWarbonds } = useOwnedWarbonds()
 const { picked: pickedTierList } = useTierLists()
-const { openCodex } = useDrawers()
+const { openCodex, openWarbonds } = useDrawers()
 const { openFeedback, hasBoard, boardUrl } = useFeedback()
 
 // The design sheet is linked only where it is reachable: a dev server or the
@@ -29,7 +30,7 @@ const variant = ref<CrusadeVariant>('medium')
 const mode = ref<CrusadeMode>('seaf')
 const slotList = ref<{ id: string, doc: SaveDoc }[]>([])
 const sessionList = ref<SessionSave[]>([])
-const variantOpen = ref(false)
+const setupOpen = ref(false)
 const hosting = ref(false)
 
 const {
@@ -224,9 +225,19 @@ function forgetDive(code: string): void {
   onlineDives.value = onlineDives.value.filter(dive => dive.code !== code)
 }
 
-const variantLabel = computed(() => VARIANTS_LABELS[variant.value])
-const setupLabel = computed(() =>
-  `Set warbonds and variant: ${variantLabel.value}, ${FRONT_PLAN_LABELS[frontPlan.value]} front, ${myWarbonds.value.length} warbonds`)
+// What Solo drop will launch with, read beside the button.
+const soloSetup = computed(() => {
+  const front = frontPlan.value === 'majorOrder'
+    ? 'Major Order'
+    : frontPlan.value === 'locked'
+      ? FRONTS.find(entry => entry.id === lockedFront.value)?.displayName
+      : 'Random front'
+  return [
+    VARIANTS_LABELS[variant.value],
+    STARTING_KITS[variant.value].startDifficulty >= 5 ? CRUSADE_MODE_LABELS[mode.value] : null,
+    front,
+  ].filter(Boolean).join(' · ')
+})
 
 // The showcase difficulty for the wheel, directives and pacts: mid-climb, where
 // every condition carries real weight.
@@ -302,12 +313,13 @@ const facts = [
         <BridgeDeploy
           class="hero-deploy rise"
           :hosting="hosting"
-          :setup-label="setupLabel"
+          :solo-setup="soloSetup"
           @host="hostOnlineDive"
           @join="code => navigateTo(`/dive/${code}`)"
           @solo="createCrusade(frontPlan)"
           @codex="openCodex"
-          @setup="variantOpen = true"
+          @setup="setupOpen = true"
+          @warbonds="openWarbonds"
           @import="onImport"
         />
       </div>
@@ -500,9 +512,9 @@ const facts = [
     </footer>
 
     <AppDialog
-      v-model:open="variantOpen"
-      title="Variant & warbonds"
-      description="Your starting kit, the run's front plan and the warbonds you own. Rewards roll from your warbonds only."
+      v-model:open="setupOpen"
+      title="Solo setup"
+      description="Where Solo drop fights and where it starts."
     >
       <CrusadeSetup
         v-model:variant="variant"
@@ -514,11 +526,6 @@ const facts = [
         :order-pending="moPending"
         @update:front-plan="chooseFrontPlan"
         @refresh-order="refreshOrder"
-      />
-      <WarbondPicker
-        class="setup-warbonds"
-        :warbond-codes="myWarbonds"
-        @update:warbond-codes="setMyWarbonds"
       />
     </AppDialog>
   </main>
@@ -684,8 +691,6 @@ const facts = [
   padding: 0 32px;
 }
 .close-cta .disp { font-size: 18px; }
-
-.setup-warbonds { margin-top: 20px; }
 
 .bridge-foot {
   display: flex;

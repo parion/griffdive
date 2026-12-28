@@ -71,7 +71,7 @@ app/
                    BraschPackReveal — the sealed-pack fan), credit/ (CreditAmount),
                    feedback/ (FeedbackSheet — the no-account feedback form, see Feedback inbox),
                    steam/ (SteamLobbyBar/Box), codex/ (CodexBrowser, CodexDrawer), warbond/
-                   (WarbondBrowser, WarbondDrawer, WarbondPicker), item/ (ItemCard,
+                   (WarbondBrowser, WarbondDrawer), item/ (ItemCard,
                    ItemTierBadge), icon/ (Icon* glyphs),
                    app/ (themed Reka primitives and app chrome: AppDialog — the modal shell,
                    `size` plus a `fullscreen` mode for phone takeovers, AppDrawer — the

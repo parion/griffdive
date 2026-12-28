@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/fonts', '@pinia/nuxt', 'motion-v/nuxt', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/eslint', '@nuxt/fonts', '@pinia/nuxt', 'motion-v/nuxt', '@vite-pwa/nuxt', '@nuxt/icon'],
   ssr: false,
   devtools: { enabled: true },
   app: {
@@ -101,6 +101,15 @@ export default defineNuxtConfig({
     families: [
       { name: 'Chakra Petch', provider: 'google', weights: ['400', '600', '700'] },
     ],
+  },
+  // Every glyph ships inside the client bundle: solo play works offline and no
+  // browser ever asks the Iconify API for one.
+  icon: {
+    mode: 'svg',
+    provider: 'none',
+    fallbackToApi: false,
+    serverBundle: false,
+    clientBundle: { scan: true },
   },
   pwa: {
     registerType: 'autoUpdate',

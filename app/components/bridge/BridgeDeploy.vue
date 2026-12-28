@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { isRoomCode } from '~~/shared/utils/room-code'
+import { isRoomCode, roomCodeFrom } from '~~/shared/utils/room-code'
 
 // The drop console: every way onto the Destroyer in one lit panel — host a
 // squad, join one by code, or drop solo. The callsign is filed on the host
-// tutorial that follows, never here. The ship's tools (Codex, warbonds and the
-// run's setup, save import) sit under the panel as quiet icon buttons.
+// tutorial that follows, never here. The solo run's setup reads as one line under
+// Solo drop; the ship's tools (Codex, warbonds, save import) sit under the panel
+// as quiet icon buttons.
 defineProps<{
   hosting: boolean
-  setupLabel: string
+  soloSetup: string
 }>()
 
 const emit = defineEmits<{
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   solo: []
   codex: []
   setup: []
+  warbonds: []
   import: [event: Event]
 }>()
 
@@ -31,6 +33,27 @@ const codeCells = computed(() =>
     ch: joinCode.value[i] ?? '',
     active: i === Math.min(codeLen.value, 5) && codeLen.value < 6,
   })))
+
+const { push: pushToast } = useToasts()
+const canPaste = import.meta.client && typeof navigator.clipboard?.readText === 'function'
+
+async function pasteCode(): Promise<void> {
+  let text: string
+  try {
+    text = await navigator.clipboard.readText()
+  }
+  catch {
+    pushToast('Clipboard is blocked — type the code instead', 'warn')
+    return
+  }
+  const code = roomCodeFrom(text)
+  if (code) {
+    joinCode.value = code
+  }
+  else {
+    pushToast('No invite code in your clipboard', 'warn')
+  }
+}
 
 function join(): void {
   if (isRoomCode(joinCode.value)) {
@@ -142,6 +165,22 @@ function join(): void {
             id="room-code-hint"
             class="sr-only"
           >Six letters or digits from the host's invite</span>
+          <div class="col-line">
+            <span>From your host's invite</span>
+            <button
+              v-if="canPaste"
+              class="col-act"
+              type="button"
+              aria-label="Paste invite code"
+              @click="pasteCode"
+            >
+              <Icon
+                name="lucide:clipboard-paste"
+                class="col-icon"
+              />
+              Paste
+            </button>
+          </div>
         </form>
 
         <div class="solo">
@@ -165,6 +204,21 @@ function join(): void {
             ><path d="M12 3v11M7 10l5 5 5-5M6 21h12" /></svg>
             <span class="disp">Solo drop</span>
           </button>
+          <button
+            class="col-line solo-setup"
+            type="button"
+            aria-haspopup="dialog"
+            @click="emit('setup')"
+          >
+            <span><span class="sr-only">Solo setup: </span>{{ soloSetup }}</span>
+            <span class="col-act">
+              <Icon
+                name="lucide:sliders-horizontal"
+                class="col-icon"
+              />
+              Change
+            </span>
+          </button>
         </div>
       </div>
     </section>
@@ -186,8 +240,7 @@ function join(): void {
         class="tool"
         type="button"
         aria-haspopup="dialog"
-        :aria-label="setupLabel"
-        @click="emit('setup')"
+        @click="emit('warbonds')"
       >
         <IconWarbond class="tool-icon" />
         <span>Set warbonds</span>
@@ -330,6 +383,51 @@ function join(): void {
 }
 .solo-drop .disp { font-size: 14px; }
 .solo-drop:hover:not(:disabled) { border-color: var(--gold); background: rgba(255, 214, 66, 0.08); color: var(--gold); }
+
+/* The one line under each half's control, so both columns end level. */
+.col-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 4px 2px;
+  color: var(--khaki);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.col-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.col-icon { width: 14px; height: 14px; }
+.solo-setup {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.solo-setup span:first-child { min-width: 0; }
+.solo-setup .col-act { align-self: center; }
+.solo-setup:hover { color: var(--text); }
+.solo-setup:hover .col-act,
+button.col-act:hover { text-decoration: underline; }
 
 .deploy-wrap { display: grid; gap: 10px; min-width: 0; }
 
