@@ -7,8 +7,8 @@ import type { SidePanel } from '~/composables/useDrawers'
 // The dive's permanent tool rail. Kit, Codex and Warbonds share one non-modal
 // panel: on desktop it docks beside the stage with a slim tab rail at the right
 // edge, on a portrait monitor both dock under the stage (`under`), on a phone
-// the rail pins to the bottom and the panel rises over the stage (`sheet`). Brasch's Bargains is not a panel: it opens its own modal/fullscreen
-// counter. Nothing here is a rule; it only hosts the browsers.
+// the rail pins to the bottom and the panel rises over the stage (`sheet`). Brasch's Bargains is not
+// a panel: it opens its own counter from the bottom of the screen. Nothing here is a rule; it only hosts the browsers.
 const props = withDefaults(defineProps<{
   state: DiveState
   selfId: string | null
@@ -62,9 +62,9 @@ function toggle(next: SidePanel): void {
   panel.value = panel.value === next ? null : next
 }
 
-// The shop is a takeover, not a panel: fold the panel slot and toggle its own
-// modal flag so the rail highlights the right control. It opens read-only when
-// buying is closed; the counter still shows the shelf and its reasons.
+// The shop is its own sheet, not a panel: fold the panel slot and toggle its
+// flag so the rail highlights the right control. It opens closed or not; closed,
+// the tab drops its gold like the shop's sign.
 function toggleBargains(): void {
   autoKit.value = false
   panel.value = null
@@ -170,7 +170,8 @@ onClickOutside(root, () => {
         <span class="tab-word">Warbonds</span>
       </button>
       <button
-        class="side-tab credits"
+        class="side-tab"
+        :class="{ credits: !bargainsClosed }"
         type="button"
         :aria-label="bargainsLabel"
         :title="bargainsClosed ?? bargainsLabel"

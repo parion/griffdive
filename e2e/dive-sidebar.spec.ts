@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign } from './helpers'
+import { dismissWarbondIntro, fileCallsign, expectShopShut } from './helpers'
 
 test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -15,7 +15,7 @@ test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ 
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
 
   // The three browsers share one non-modal panel, switched from the rail;
-  // Brasch's Bargains opens its own counter dialog instead.
+  // Brasch's Bargains opens its own counter instead.
   await rail.getByRole('button', { name: 'Armory', exact: true }).click()
   await expect(side.getByRole('heading', { name: 'Armory', level: 2 })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -31,20 +31,11 @@ test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ 
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
 
   // The shop is shut until the first operation is complete, but the tab stays
-  // clickable and opens the counter read-only with its shelf visible.
+  // clickable and opens the counter with its stock behind the grille.
   const bargainsTab = rail.getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ })
   await expect(bargainsTab).toBeEnabled()
   await bargainsTab.click()
-  const shop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(shop.getByRole('status')).toContainText('Opens after your first operation')
-  await expect(shop.locator('.shelf .slot')).toHaveCount(3)
-  await expect(shop.locator('.pack-card')).toBeVisible()
-  const firstBuy = shop.locator('.shelf .slot .card-hit').first()
-  await expect(firstBuy).toBeDisabled()
-  await expect(firstBuy).toHaveAttribute('title', 'Opens after your first operation')
-  await expect(shop.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
-  await expect(shop).toBeHidden()
+  await expectShopShut(page, 'Opens after your first operation')
 })
 
 test('phone: the rail pins above the action bar and the panel rises over the stage', async ({ browser }) => {
@@ -82,13 +73,8 @@ test('phone: the rail pins above the action bar and the panel rises over the sta
   await page.locator('.phone-top .diff-copy').tap()
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
 
-  // The phone tab opens the read-only counter fullscreen too.
+  // The phone tab opens the same shut counter.
   await rail.getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ }).tap()
-  const shop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(shop).toBeVisible()
-  await expect(shop.locator('.shelf .slot')).toHaveCount(3)
-  await expect(shop.locator('.shelf .slot .card-hit').first()).toBeDisabled()
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).tap()
-  await expect(shop).toBeHidden()
+  await expectShopShut(page, 'Opens after your first operation')
   await context.close()
 })

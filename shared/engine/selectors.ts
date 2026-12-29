@@ -714,6 +714,9 @@ export function bargainsClosedReason(state: DiveState): string | null {
   return null
 }
 
+// The one refusal a price tag can show by itself.
+export const NOT_ENOUGH_CREDITS = 'Not enough credits'
+
 // Whether a diver can buy an item from their Brasch's Bargains shelf: the shop
 // is open, they haven't bought this mission, the item is on their shelf and
 // not gained since the deal, and they can afford it.
@@ -740,7 +743,7 @@ export function canBuyItem(
     return { allowed: false, reason: 'Banned for this crusade' }
   }
   if (itemPrice(slot.item) > diver.credits) {
-    return { allowed: false, reason: 'Not enough credits' }
+    return { allowed: false, reason: NOT_ENOUGH_CREDITS }
   }
   return { allowed: true, reason: null }
 }
@@ -854,7 +857,7 @@ export function canBuyArmorPack(
   }
   const price = armorPackPrice(state.difficulty, diver.bargain.packs.length)
   if (price > diver.credits) {
-    return { allowed: false, reason: 'Not enough credits' }
+    return { allowed: false, reason: NOT_ENOUGH_CREDITS }
   }
   return { allowed: true, reason: null }
 }

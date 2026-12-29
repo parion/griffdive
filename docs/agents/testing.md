@@ -82,9 +82,9 @@
   and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate;
   `e2e/warbonds.spec.ts` covers whole normal warbond toggles, special-row expansion to per-item
   toggles for Superstore / Super Citizen, and persistence across a fresh dive);
-  the Armor Pack, solo-dive, sidebar and achievement specs cover the read-only counter across every
-  dive phase (the reason banner, disabled cards with their reason titles, the loot → bank → Brasch's
-  Bargains → next mission path, and the closed run's sign), plus Armor Pack escalation/reveal bounds
+  the Armor Pack, solo-dive, sidebar and achievement specs cover the shut counter across every
+  dive phase (`expectShopShut`: the grille, the reason where the button goes, nothing to press; the loot → bank → Brasch's
+  Bargains → next mission path, and the closed run's sign), plus pick-then-buy, the sheet's bounds, Armor Pack escalation/reveal bounds
   and the compact recap.
   Room creation is
   rate-limited per address (10/min in production) and the whole suite shares one address, as are WebSocket joins (20/min), so the e2e server runs with `ROOM_CREATE_LIMIT=200` and

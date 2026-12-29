@@ -4,7 +4,7 @@ import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 // Loot is banked, so the purse is the next thing to spend. The shop's own sign
 // on a button: lettering, purse and brass rail. Shut, it is the same sign unlit
-// behind a shutter, with the reason on it, and still opens the read-only counter.
+// behind a shutter, with the reason on it, and still opens the shut counter.
 const props = defineProps<{ state: DiveState, self: DiverState | null }>()
 
 const { openBargains } = useDrawers()

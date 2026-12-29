@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { bankFirst, dismissWarbondIntro, fileCallsign, lockMisfortune, settleDebrief, swearFirst } from './helpers'
+import { bankFirst, dismissWarbondIntro, fileCallsign, lockMisfortune, settleDebrief, swearFirst, expectShopShut } from './helpers'
 
 test('call: the CTA, odds line and front pin hold one layout across the draw', async ({ page }) => {
   await page.goto('/')
@@ -89,20 +89,11 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(kitRegion).toBeHidden()
   await kitTab.click()
   await expect(kitRegion).toBeVisible()
-  // Brasch's Bargains stays openable in the field, read-only: the reason
-  // banner shows and every card is disabled with its reason.
+  // Brasch's Bargains still opens in the field, shut behind its grille.
   const bargainsTab = page.getByRole('button', { name: /Brasch's Bargains.*Closed during the mission/ })
   await expect(bargainsTab).toBeEnabled()
   await bargainsTab.click()
-  const fieldShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(fieldShop.getByRole('status')).toContainText('Closed during the mission')
-  await expect(fieldShop.locator('.shelf .slot')).toHaveCount(3)
-  const fieldBuy = fieldShop.locator('.shelf .slot .card-hit').first()
-  await expect(fieldBuy).toBeDisabled()
-  await expect(fieldBuy).toHaveAttribute('title', 'Closed during the mission')
-  await expect(fieldBuy).toHaveAttribute('aria-label', /Closed during the mission/)
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
-  await expect(fieldShop).toBeHidden()
+  await expectShopShut(page, 'Closed during the mission')
 
   await page.getByRole('button', { name: 'Extracted' }).click()
   // The debrief opens on the difficulty's best result: 3 stars at Medium.
@@ -166,18 +157,10 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   // The same screen settles around the pick and leads straight on.
   await expect(page.getByRole('heading', { name: 'Banked' })).toBeVisible()
   await expect(page.locator('.loot-card.banked')).toHaveCount(1)
-  // The loot screen's Brasch sign opens the read-only counter, and closing it
+  // The loot screen's Brasch sign opens the shut counter, and closing it
   // leaves the next-mission path intact.
   await page.locator('.loot').getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ }).click()
-  const earlyShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(earlyShop.getByRole('status')).toContainText('Opens after your first operation')
-  await expect(earlyShop.locator('.shelf .slot')).toHaveCount(3)
-  const earlyBuy = earlyShop.locator('.shelf .slot .card-hit').first()
-  await expect(earlyBuy).toBeDisabled()
-  await expect(earlyBuy).toHaveAttribute('title', 'Opens after your first operation')
-  await expect(earlyShop.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
-  await expect(earlyShop).toBeHidden()
+  await expectShopShut(page, 'Opens after your first operation')
   await page.getByRole('button', { name: 'Next mission' }).click()
   // Medium runs 2-mission operations. The tracker advances to the second
   // segment; the overall mission count lives in its accessible label.
@@ -217,7 +200,10 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   const bargains = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
   await expect(bargains.locator('.shelf .slot')).toHaveCount(3)
   await expect(bargains.locator('.pack-card')).toBeVisible()
-  await expect(bargains.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
+  await expect(bargains.locator('.shutter')).toHaveCount(0)
+  // Two missions of samples don't stretch to a pack: priced in red, not pressable.
+  await expect(bargains.locator('.pack-card')).toHaveClass(/blocked/)
+  await expect(bargains.locator('.pack-card').getByRole('button')).toHaveCount(0)
   await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
   await expect(bargains).toBeHidden()
   await page.getByRole('button', { name: 'Start the operation' }).click()
@@ -404,18 +390,11 @@ test('a failed mission labels the operation failed and removes an earned item', 
   await expect(page.locator('.sur-tile').first()).toContainText('At stake')
   await expect(page.locator('.sur-tile').first()).not.toContainText('Select')
 
-  // The counter opens read-only while losses are being settled.
+  // The counter is shut while losses are being settled.
   const forfeitTab = page.getByRole('button', { name: /Brasch's Bargains.*Closed while the squad settles its losses/ })
   await expect(forfeitTab).toBeEnabled()
   await forfeitTab.click()
-  const forfeitShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(forfeitShop.getByRole('status')).toContainText('Closed while the squad settles its losses')
-  await expect(forfeitShop.locator('.shelf .slot').first()).toBeVisible()
-  const forfeitBuy = forfeitShop.locator('.shelf .slot .card-hit').first()
-  await expect(forfeitBuy).toBeDisabled()
-  await expect(forfeitBuy).toHaveAttribute('title', 'Closed while the squad settles its losses')
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
-  await expect(forfeitShop).toBeHidden()
+  await expectShopShut(page, 'Closed while the squad settles its losses')
 
   // Pick one item from the dealt offer, then remove it — once every diver
   // has chosen the forfeit restarts the operation at mission 1.

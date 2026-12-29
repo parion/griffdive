@@ -795,9 +795,8 @@ last call at the shop (`operationCompleted`: the difficulty is past the variant'
 last mission of the operation is in `rewards`). Buying also closes in the `lobby`, while `diving`,
 while a failure's `forfeit` settles (a buy would reshuffle the forfeit offers, which derive from the
 live kit) and once the crusade is `complete` (`bargainsClosedReason`). The counter itself stays
-openable in every dive phase: a dealt shelf shows read-only with the reason banner and disabled
-cards (each card explains its reason through the engine verdict), while phases with no deal show no
-shelf. It is the one deliberate exception to design principle 4 (it names items):
+openable in every dive phase: a dealt shelf shows behind a shut grille with the engine's reason in
+place of the buy button and nothing on it to press, while phases with no deal show empty bays. It is the one deliberate exception to design principle 4 (it names items):
 
 - **Slots:** one item each for **primary**, **secondary** and **throwable** (`BARGAIN_SLOTS`).
   Difficulties where a mission can award a 4th star (diff 5+) add one random **stratagem** slot,
@@ -830,8 +829,8 @@ shelf. It is the one deliberate exception to design principle 4 (it names items)
 - **A bought kind waits for the next operation:** the purchase's kind joins `bargain.boughtKinds` and
   that slot stays on the shelf empty, as `heldBack`, until a new operation begins (a failure restart keeps it). Stratagems
   are one kind, so buying one holds back both stratagem slots.
-- **Soft:** buying never gates any phase. A diver who can't buy sees each card disabled with the
-  engine's reason (`canBuyItem`).
+- **Soft:** buying never gates any phase. A diver who can't buy sees each card greyed out with its
+  price in red, or the engine's reason if it isn't credits (`canBuyItem`).
 
 #### Brasch's Armor Pack — passives on the side
 
@@ -874,8 +873,8 @@ a fifth pack bought at band B costs 35 × 1.5⁴ = 177, not the band's 35.
   foil floats on a dark stage, tap/Enter tears it, a three-card deck appears and each card flies out
   and flips into a hand fan, with an S pull getting a gold burst and holo wash. On desktop it is a
   contained stage over the shop; on a phone it takes the whole screen. It is low-text: the pack
-  label, the tier and name on each card, and one "To the shelf" control. The pull is already
-  banked; the shop's pack card keeps a replay control for the newest pull.
+  label, the tier and name on each card, and one "Back to the shelf" control. The pull is already
+  banked; the shop's pack card keeps a replay control for the newest pull while the shop is open.
 
 **Tuning check:** `node --experimental-strip-types scripts/simulate-economy.mjs` Monte-Carlos a
 full 3→10 climb (20 missions, 8 operations) for four collection profiles against the live

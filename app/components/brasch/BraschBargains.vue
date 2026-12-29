@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { DialogClose } from 'reka-ui'
-import { missionsPerOperation } from '~~/shared/engine/config'
-import { catchUpOpsBehind } from '~~/shared/engine/progression'
+import { DrawerClose, DrawerTitle } from 'reka-ui'
+import { itemPrice } from '~~/shared/engine/rewards'
 import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
-// Brasch's Bargains: a counter, not a page section. On desktop it is a wide
-// modal; on a phone AppDialog's fullscreen mode turns it into the whole screen.
-// The shelf is one buy per mission, the Armor Pack is repeatable with a rising
-// price, and both are engine verdicts — this component only renders them.
+// Brasch's Bargains: a counter that rises from the bottom of the screen, in the
+// loot stage's grammar. Tap a card, then the one button buys it. Closed, the same
+// shelf sits dark behind a grille and the button's place says why. Every verdict
+// and price is the engine's.
 const props = defineProps<{
   state: DiveState
   self: DiverState | null
@@ -19,11 +18,6 @@ const emit = defineEmits<{ buy: [itemId: string], openPack: [] }>()
 const { bargainsOpen, closeBargains } = useDrawers()
 
 const credits = computed(() => props.self?.credits ?? 0)
-const opNumber = computed(() =>
-  catchUpOpsBehind(props.state.difficulty, props.state.settings?.variant ?? 'medium') + 1)
-const operationComplete = computed(() => props.state.phase === 'complete'
-  || (props.state.phase === 'rewards'
-    && props.state.missionInOperation >= missionsPerOperation(props.state.difficulty)))
 const closed = computed(() => bargainsClosedReason(props.state))
 const shelf = computed(() => (props.self ? bargainShelfFor(props.state, props.self) : []))
 // A deal is dealt at launch (and to every joiner); the lobby and old saves can
@@ -40,17 +34,33 @@ const packOpen = ref(false)
 const packInstant = ref(false)
 const pendingPack = ref(false)
 
-const shelfBought = computed(() => Boolean(props.self?.bargain?.boughtItemId))
-const footNote = computed(() => {
-  if (closed.value) {
-    return 'Read-only'
+// One pick at a time, shelf or pack. A pick the engine no longer allows is no pick.
+const PACK = 'pack'
+const pickedId = ref<string | null>(null)
+const pick = computed(() => {
+  if (pickedId.value === PACK) {
+    return pack.value && packVerdict.value.allowed ? { verb: 'Open', price: pack.value.price, itemId: null } : null
   }
-  return shelfBought.value ? 'Shelf bought this mission' : 'Restocks every mission'
+  const item = shelf.value.find(entry => entry.slotId === pickedId.value)?.item
+  return item && verdict(pickedId.value!).allowed ? { verb: 'Buy', price: itemPrice(item), itemId: item.id } : null
+})
+const anyForSale = computed(() => packVerdict.value.allowed || shelf.value.some(entry => verdict(entry.slotId).allowed))
+// What stands where the button would be when there is nothing to press.
+const standing = computed(() => {
+  if (closed.value) {
+    return closed.value
+  }
+  if (!hasDeal.value) {
+    return 'Shelf not dealt yet'
+  }
+  if (anyForSale.value) {
+    return ''
+  }
+  return props.self?.bargain?.boughtItemId ? 'Restocks next mission' : packVerdict.value.reason ?? ''
 })
 
 // A purchase round-trips through the engine, so open the reveal when the stored
-// pull lands, not when the button is pressed. The counter stays mounted under
-// the desktop stage; a phone gets both as full-screen layers.
+// pull lands, not when the button is pressed. The counter stays mounted under it.
 watch(() => packs.value.length, (count, previous) => {
   if (count > previous && pendingPack.value) {
     pendingPack.value = false
@@ -73,6 +83,10 @@ watch(() => props.state.phase, (phase, previous) => {
   }
 })
 
+watch(bargainsOpen, () => {
+  pickedId.value = null
+})
+
 onBeforeUnmount(closeBargains)
 
 function showPack(instant: boolean): void {
@@ -80,8 +94,23 @@ function showPack(instant: boolean): void {
   packOpen.value = true
 }
 
-function buyPack(): void {
-  if (!packVerdict.value.allowed) {
+function toggle(id: string): void {
+  pickedId.value = pickedId.value === id ? null : id
+}
+
+const shelfEl = useTemplateRef<HTMLElement>('shelfEl')
+
+// Spending drops the pick, so a second press can never buy twice. The button
+// goes with it, so focus moves to the shelf rather than out of the sheet.
+function buy(): void {
+  if (!pick.value) {
+    return
+  }
+  const { itemId } = pick.value
+  pickedId.value = null
+  shelfEl.value?.focus()
+  if (itemId) {
+    emit('buy', itemId)
     return
   }
   pendingPack.value = true
@@ -110,134 +139,95 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
 </script>
 
 <template>
-  <AppDialog
+  <AppDrawer
     v-model:open="bargainsOpen"
     title="Brasch's Bargains"
-    description="Samples become credits. Brasch sells gear between missions."
-    size="xl"
-    hide-title
-    :show-close="false"
+    side="bottom"
     :dismissible="!packOpen"
-    fullscreen="mobile"
-    content-class="brasch-dialog"
+    :content-class="closed ? 'shop-sheet shut' : 'shop-sheet'"
   >
-    <div
-      class="shop"
-      :class="{ locked: closed }"
-    >
-      <span
-        class="shop-grid"
-        aria-hidden="true"
-      />
-
+    <template #head>
       <header class="shop-head">
-        <div class="shop-sign">
-          <span class="shop-kicker">
-            Operation {{ opNumber }}
-            <template v-if="operationComplete">· Complete</template>
-            <template v-else>· Mission {{ state.missionInOperation }}</template>
-          </span>
-          <h2 class="shop-title">
-            <BraschSign />
-          </h2>
-        </div>
-
-        <div
-          class="shop-purse"
-          role="img"
-          :aria-label="`${credits} credits`"
+        <DrawerTitle
+          as="h2"
+          class="shop-title"
         >
-          <IconCredit />
-          <b class="shop-purse-num disp">{{ credits }}</b>
-          <span class="shop-purse-word">credits</span>
-        </div>
-
-        <DialogClose
-          v-if="!packOpen"
-          as-child
+          <BraschSign :unlit="Boolean(closed)" />
+        </DrawerTitle>
+        <CreditAmount
+          class="shop-purse disp"
+          :value="credits"
+        />
+        <DrawerClose
+          class="shop-x"
+          aria-label="Close Brasch's Bargains"
         >
-          <button
-            class="shop-x"
-            type="button"
-            aria-label="Close Brasch's Bargains"
-          >
-            <Icon
-              name="lucide:x"
-              size="18"
-            />
-          </button>
-        </DialogClose>
+          <Icon name="lucide:x" />
+        </DrawerClose>
       </header>
+    </template>
 
-      <div
-        class="shop-rail"
-        aria-hidden="true"
-      />
-
-      <div class="shop-scroll">
-        <AppBanner
-          v-if="closed"
-          tone="locked"
-        >
-          {{ closed }}
-        </AppBanner>
-
-        <div
-          v-if="hasDeal"
-          class="shop-body"
-        >
-          <ul
-            class="shelf"
-            :style="{ '--cols': Math.max(1, shelf.length + (pack ? 1 : 0)) }"
-            aria-label="Brasch's shelf"
-          >
-            <BraschShelfSlot
-              v-for="entry in shelf"
-              :key="entry.slotId"
-              :entry="entry"
-              :verdict="verdict(entry.slotId)"
-              @buy="entry.item && emit('buy', entry.item.id)"
-            />
-
-            <BraschArmorPack
-              v-if="pack"
-              :offer="pack"
-              :packs="packs"
-              :last-pull="lastPull"
-              :verdict="packVerdict"
-              @buy="buyPack"
-              @view="viewPack"
-            />
-          </ul>
-
-          <div
-            class="shelf-lip"
-            aria-hidden="true"
+    <div
+      class="bay"
+      :class="{ shut: closed }"
+    >
+      <ul
+        ref="shelfEl"
+        class="shelf"
+        :class="{ many: shelf.length > 3 }"
+        tabindex="-1"
+        aria-label="Brasch's shelf"
+      >
+        <template v-if="hasDeal">
+          <BraschShelfSlot
+            v-for="(entry, index) in shelf"
+            :key="entry.slotId"
+            class="place"
+            :style="{ '--i': index }"
+            :entry="entry"
+            :verdict="verdict(entry.slotId)"
+            :selected="pick !== null && pickedId === entry.slotId"
+            :shut="Boolean(closed)"
+            @choose="toggle(entry.slotId)"
           />
-        </div>
-
-        <p
-          v-else-if="!closed"
-          class="shop-empty"
-        >
-          Brasch hasn't dealt your shelf yet.
-        </p>
-      </div>
-
-      <footer class="shop-foot">
-        <span class="shop-foot-note">
-          <IconCredit v-if="!closed" />
-          {{ footNote }}
-        </span>
-        <span
-          v-if="!closed"
-          class="shop-foot-rule"
-        >
-          One shelf buy per mission · Packs stack
-        </span>
-      </footer>
+          <BraschArmorPack
+            v-if="pack"
+            class="place"
+            :style="{ '--i': shelf.length }"
+            :offer="pack"
+            :last-pull="lastPull"
+            :verdict="packVerdict"
+            :selected="pick !== null && pickedId === PACK"
+            :shut="Boolean(closed)"
+            @choose="toggle(PACK)"
+            @view="viewPack"
+          />
+        </template>
+        <li
+          v-for="n in hasDeal ? 0 : 4"
+          :key="n"
+          class="place bare"
+          aria-hidden="true"
+        />
+      </ul>
+      <BraschShutter v-if="closed" />
     </div>
-  </AppDialog>
+
+    <template #foot>
+      <DiveFoot
+        class="shop-foot"
+        label="Pick one"
+        :locked="!pick"
+        :waiting="standing"
+        @go="buy"
+      >
+        <span
+          v-if="pick"
+          class="buy"
+        >{{ pick.verb }} <CreditAmount :value="pick.price" /></span>
+      </DiveFoot>
+    </template>
+  </AppDrawer>
 
   <BraschPackReveal
     :open="packOpen"
@@ -250,244 +240,103 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
 </template>
 
 <style scoped>
-/* The counter owns the whole dialog surface. */
-:global(.app-dialog.brasch-dialog) {
-  width: min(72rem, calc(100vw - 2rem));
-  max-height: min(90vh, 880px);
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--line-3));
+/* The sheet teleports, so its own box is reached globally. The brass rail the
+   shop's sign stands on is the counter's leading edge. */
+:global(.drawer.shop-sheet) {
+  container: shop / inline-size;
+  max-height: 92dvh;
   border-top: 0;
-  background: var(--ground);
-}
-:global(.app-dialog.brasch-dialog .app-dialog-body) {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.shop {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  color: var(--text);
   background:
-    radial-gradient(ellipse 72% 62% at 32% -12%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 68%),
-    radial-gradient(ellipse 50% 40% at 92% 18%, color-mix(in srgb, var(--orange) 8%, transparent), transparent 70%),
-    linear-gradient(180deg, #12140d 0%, #0b0c09 58%, #080906 100%);
+    repeating-linear-gradient(90deg, transparent 0 9px, var(--ground) 9px 10px) 0 0 / 100% 5px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--gold) 62%, var(--line-3)) 0 0) 0 0 / 100% 5px no-repeat,
+    radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--gold) 13%, transparent), transparent 75%),
+    var(--ground);
 }
-.shop-grid {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--khaki) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--khaki) 4%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 85% 72% at 50% 34%, #000, transparent 82%);
-  opacity: 0.55;
+:global(.drawer.shop-sheet.shut) {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9px, var(--ground) 9px 10px) 0 0 / 100% 5px no-repeat,
+    linear-gradient(var(--line-3) 0 0) 0 0 / 100% 5px no-repeat,
+    var(--ground);
 }
+:global(.drawer.shop-sheet .drawer-grip) { margin-top: 13px; }
+:global(.drawer.shop-sheet .drawer-body) { padding: 0; }
 
-/* -- the sign ------------------------------------------------------------- */
-.shop-head {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(12px, 2vw, 28px);
-  padding:
-    clamp(16px, 2.2vw, 26px)
-    clamp(16px, 2.4vw, 30px)
-    clamp(10px, 1.4vw, 16px);
-}
-.shop-sign {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.shop-kicker {
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-.shop-title {
-  display: grid;
-  margin: 0;
-  font-size: clamp(30px, 4vw, 48px);
-}
+.shop-head,
+.shelf,
+.shop-foot { width: min(100% - 2 * var(--pad-page), 1240px); margin-inline: auto; }
 
+.shop-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 10px 0 16px; }
+.shop-title { min-width: 0; margin: 0 auto 0 0; font-size: 48px; line-height: 1; }
 .shop-purse {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-left: auto;
-  padding: 6px 14px 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line-3));
+  flex: none;
+  height: 48px;
+  padding: 0 16px;
   background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold) 7%, transparent) 0 6px, transparent 6px 14px),
-    color-mix(in srgb, var(--gold) 5%, var(--rail));
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold) 12%, transparent) 0 6px, transparent 6px 14px),
+    color-mix(in srgb, var(--gold) 9%, var(--rail));
   color: var(--gold);
+  font-size: 28px;
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
-.shop-purse :deep(.credit-mark) {
-  width: 20px;
-  height: 20px;
-  align-self: center;
-}
-.shop-purse-num {
-  font-size: clamp(24px, 2.6vw, 34px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 30%, transparent);
-}
-.shop-purse-word {
-  color: var(--khaki);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
+:global(.shop-sheet.shut .shop-purse) { background: var(--rail); color: var(--muted); }
 .shop-x {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line-3);
-  background: color-mix(in srgb, var(--ground) 70%, transparent);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--khaki);
+  font-size: 24px;
   cursor: pointer;
 }
-.shop-x:hover { color: var(--gold); border-color: var(--gold); }
+.shop-x:hover { color: var(--gold); }
 
-/* A brass rail under the sign, with hazard ticks at the ends. */
-.shop-rail {
-  flex-shrink: 0;
-  height: 4px;
-  margin: 0 clamp(16px, 2.4vw, 30px);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 9px, color-mix(in srgb, var(--gold) 55%, transparent) 9px 10px),
-    linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 55%, var(--line-3)) 18%, color-mix(in srgb, var(--gold) 55%, var(--line-3)) 82%, transparent);
-  opacity: 0.75;
-}
-
-.shop-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: clamp(12px, 1.6vw, 20px) clamp(16px, 2.4vw, 30px) clamp(10px, 1.4vw, 14px);
-}
-
-.shop-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.shop-empty {
-  margin: 0;
-  padding: 24px 0;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  text-align: center;
-}
-
-/* -- the shelf ------------------------------------------------------------ */
+.bay { position: relative; padding-block: 14px; }
+.bay.shut { padding-bottom: 40px; }
 .shelf {
-  --gap: clamp(12px, 1.5vw, 20px);
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  gap: var(--gap);
-  width: 100%;
-  max-width: calc(var(--cols, 3) * 210px + (var(--cols, 3) - 1) * var(--gap));
-  margin: 0 auto;
-  padding: 0 6px 2px;
-  list-style: none;
-}
-.shelf-lip {
-  height: 10px;
-  margin: -2px 0 8px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, var(--line-3)), transparent 46%),
-    linear-gradient(90deg, transparent, var(--line-4) 8%, var(--line-4) 92%, transparent);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
-  opacity: 0.9;
-}
-
-@media (max-width: 900px) {
-  .shelf { --gap: 12px; }
-}
-@media (max-width: 720px) {
-  .shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: none;
-  }
-}
-
-/* -- the counter's foot --------------------------------------------------- */
-.shop-foot {
+  --cols: 4;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding:
-    10px
-    clamp(16px, 2.4vw, 30px)
-    max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid color-mix(in srgb, var(--gold) 14%, var(--line-1));
-  background: color-mix(in srgb, var(--ground) 82%, transparent);
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
 }
-.shop-foot-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.shelf.many { --cols: 6; }
+.place {
+  width: min(224px, (100% - (var(--cols) - 1) * 14px) / var(--cols));
+  height: clamp(250px, 40dvh, 340px);
+  animation: deal 0.4s var(--ease-out) calc(120ms + var(--i, 0) * 45ms) backwards;
 }
-.shop-foot-note :deep(.credit-mark) { width: 14px; height: 14px; color: var(--gold); }
-.shop-foot-rule { color: var(--dim); }
+.bare { background: var(--rail); box-shadow: inset 0 0 0 1px var(--line-1); }
 
-/* -- phone takeover ------------------------------------------------------- */
-@media (max-width: 1020px) {
-  :global(.app-dialog.brasch-dialog) {
-    width: 100vw;
-    height: 100dvh;
-    max-height: none;
-    border: 0;
-  }
-  .shop-head {
-    padding-top: max(16px, env(safe-area-inset-top));
-  }
-  .shop-foot {
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
+.shop-foot { flex: none; margin-top: 0; padding-bottom: 20px; background: none; }
+.shop-foot :deep(.hold) { line-height: 1.2; text-wrap: balance; }
+.buy { display: inline-flex; align-items: center; gap: 0.5em; }
+
+@container shop (max-width: 1000px) {
+  .shelf.many { --cols: 3; }
+  .shop-title { font-size: 38px; }
 }
-@media (max-width: 620px) {
-  .shop-head {
-    position: relative;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .shop-title { font-size: 30px; padding-right: 42px; }
-  .shop-purse { order: 3; margin-left: 0; }
-  .shop-x {
-    position: absolute;
-    top: max(14px, env(safe-area-inset-top));
-    right: 14px;
-    margin-left: 0;
-  }
-  .shop-foot-rule { display: none; }
-  .shop-foot-note { font-size: 10px; }
+@container shop (max-width: 700px) {
+  .shelf { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  .place { width: 100%; height: 90px; }
+  .shop-head { gap: 6px; padding: 8px 0 10px; }
+  .shop-title { font-size: min(26px, 6.5cqi); }
+  .shop-title :deep(b) { display: block; }
+  .shop-purse { height: 40px; padding: 0 12px; font-size: 21px; }
+  .bay { padding-block: 6px; }
+  .bay.shut { padding-bottom: 32px; }
+  .shop-foot { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; padding: 10px 0 12px; }
 }
 
-.locked .shop-grid { opacity: 0.3; }
+@keyframes deal { from { opacity: 0; translate: 0 28px; } }
+@media (prefers-reduced-motion: reduce) {
+  .place { animation: none; }
+}
 </style>

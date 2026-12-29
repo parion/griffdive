@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign } from './helpers'
+import { dismissWarbondIntro, fileCallsign, expectShopShut } from './helpers'
 
 test('Griffdive Achieved shows the run record', async ({ page }) => {
   await page.goto('/')
@@ -65,17 +65,9 @@ test('an ended crusade lands on the same record with the file closed', async ({ 
   await expect(page.getByRole('button', { name: 'Delete save' })).toBeVisible()
   await expect(page.getByRole('button', { name: /endless mode/ })).toHaveCount(0)
 
-  // The closed run still opens Brasch's counter read-only.
+  // The closed run still opens Brasch's counter, shut for good.
   const sign = page.getByRole('button', { name: /Brasch's Bargains.*The crusade is over/ })
   await expect(sign).toBeVisible()
   await sign.click()
-  const shop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
-  await expect(shop.getByRole('status')).toContainText('The crusade is over')
-  expect(await shop.locator('.shelf .slot').count()).toBeGreaterThanOrEqual(3)
-  const firstBuy = shop.locator('.shelf .slot .card-hit').first()
-  await expect(firstBuy).toBeDisabled()
-  await expect(firstBuy).toHaveAttribute('title', 'The crusade is over')
-  await expect(shop.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
-  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
-  await expect(shop).toBeHidden()
+  await expectShopShut(page, 'The crusade is over')
 })

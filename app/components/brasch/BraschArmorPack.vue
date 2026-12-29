@@ -1,198 +1,129 @@
 <script setup lang="ts">
 import type { Item } from '~~/shared/data/types'
 import type { ArmorPackOffer } from '~~/shared/engine/selectors'
-import type { ArmorPackDeal } from '~~/shared/engine/types'
+import { NOT_ENOUGH_CREDITS } from '~~/shared/engine/selectors'
 
-// The Armor Pack is the last card on the shelf, not a banner under it: three
-// mini card backs fanned like the reveal's hand, sealed stock among the named
-// items. It shares BraschBargainCard's header, price and hit target; the count
-// and replay controls are the only extras.
+// The Armor Pack is the last card on the shelf: as many sealed backs as it
+// deals, fanned like the reveal's hand, and a price that climbs.
 const props = defineProps<{
   offer: ArmorPackOffer
-  packs: ArmorPackDeal[]
   lastPull: Item[]
   verdict: { allowed: boolean, reason: string | null }
+  selected: boolean
+  shut: boolean
 }>()
 
-const emit = defineEmits<{ buy: [], view: [] }>()
+const emit = defineEmits<{ choose: [], view: [] }>()
 
 const complete = computed(() => props.offer.available === 0)
-const nextNumber = computed(() => props.packs.length + 1)
-const hasPull = computed(() => props.packs.length > 0 && props.lastPull.length > 0)
-const packName = computed(() =>
-  complete.value ? 'Collection complete' : `${props.offer.size} armor passive${props.offer.size === 1 ? '' : 's'}`)
+const look = computed(() => {
+  if (props.shut || complete.value) {
+    return 'off'
+  }
+  return props.verdict.allowed ? 'live' : 'blocked'
+})
+const tag = computed(() => {
+  if (complete.value) {
+    return 'All owned'
+  }
+  return look.value === 'blocked' && props.verdict.reason !== NOT_ENOUGH_CREDITS ? props.verdict.reason ?? '' : ''
+})
+const label = computed(() => {
+  if (complete.value) {
+    return `Armor Pack, ${props.verdict.reason ?? tag.value}`
+  }
+  const passives = `${props.offer.size} armor passive${props.offer.size === 1 ? '' : 's'}`
+  const price = `${props.offer.price} credits, then ${props.offer.nextPrice}`
+  return ['Armor Pack', passives, tag.value || price, look.value === 'blocked' && !tag.value && props.verdict.reason]
+    .filter(Boolean).join(', ')
+})
 </script>
 
 <template>
-  <BraschBargainCard
+  <BraschCard
     class="pack-card"
-    :class="{ complete }"
-    kind="Armor Pack"
-    :name="packName"
-    :price="complete ? null : offer.price"
-    :status="complete ? 'complete' : 'open'"
-    accent="gold"
-    :disabled="!verdict.allowed"
-    :reason="verdict.reason"
-    :purchases="packs.length"
-    :buy-aria-label="`Open Armor Pack ${nextNumber} for ${offer.price} credits`"
-    buy-label="Open"
-    aria-label="Brasch's Armor Pack"
-    @buy="emit('buy')"
+    name="Armor Pack"
+    :label="label"
+    :mark="complete ? '' : `×${offer.size}`"
+    :look="look"
+    :price="offer.price"
+    :next-price="offer.nextPrice"
+    :tag="tag"
+    :selected="selected"
+    :purchases="offer.packsOpened"
+    @choose="emit('choose')"
   >
-    <template #stage>
+    <span
+      class="fan"
+      aria-hidden="true"
+    >
       <span
-        class="pack-art"
-        role="img"
-        aria-label="Armor Pack card backs"
-      >
-        <span
-          class="mini one"
-          aria-hidden="true"
-        ><AppBrandMark :size="20" /></span>
-        <span
-          class="mini two"
-          aria-hidden="true"
-        ><AppBrandMark :size="20" /></span>
-        <span
-          class="mini three"
-          aria-hidden="true"
-        ><AppBrandMark :size="20" /></span>
-      </span>
-    </template>
-
-    <template #detail>
-      <span
-        v-if="!complete"
-        class="pack-price-note"
-      >Price rises with each pack · next {{ offer.nextPrice }} credits</span>
-    </template>
-
-    <template #overlay>
-      <span
-        v-if="packs.length"
-        class="pack-count disp"
-        role="img"
-        :aria-label="`Packs bought: ${packs.length}`"
-      >Pack {{ packs.length }}</span>
+        v-for="i in offer.size || 3"
+        :key="i"
+        class="mini"
+        :style="{ '--o': i - ((offer.size || 3) + 1) / 2 }"
+      ><AppBrandMark :size="20" /></span>
+    </span>
+    <template #extra>
       <button
-        v-if="hasPull"
-        class="pack-replay"
+        v-if="lastPull.length && !shut"
+        class="replay"
         type="button"
-        title="View pull"
         aria-label="View the newest Armor Pack pull"
         @click="emit('view')"
       >
-        <Icon name="lucide:rotate-cw" />
+        Last pull
       </button>
     </template>
-  </BraschBargainCard>
+  </BraschCard>
 </template>
 
 <style scoped>
-/* Side stock keeps a brighter foil wrap than the named items. */
-.pack-card::before {
-  border-color: color-mix(in srgb, var(--gold) 44%, transparent);
-  background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold) 7%, transparent) 0 8px, transparent 8px 18px),
-    color-mix(in srgb, var(--gold) 3%, var(--rail));
-}
-
-/* The three card backs are the product. They fan like the reveal's hand, clean
-   and small: the Griffdive mark does the branding, no label copy. */
+.fan { position: absolute; inset: 26% 0 0; isolation: isolate; }
 .mini {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: 48%;
   display: grid;
   place-items: center;
-  width: 40%;
+  z-index: calc(3 - max(var(--o), -1 * var(--o)));
+  height: 72%;
   aspect-ratio: 5 / 7;
   border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--line-3));
   background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold) 9%, transparent) 0 5px, transparent 5px 12px),
     radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%),
     linear-gradient(160deg, #2b2918, #0a0b08 65%);
   color: var(--gold);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
-  translate: -50% -50%;
+  translate: calc(-50% + var(--o) * 30%) -50%;
+  rotate: calc(var(--o) * 13deg);
   transition: rotate var(--dur-med) var(--ease-out), translate var(--dur-med) var(--ease-out);
 }
-.pack-art {
-  position: absolute;
-  inset: 0;
-}
-.mini::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-}
-.mini :deep(svg) {
-  width: 58%;
-  height: auto;
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--gold) 45%, transparent));
-}
-.mini.one { z-index: 1; rotate: -15deg; translate: -72% -50%; }
-.mini.two { z-index: 3; translate: -50% -54%; }
-.mini.three { z-index: 2; rotate: 15deg; translate: -28% -50%; }
-.pack-card.actionable:hover .mini.one { rotate: -19deg; translate: -74% -50%; }
-.pack-card.actionable:hover .mini.two { translate: -50% -58%; }
-.pack-card.actionable:hover .mini.three { rotate: 19deg; translate: -26% -50%; }
-.pack-card.complete .mini {
-  border-color: var(--line-3);
-  color: var(--muted);
-  filter: grayscale(1);
-  opacity: 0.55;
-}
+.mini :deep(svg) { width: 58%; height: auto; }
+.pack-card.live:hover .mini { rotate: calc(var(--o) * 18deg); translate: calc(-50% + var(--o) * 36%) -50%; }
 
-.pack-count {
+.replay {
   position: absolute;
-  right: 4px;
-  top: 6px;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  min-height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--gold);
-  background: var(--ground);
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 25%, transparent);
-}
-.pack-price-note {
-  display: block;
-  min-height: 2.4em;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.2;
-  text-align: center;
-}
-.pack-replay {
-  position: absolute;
-  left: 4px;
-  top: 6px;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line-3));
-  background: color-mix(in srgb, var(--ground) 80%, transparent);
+  top: 0;
+  left: 0;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
   color: var(--khaki);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
 }
-.pack-replay:hover { color: var(--gold); border-color: var(--gold); }
-.pack-replay :deep(svg) { width: 12px; height: 12px; }
+.replay:hover { color: var(--gold); }
 
+@container shop (max-width: 700px) {
+  .fan { inset: 6% 0; }
+  .replay { inset: auto 58px 0 auto; padding: 0 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .mini { transition: none; }
-  .pack-card.actionable:hover .mini.one { rotate: -15deg; translate: -72% -50%; }
-  .pack-card.actionable:hover .mini.two { translate: -50% -54%; }
-  .pack-card.actionable:hover .mini.three { rotate: 15deg; translate: -28% -50%; }
 }
 </style>
