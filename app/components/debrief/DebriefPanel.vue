@@ -51,4 +51,7 @@ header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .phone header { display: block; }
 .phone .panel-title { font-size: 13px; }
 .phone .hint { font-size: 12px; }
+@media (max-height: 739px) {
+  .panel.phone { gap: 4px; padding-block: 4px 6px; }
+}
 </style>

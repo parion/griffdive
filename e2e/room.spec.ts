@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
-import { bankFirst, dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief, swearFirst } from './helpers'
 
 async function leaveDive(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Session menu' }).click()
@@ -117,9 +117,9 @@ test('two divers sync one dive; late joiner gets the snapshot', async ({ browser
 
   // Both swear a pact — the dive only starts once the whole squad is in. A hand
   // is local: a teammate locking in syncs the room but must not clear yours.
-  await pageA.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageA)
   await expect(pageA.locator('.condition[aria-pressed="true"]')).toHaveCount(1)
-  await pageB.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageB)
   await pageB.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(pageB.locator('.locked-row')).toBeVisible()
   await expect(pageA.locator('.condition[aria-pressed="true"]')).toHaveCount(1)
@@ -205,7 +205,7 @@ test('host kicks a stuck diver and the dive continues', async ({ browser }) => {
   await expect(pageB.getByText('You were removed from this dive by the host.')).toBeVisible()
 
   // …and the dive no longer waits on them: the host locks pacts alone.
-  await pageA.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageA)
   await pageA.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(pageA.getByRole('heading', { name: 'Hold the line' })).toBeVisible()
 

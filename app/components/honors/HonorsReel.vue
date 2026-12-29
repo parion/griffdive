@@ -213,7 +213,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .phone .row { padding: 0 30px 0 34px; }
 /* A short phone has no height for the neighbours. */
 @media (max-height: 739px) {
-  .phone { --row-h: 44px; --peek: 0; }
+  .phone { --row-h: 38px; --peek: 0; }
   .phone .view { mask-image: none; }
 }
 

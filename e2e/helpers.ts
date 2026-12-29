@@ -44,6 +44,13 @@ export async function dismissWarbondIntro(page: Page): Promise<void> {
   }
 }
 
+// Swears the first pact this diver can take. Aim at the name: a rule's glossary
+// words open their definition instead of swearing, and with some deals one sits
+// at the dead centre of the card, where a plain click lands.
+export async function swearFirst(page: Page): Promise<void> {
+  await page.locator('.condition:not([disabled])').first().locator('.condition-name').click()
+}
+
 // The wheel draw is random, and a rule the squad can't field (e.g. Oops, All
 // Airstrikes on the standard kit) disables "Take it" outright. Reroll the
 // directive until it is fieldable so the flow stays deterministic — the engine

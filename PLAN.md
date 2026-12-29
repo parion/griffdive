@@ -812,7 +812,7 @@ reducer tie/empty-award tests and the v14→v15 migration tests.
   `RESUME_MISSION` goes back, and `DEAL_REWARDS` is the only place a clear pays. The mid-operation
   climbs page, the squad draft board, Brasch's door and the Liberty's Cross band are gone. After
   playtesting that build, three things came back in smaller form: sample sliders (time slides too), the squad's loot under
-  your own, and a line to Brasch's Bargains once loot is banked. No schema
+  your own, and a button to Brasch's Bargains once loot is banked. No schema
   or engine-version bump: no field was added, and a room caught mid-draft keeps its `offerSeed`.
 - **Debrief replaces the post-draft stats check (N53, 2026-11-15).** Squad Honors and the stats
   check moved from the climbs page to a squad-wide `DebriefStage` between the report and the roll;

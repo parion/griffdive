@@ -133,8 +133,8 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
             <template v-if="operationComplete">· Complete</template>
             <template v-else>· Mission {{ state.missionInOperation }}</template>
           </span>
-          <h2 class="shop-title disp">
-            Brasch's <b>Bargains</b>
+          <h2 class="shop-title">
+            <BraschSign />
           </h2>
         </div>
 
@@ -307,22 +307,9 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
   text-transform: uppercase;
 }
 .shop-title {
+  display: grid;
   margin: 0;
-  color: var(--khaki);
   font-size: clamp(30px, 4vw, 48px);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-.shop-title b {
-  color: var(--text);
-  font-weight: 800;
-  background: linear-gradient(180deg, #fff8d6 0%, var(--gold) 52%, #d9a91c 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 24%, transparent));
 }
 
 .shop-purse {
