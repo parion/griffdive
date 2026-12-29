@@ -21,6 +21,11 @@ Griffdive stands on the work of the Helldivers community. Thank you.
   order doesn't decode, setup falls back to the manual front picker. Griffdive is not affiliated
   with either project.
 
+## Interface icons
+
+- [Lucide](https://lucide.dev/) — ISC License, via `@iconify-json/lucide` and `@nuxt/icon`; only the
+  glyphs the app uses are bundled into the client.
+
 ## Stratagem icons
 
 - [Nvigneux/Helldivers-2-Stratagems-icons-svg](https://github.com/nvigneux/Helldivers-2-Stratagems-icons-svg).
@@ -47,8 +52,10 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 
 ## Platform marks
 
-- Steam logo mark (`IconSteam.vue`): [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a
-  trademark of Valve Corporation; the mark labels the host's Steam lobby link only.
+- Steam and Ko-fi logo marks (`simple-icons:steam`, `simple-icons:kofi`):
+  [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a trademark of Valve Corporation; the
+  mark labels the host's Steam lobby link only. Ko-fi is a trademark of Ko-fi Labs; the mark labels
+  the tip link only.
 
 ## Fonts
 

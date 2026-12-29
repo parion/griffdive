@@ -81,7 +81,7 @@ const kinds = computed(() => {
           @update:model-value="emit('edit', { ...report, timePct: $event })"
         >
           <template #icon>
-            <IconClock />
+            <Icon name="lucide:clock" />
           </template>
         </DebriefSlider>
         <!-- For the eye: every slider already carries its full name. -->

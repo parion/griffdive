@@ -205,15 +205,10 @@ function tileLabel(item: Item): string {
                 @click="emit('claimCache', cache.ownerId)"
               >
                 Claim kit
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  aria-hidden="true"
-                ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                <Icon
+                  name="lucide:arrow-right"
+                  size="16"
+                />
               </button>
             </li>
           </ul>

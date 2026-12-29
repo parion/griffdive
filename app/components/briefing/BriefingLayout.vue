@@ -206,15 +206,10 @@ function submit(): void {
         :disabled="!canSubmit"
       >
         <span class="disp">{{ ctaLabel }}</span>
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          aria-hidden="true"
-        ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        <Icon
+          name="lucide:arrow-right"
+          size="20"
+        />
       </button>
     </DefineActs>
     <form
@@ -573,15 +568,10 @@ function submit(): void {
                   @click="goToStep(steps[i + 1]!.id, false)"
                 >
                   Next · {{ STEP_META[steps[i + 1]!.id].label }}
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.6"
-                    aria-hidden="true"
-                  ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  <Icon
+                    name="lucide:arrow-right"
+                    size="14"
+                  />
                 </button>
               </div>
               <BriefingPreview

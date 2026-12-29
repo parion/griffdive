@@ -240,17 +240,10 @@ function lockNow(): void {
         @click="lockNow"
       >
         {{ ctaLabel }}
-        <svg
-          width="22"
-          height="14"
-          viewBox="0 0 22 14"
-          aria-hidden="true"
-        >
-          <path
-            d="M0 0h5l7 7-7 7H0l7-7zM10 0h5l7 7-7 7h-5l7-7z"
-            fill="currentColor"
-          />
-        </svg>
+        <Icon
+          name="lucide:chevrons-right"
+          size="20"
+        />
       </button>
       <div
         v-else

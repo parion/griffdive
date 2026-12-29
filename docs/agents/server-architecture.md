@@ -74,7 +74,7 @@ app/
                    BraschPackReveal — the sealed-pack fan), credit/ (CreditAmount),
                    feedback/ (FeedbackSheet — the no-account feedback form, see Feedback inbox),
                    steam/ (SteamLobbyBar/Box), codex/ (CodexBrowser, CodexDrawer), warbond/
-                   (WarbondBrowser, WarbondDrawer, WarbondPicker), item/ (ItemCard,
+                   (WarbondBrowser, WarbondDrawer), item/ (ItemCard,
                    ItemTierBadge), icon/ (Icon* glyphs),
                    app/ (themed Reka primitives and app chrome: AppDialog — the modal shell,
                    `size` plus a `fullscreen` mode for phone takeovers, AppDrawer — the
@@ -497,6 +497,6 @@ Griffdive relays that link — the host pastes it, every seated diver clicks it 
   server re-validates; a non-link is refused (`bad-action`) before it reaches storage.
 - **Presentation:** `SteamLobbyBox` sits under the squad strip in the dive's left rail (room mode
   only) — a Steam-blue join card that opens the deep link (the OS asks before launching Steam),
-  plus copy/change/clear. The `IconSteam` mark comes from Simple Icons (CC0).
+  plus copy/change/clear. The Steam mark comes from Simple Icons (CC0).
 - **Undecorated by the engine:** no TTL weight, no reroll economy, no game-rule bearing. It rides
   `welcome`/`state` snapshots like `saved`.

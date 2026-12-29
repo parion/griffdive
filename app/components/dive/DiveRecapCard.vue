@@ -96,15 +96,10 @@ async function download(): Promise<void> {
       @click="download"
     >
       Download recap (PNG)
-      <svg
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        aria-hidden="true"
-      ><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+      <Icon
+        name="lucide:download"
+        size="17"
+      />
     </button>
     <span
       class="sr-only"

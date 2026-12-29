@@ -262,15 +262,10 @@ function presenceLabel(dive: OnlineDive): string {
               :aria-label="`Export ${save.slotName}`"
               @click="emit('exportSession', save.roomCode)"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              ><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+              <Icon
+                name="lucide:download"
+                size="16"
+              />
             </button>
             <button
               class="icon-btn rc-icon danger"
@@ -278,15 +273,10 @@ function presenceLabel(dive: OnlineDive): string {
               :aria-label="`Delete ${save.slotName}`"
               @click="emit('removeSession', save.roomCode)"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                aria-hidden="true"
-              ><path d="M6 6l12 12M18 6L6 18" /></svg>
+              <Icon
+                name="lucide:x"
+                size="16"
+              />
             </button>
           </span>
         </div>
@@ -353,15 +343,10 @@ function presenceLabel(dive: OnlineDive): string {
               :aria-label="`Export ${doc.slotName}`"
               @click="emit('exportSlot', id)"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              ><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+              <Icon
+                name="lucide:download"
+                size="16"
+              />
             </button>
             <button
               class="icon-btn rc-icon danger"
@@ -369,15 +354,10 @@ function presenceLabel(dive: OnlineDive): string {
               :aria-label="`Delete ${doc.slotName}`"
               @click="emit('removeSlot', id)"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                aria-hidden="true"
-              ><path d="M6 6l12 12M18 6L6 18" /></svg>
+              <Icon
+                name="lucide:x"
+                size="16"
+              />
             </button>
           </span>
         </div>

@@ -83,7 +83,7 @@ const packName = computed(() =>
         aria-label="View the newest Armor Pack pull"
         @click="emit('view')"
       >
-        <IconRefresh />
+        <Icon name="lucide:rotate-cw" />
       </button>
     </template>
   </BraschBargainCard>

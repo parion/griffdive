@@ -34,8 +34,8 @@ const emit = defineEmits<{
 }>()
 
 const MODES: readonly { id: CrusadeMode, name: string, note: string }[] = [
-  { id: 'seaf', name: 'SEAF Support', note: 'Extra gear' },
-  { id: 'penance', name: 'Super Penance', note: 'No aid' },
+  { id: 'seaf', name: CRUSADE_MODE_LABELS.seaf, note: 'Extra gear' },
+  { id: 'penance', name: CRUSADE_MODE_LABELS.penance, note: 'No aid' },
 ]
 
 const cards = computed(() => VARIANTS.map((entry) => {
