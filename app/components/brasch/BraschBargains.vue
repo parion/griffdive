@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { DialogClose } from 'reka-ui'
-import { missionsPerOperation } from '~~/shared/engine/config'
+import { BARGAIN_PIN_COST, missionsPerOperation } from '~~/shared/engine/config'
 import { catchUpOpsBehind } from '~~/shared/engine/progression'
-import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem } from '~~/shared/engine/selectors'
+import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem, canPinItem } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 // Brasch's Bargains: a counter, not a page section. On desktop it is a wide
@@ -14,7 +14,7 @@ const props = defineProps<{
   self: DiverState | null
 }>()
 
-const emit = defineEmits<{ buy: [itemId: string], openPack: [] }>()
+const emit = defineEmits<{ buy: [itemId: string], openPack: [], pin: [itemId: string], unpin: [itemId: string] }>()
 
 const { bargainsOpen, closeBargains } = useDrawers()
 
@@ -35,6 +35,10 @@ const packVerdict = computed(() =>
 const packOpen = ref(false)
 const packInstant = ref(false)
 const pendingPack = ref(false)
+
+// A token is spent or forfeited either way, so both directions ask first.
+const pinAsk = ref<{ itemId: string, name: string, unpin: boolean } | null>(null)
+const tokens = computed(() => props.self?.rewardTokens ?? 0)
 
 const shelfBought = computed(() => Boolean(props.self?.bargain?.boughtItemId))
 const footNote = computed(() => {
@@ -57,6 +61,7 @@ watch(() => packs.value.length, (count, previous) => {
 watch(closed, (reason) => {
   if (reason) {
     packOpen.value = false
+    pinAsk.value = null
     closeBargains()
   }
 })
@@ -65,6 +70,7 @@ watch(() => props.state.phase, (phase, previous) => {
   if (phase !== previous) {
     packOpen.value = false
     pendingPack.value = false
+    pinAsk.value = null
     closeBargains()
   }
 })
@@ -103,6 +109,32 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
   }
   return canBuyItem(props.state, props.self, slot.item.id)
 }
+
+function pinVerdict(slotId: string): { allowed: boolean, reason: string | null } {
+  const slot = shelf.value.find(entry => entry.slotId === slotId)
+  if (!props.self || !slot?.item) {
+    return { allowed: false, reason: null }
+  }
+  return canPinItem(props.state, props.self, slot.item.id)
+}
+
+function askPin(item: { id: string, displayName: string }, unpin: boolean): void {
+  pinAsk.value = { itemId: item.id, name: item.displayName, unpin }
+}
+
+function confirmPin(): void {
+  const ask = pinAsk.value
+  if (!ask) {
+    return
+  }
+  if (ask.unpin) {
+    emit('unpin', ask.itemId)
+  }
+  else {
+    emit('pin', ask.itemId)
+  }
+  pinAsk.value = null
+}
 </script>
 
 <template>
@@ -113,7 +145,7 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
     size="xl"
     hide-title
     :show-close="false"
-    :dismissible="!packOpen"
+    :dismissible="!packOpen && !pinAsk"
     fullscreen="mobile"
     content-class="brasch-dialog"
   >
@@ -192,7 +224,10 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
               :key="entry.slotId"
               :entry="entry"
               :verdict="verdict(entry.slotId)"
+              :pin-verdict="pinVerdict(entry.slotId)"
               @buy="entry.item && emit('buy', entry.item.id)"
+              @pin="entry.item && askPin(entry.item, false)"
+              @unpin="entry.item && askPin(entry.item, true)"
             />
 
             <BraschArmorPack
@@ -222,10 +257,37 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
           v-if="!closed"
           class="shop-foot-rule"
         >
-          One shelf buy per mission · Packs stack
+          One shelf buy per mission · Packs stack · {{ tokens }} reward token{{ tokens === 1 ? '' : 's' }}
         </span>
       </footer>
     </div>
+  </AppDialog>
+
+  <AppDialog
+    :open="pinAsk !== null"
+    :title="pinAsk?.unpin ? 'Unpin this item?' : 'Pin this item?'"
+    :description="pinAsk?.unpin
+      ? `${pinAsk.name} can leave the shelf at the next restock. The token is not refunded.`
+      : `${pinAsk?.name} stays on your shelf until you buy it. Costs ${BARGAIN_PIN_COST} reward token; you hold ${tokens}.`"
+    size="sm"
+    @update:open="pinAsk = null"
+  >
+    <template #footer>
+      <button
+        class="btn"
+        type="button"
+        @click="pinAsk = null"
+      >
+        Cancel
+      </button>
+      <button
+        class="btn primary"
+        type="button"
+        @click="confirmPin"
+      >
+        {{ pinAsk?.unpin ? 'Unpin' : `Spend ${BARGAIN_PIN_COST} token` }}
+      </button>
+    </template>
   </AppDialog>
 
   <BraschPackReveal

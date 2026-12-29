@@ -1134,6 +1134,78 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
     expect(reduce(flush, { type: 'BUY_ITEM', playerId: 'p1', itemId: item.id })).not.toBe(flush)
   })
 
+  const tokened = (state: DiveState, rewardTokens = 1): DiveState =>
+    ({ ...state, divers: state.divers.map(diver => ({ ...diver, rewardTokens })) })
+
+  const restock = (state: DiveState, seed: number): DiveState =>
+    reduce({
+      ...state,
+      phase: 'rewards',
+      offerSeed: seed,
+      divers: state.divers.map(diver => ({ ...diver, rewardBanned: true })),
+    }, { type: 'ADVANCE' })
+
+  const shelfOf = (state: DiveState) => bargainShelfFor(state, requireDiver(state))
+
+  it('pins a shelf item for a token without moving the rest, and keeps it through restocks', () => {
+    let state = tokened(opened(freshState()), 2)
+    state = { ...state, difficulty: 7 }
+    const before = shelfOf(state)
+    const target = before.at(-1)!
+    state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: target.item!.id })
+    expect(requireDiver(state).rewardTokens).toBe(1)
+    expect(shelfOf(state).map(slot => slot.item?.id)).toEqual(before.map(slot => slot.item?.id))
+    expect(shelfOf(state).filter(slot => slot.pinned).map(slot => slot.slotId)).toEqual([target.slotId])
+    expect(reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: target.item!.id })).toBe(state)
+    for (const seed of [11, 22, 33]) {
+      state = restock(state, seed)
+      const shelf = shelfOf(state)
+      expect(shelf.find(slot => slot.slotId === target.slotId)).toMatchObject({ pinned: true, item: { id: target.item!.id } })
+      expect(new Set(shelf.map(slot => slot.item?.id)).size).toBe(shelf.length)
+    }
+  })
+
+  it('refuses a pin without a token or with the shop shut', () => {
+    const broke = opened(freshState())
+    const itemId = shelfOf(broke)[0]!.item!.id
+    expect(reduce(broke, { type: 'PIN_ITEM', playerId: 'p1', itemId })).toBe(broke)
+    const early = tokened(freshState())
+    expect(reduce(early, { type: 'PIN_ITEM', playerId: 'p1', itemId })).toBe(early)
+  })
+
+  it('pins a locked slot, and ends the pin once the item is bought', () => {
+    let state = tokened(rich(opened(freshState())))
+    const [first, second] = shelfOf(state)
+    state = reduce(state, { type: 'BUY_ITEM', playerId: 'p1', itemId: first!.item!.id })
+    state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: second!.item!.id })
+    expect(shelfOf(state)[1]).toMatchObject({ pinned: true, status: 'locked' })
+    state = restock(state, 11)
+    state = reduce(state, { type: 'BUY_ITEM', playerId: 'p1', itemId: second!.item!.id })
+    expect(shelfOf(state)[1]).toMatchObject({ status: 'bought', item: { id: second!.item!.id } })
+    state = restock(state, 22)
+    expect(requireDiver(state).bargain!.pins).toBeUndefined()
+  })
+
+  it('keeps a pinned item on show while its kind is held back', () => {
+    let state = tokened(rich({ ...freshState(), difficulty: 7 }))
+    const stratagems = shelfOf(state).filter(slot => slot.kind === 'stratagem')
+    const pinned = stratagems[1]!.item!.id
+    state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: pinned })
+    state = reduce(state, { type: 'BUY_ITEM', playerId: 'p1', itemId: stratagems[0]!.item!.id })
+    state = restock(state, 11)
+    expect(shelfOf(state).find(slot => slot.item?.id === pinned)).toMatchObject({ pinned: true, status: 'heldBack' })
+    expect(reduce(state, { type: 'BUY_ITEM', playerId: 'p1', itemId: pinned })).toBe(state)
+  })
+
+  it('unpins without refunding the token', () => {
+    let state = tokened(opened(freshState()))
+    const itemId = shelfOf(state)[0]!.item!.id
+    state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId })
+    state = reduce(state, { type: 'UNPIN_ITEM', playerId: 'p1', itemId })
+    expect(shelfOf(state).some(slot => slot.pinned)).toBe(false)
+    expect(requireDiver(state).rewardTokens).toBe(0)
+  })
+
   it('restocks every mission, holding a bought kind back until the next operation', () => {
     const playMission = (from: DiveState, seed: number): DiveState => {
       let state = reduce(from, { type: 'SPIN_WHEEL', seed })

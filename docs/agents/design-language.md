@@ -566,6 +566,10 @@ fanned in the Griffdive mark**, a crusade pack count, and a replay control for t
 phone every card, pack included, wraps into the same two-column shelf. A phase change closes the
 counter and its pack reveal before the squad moves on.
 
+Every named shelf card with stock carries a full-width **Pin · 1 token** control under its name,
+above the card's buy target; a pinned card shows it lit as **Pinned ✕**. Pinning and unpinning both
+confirm in a small `AppDialog`, and the foot of the counter shows the tokens held.
+
 Buying opens `BraschPackReveal` over the counter: on desktop a contained stage (the counter stays
 visible and inert underneath), on a phone the full screen. A sealed foil floats on a dark stage,
 tap/Enter tears it, a three-card deck appears, and each card flies out and flips into a hand fan.

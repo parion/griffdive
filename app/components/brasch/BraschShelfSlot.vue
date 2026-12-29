@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { itemImageUrl } from '~~/shared/data/images'
+import { BARGAIN_PIN_COST } from '~~/shared/engine/config'
 import { itemPrice } from '~~/shared/engine/rewards'
 import type { BargainShelfSlot } from '~~/shared/engine/selectors'
 
@@ -9,11 +10,14 @@ import type { BargainShelfSlot } from '~~/shared/engine/selectors'
 const props = defineProps<{
   entry: BargainShelfSlot
   verdict: { allowed: boolean, reason: string | null }
+  pinVerdict: { allowed: boolean, reason: string | null }
 }>()
 
-const emit = defineEmits<{ buy: [] }>()
+const emit = defineEmits<{ buy: [], pin: [], unpin: [] }>()
 
 const item = computed(() => props.entry.item)
+// A bought slot has nothing left to hold.
+const pinnable = computed(() => Boolean(item.value) && props.entry.status !== 'bought')
 const price = computed(() => (item.value ? itemPrice(item.value) : null))
 const accent = computed(() => item.value?.tier ?? 'c')
 const name = computed(() => item.value?.displayName ?? 'No stock')
@@ -52,6 +56,35 @@ const buyAriaLabel = computed(() => item.value && price.value !== null
       >—</span>
     </template>
 
+    <template
+      v-if="pinnable"
+      #detail
+    >
+      <button
+        v-if="entry.pinned"
+        class="slot-pin on"
+        type="button"
+        :aria-label="`Unpin ${name}`"
+        @click="emit('unpin')"
+      >
+        <Icon name="lucide:pin" />
+        Pinned
+        <Icon name="lucide:x" />
+      </button>
+      <button
+        v-else
+        class="slot-pin"
+        type="button"
+        :disabled="!pinVerdict.allowed"
+        :title="pinVerdict.reason ?? undefined"
+        :aria-label="`Pin ${name} for ${BARGAIN_PIN_COST} reward token`"
+        @click="emit('pin')"
+      >
+        <Icon name="lucide:pin" />
+        Pin · {{ BARGAIN_PIN_COST }} token
+      </button>
+    </template>
+
     <template #overlay>
       <span
         v-if="item"
@@ -63,6 +96,27 @@ const buyAriaLabel = computed(() => item.value && price.value !== null
 </template>
 
 <style scoped>
+/* Above the card's buy target, which covers everything else. */
+.slot-pin {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  margin-top: auto;
+  border: 1px solid var(--line-3);
+  background: color-mix(in srgb, var(--ground) 70%, transparent);
+  color: var(--khaki);
+  font: 700 10px var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.slot-pin:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.slot-pin.on { border-color: var(--gold); color: var(--gold); }
+.slot-pin:disabled { color: var(--dim); cursor: not-allowed; }
 .slot-art {
   position: relative;
   width: 82%;

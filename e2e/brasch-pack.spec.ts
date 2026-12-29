@@ -19,6 +19,7 @@ async function stockedDive(page: Page): Promise<void> {
     doc.state.difficulty = 4
     for (const diver of doc.state.divers) {
       diver.credits = 1000
+      diver.rewardTokens = 2
     }
     localStorage.setItem(key, JSON.stringify(index))
   })
@@ -165,4 +166,26 @@ test('the phone opens the counter and the pack fullscreen', async ({ browser }) 
   await expect(pack.locator('.pack-count')).toHaveText('Pack 1')
 
   await context.close()
+})
+
+test('a shelf item is pinned for a token after a confirm, and unpinned again', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await stockedDive(page)
+  await page.getByRole('button', { name: /Brasch's Bargains, 1000 credits/ }).click()
+  const shop = counter(page)
+  const slot = shop.locator('.shelf .slot').first()
+  const name = await slot.locator('.card-name').textContent()
+
+  await slot.getByRole('button', { name: /^Pin / }).click()
+  const ask = page.getByRole('dialog', { name: 'Pin this item?' })
+  await ask.getByRole('button', { name: 'Spend 1 token' }).click()
+  await expect(ask).toBeHidden()
+  await expect(slot.locator('.card-name')).toHaveText(name!)
+  await expect(shop).toContainText('1 reward token')
+  await page.screenshot({ path: 'test-results/brasch-pin.png' })
+
+  await slot.getByRole('button', { name: /^Unpin / }).click()
+  await page.getByRole('dialog', { name: 'Unpin this item?' }).getByRole('button', { name: 'Unpin' }).click()
+  await expect(slot.getByRole('button', { name: /^Pin / })).toBeEnabled()
+  await expect(shop).toContainText('1 reward token')
 })
