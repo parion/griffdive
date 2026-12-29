@@ -137,6 +137,11 @@ const title = computed(() => {
   transition: transform var(--dur-med) var(--ease-out), filter var(--dur-med);
 }
 .art-gear .art {
+  /* a percentage max-height doesn't bind inside the grid track, so tall art would be clipped */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: var(--sp-2) var(--sp-3);
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65)) brightness(1.18) contrast(1.08);
 }
