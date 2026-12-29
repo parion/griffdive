@@ -411,6 +411,11 @@ red-flash threshold. A round clear takes the whole stage for the intermission. M
 have no catalog art, so `app/utils/missionCallArt.ts` draws original glyphs in the catalog art's
 framed style; a spec keeps it in step with `MISSION_STRATAGEMS`.
 
+Sound is off until the player turns it on (it would play over the game and voice chat): the speaker
+in the cabinet's top left corner toggles it, and the device remembers. `useArcadeSound` synthesizes
+every cue (arrow, code, wrong arrow, round clear, target cleared, time out) from the run's changes;
+nothing is ever conveyed by sound alone.
+
 `StratagemHeroPad` is the touch d-pad: a cross of at least 64px cells firing on `pointerdown`
 (`touch-action: none`), beside the board on a phone held sideways, hidden on fine-pointer devices
 where the keyboard types. Input is arrows or WASD, and a controller's d-pad through the Gamepad API

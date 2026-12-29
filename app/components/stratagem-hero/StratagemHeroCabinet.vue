@@ -26,6 +26,17 @@ watch(() => props.misses, () => {
   wrongTimer = setTimeout(() => (wrong.value = false), WRONG_MS)
 })
 onBeforeUnmount(() => clearTimeout(wrongTimer))
+
+const sound = useArcadeSound()
+// A clicked toggle would keep focus, and the first arrow key would then ring it
+// for the rest of the run. Keyboard users (detail 0) keep their place.
+function toggleSound(event: MouseEvent): void {
+  sound.toggle()
+  if (event.detail > 0) {
+    (event.currentTarget as HTMLElement).blur()
+  }
+}
+watch(() => props.run, (next, previous) => sound.react(next, previous))
 </script>
 
 <template>
@@ -33,6 +44,15 @@ onBeforeUnmount(() => clearTimeout(wrongTimer))
     class="cabinet"
     :class="{ wrong: wrong && !over }"
   >
+    <button
+      type="button"
+      class="cabinet-sound"
+      aria-label="Sound"
+      :aria-pressed="sound.enabled.value"
+      @click="toggleSound"
+    >
+      <IconSound :on="sound.enabled.value" />
+    </button>
     <slot v-if="over" />
     <template v-else>
       <StratagemHeroBoard
@@ -58,6 +78,7 @@ onBeforeUnmount(() => clearTimeout(wrongTimer))
 
 <style scoped>
 .cabinet {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,6 +95,26 @@ onBeforeUnmount(() => clearTimeout(wrongTimer))
 /* Kept this dark on purpose: a brighter red would count as a red flash under
    WCAG 2.3.1 when misses come quickly. */
 .cabinet.wrong { background: #460a06; }
+
+/* Top left, across from the Redemption dialog's Close. */
+.cabinet-sound {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cabinet-sound svg { width: 22px; height: 22px; }
+.cabinet-sound:hover { color: var(--text); }
+.cabinet-sound[aria-pressed='true'] { color: var(--gold); }
 
 /* A phone on its side: the pad moves under the right thumb. */
 @media (orientation: landscape) and (max-height: 520px) {

@@ -16,7 +16,7 @@ online dive:
 - Recent room codes (the 12 most recent, forgotten after 30 days), and the seat id for each room you have joined (so a refresh keeps your seat).
 - Your diver name, your warbond declarations, the tier lists you make or import in the Tier Maker
   (and which one your next crusade uses), the Tier Maker's display settings (names on or off, tile
-  size), your Drill personal bests (score and rounds cleared per practice pool; no timestamps),
+  size), your Drill personal bests (score and rounds cleared per practice pool; no timestamps), whether arcade sound is on,
   and "you have seen the intro" flags. A tier list leaves the browser only if you host with
   it or share its link, JSON or file yourself. The standalone Tier Maker at `tiers.griffdive.com`
   keeps its own library in that site's storage; "Play it in Griffdive" carries a list to the main

@@ -201,7 +201,7 @@ Each phase lands shippable. Update the relevant `docs/agents/` files (commands, 
   hand-maintained with a coverage spec. Follow-ups: Redemption clear-rate telemetry by difficulty
   band (aggregate only) to tune *Martyrdom*'s risk slope; show codes on Kit/Armory cards; a
   "my loadout" Drill pool; an ephemeral spectator ping ("R4/9"); a "fastest redemption" honors
-  stat; synthesized arcade sound behind a mute toggle (awaiting the owner's OK); let the host open a run for a diver from the roster (the server already
+  stat; let the host open a run for a diver from the roster (the server already
   allows it). **Cabinet redesign (2026-12-22):** the first screen in the "Less is more"
   direction ([design-language.md](./design-language.md)) — no briefing, one full-screen stage,
   original mission-call icons.

@@ -32,6 +32,31 @@ test('drill: a wrong arrow restarts the code', async ({ page }) => {
   await expect(board).toHaveAttribute('data-code', code)
 })
 
+test('drill: sound is off until switched on, and stays on', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (when) {
+      document.documentElement.dataset.notes = String(Number(document.documentElement.dataset.notes ?? 0) + 1)
+      start.call(this, when)
+    }
+  })
+  const notes = () => page.evaluate(() => Number(document.documentElement.dataset.notes ?? 0))
+  await page.goto('/drill')
+  const board = page.locator('.board')
+  const sound = page.getByRole('button', { name: 'Sound' })
+  await expect(sound).toHaveAttribute('aria-pressed', 'false')
+  await startArcade(page, board)
+  expect(await notes()).toBe(0)
+
+  await sound.click()
+  await expect(sound).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(sound).toHaveAttribute('aria-pressed', 'true')
+  expect(await notes()).toBe(0)
+  await startArcade(page, board)
+  await expect.poll(notes).toBeGreaterThan(0)
+})
+
 test.describe('drill on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

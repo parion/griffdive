@@ -73,7 +73,7 @@
   The stratagem arcade is played for real: `e2e/arcade.ts` reads `data-code` off the board and
   types each arrow at a human pace (the replay refuses a machine-fast median gap).
   `drill.spec.ts` clears a round, keeps a personal best across a reload, restarts a code on a wrong
-  arrow and drives the touch d-pad on a phone; `redemption.spec.ts` pins Martyrdom onto a solo save
+  arrow, checks sound stays silent until switched on, and drives the touch d-pad on a phone; `redemption.spec.ts` pins Martyrdom onto a solo save
   (the wheel is random), closes and reopens the cabinet, clears round 3 and sees the next target climb
   to 4; a second test lets the timer run out and goes again. The engine side —
   round derivation, split-invariant timing, expiry at the edge, replay refusals and the

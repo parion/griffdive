@@ -201,6 +201,7 @@ const reached = computed(() => hero.run.value?.round ?? 1)
 
 .redemption-close {
   position: absolute;
+  z-index: 1;
   top: env(safe-area-inset-top);
   right: env(safe-area-inset-right);
   display: grid;

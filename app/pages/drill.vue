@@ -200,7 +200,7 @@ onMounted(arm)
   align-content: start;
 }
 
-.drill-cabinet { min-height: 540px; }
+.drill-cabinet { min-height: 540px; padding-top: 48px; }
 
 .result { margin: 0; color: var(--khaki); }
 .result b { color: var(--gold); }
