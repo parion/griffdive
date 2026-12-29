@@ -40,6 +40,8 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 - Codes: the stratagem tables on [helldivers.wiki.gg](https://helldivers.wiki.gg/wiki/Stratagems),
   cross-checked against [drizzer14/stratagem-hero](https://github.com/drizzer14/stratagem-hero)
   (MIT). Hand-maintained in `shared/data/stratagemCodes.ts`.
+- Which stratagems the ship's own cabinet deals:
+  [N4G](https://n4g.com/articles/helldivers-2-how-to-unlock-the-strategem-hero-minigame).
 - The Redemption / Drill arcade is modelled on Stratagem Hero, the arcade cabinet aboard the Super
   Destroyer in Helldivers 2 (Arrowhead Game Studios); drizzer14's web version showed how well it
   plays in a browser. Griffdive's arcade is its own code.

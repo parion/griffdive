@@ -7,7 +7,7 @@ import { hasLegalLoadout, pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
 import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -586,7 +586,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!diver || !current || !run || state.phase !== 'diving' || run.seed !== action.seed || !action.transcript) {
         return state
       }
-      const replay = heroReplay(run.seed, { targetRound: run.target }, action.transcript)
+      const replay = heroReplay(run.seed, redemptionHeroOptions(state.difficulty, run.target), action.transcript)
       if (!replay.ok || replay.run?.status !== 'cleared') {
         return state
       }

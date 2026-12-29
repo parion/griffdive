@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { REDEMPTION_TARGET_MAX } from './config'
-import { heroPerfectTranscript } from './hero'
+import { stratagems } from '../data/stratagems'
+import { CLASSIC_HERO_IDS, HERO_POOL, REINFORCE_ID } from '../data/stratagemCodes'
+import { MAX_DIFFICULTY, MIN_DIFFICULTY, REDEMPTION_TARGET_MAX } from './config'
+import { heroPerfectTranscript, heroRoundCodes } from './hero'
 import { createDiveState, reduce } from './reducer'
-import { diverValor, optionsLostFor, redemptionOf, redemptionTargetFor, reinforceBlockedFor, reinforceBlockersFor } from './selectors'
+import { diverValor, optionsLostFor, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor, reinforceBlockersFor } from './selectors'
 import type { DiveState, DiverState } from './types'
 
 function diving(): DiveState {
@@ -43,7 +45,7 @@ function host(state: DiveState): DiverState {
 function clearRun(state: DiveState, seed: number): DiveState {
   const begun = reduce(state, { type: 'BEGIN_REDEMPTION', playerId: 'p1', seed })
   const target = redemptionOf(host(begun)).run!.target
-  const transcript = heroPerfectTranscript(seed, { targetRound: target }, 120)
+  const transcript = heroPerfectTranscript(seed, redemptionHeroOptions(begun.difficulty, target), 120)
   return reduce(begun, { type: 'SUBMIT_REDEMPTION', playerId: 'p1', seed, transcript })
 }
 
@@ -73,6 +75,48 @@ describe('reinforceBlockedFor', () => {
     expect(redemptionTargetFor(state, twice)).toBe(state.difficulty + 2)
     const many = { ...host(state), redemption: { earned: 99, run: null } }
     expect(redemptionTargetFor(state, many)).toBe(REDEMPTION_TARGET_MAX)
+  })
+
+  it('never asks for more than round five, whatever the difficulty', () => {
+    const state = underMartyrdom()
+    const targets = [3, 5, 6, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }, host(state)))
+    expect(targets).toEqual([3, 5, 5, 5])
+  })
+})
+
+describe('redemptionHeroOptions', () => {
+  const vehicles = new Set(stratagems.filter(item => item.tags.includes('Vehicles')).map(item => item.id))
+  const dealtAt = (difficulty: number) => {
+    const dealt = new Set<string>()
+    for (let seed = 0; seed < 300; seed++) {
+      for (let round = 1; round <= REDEMPTION_TARGET_MAX; round++) {
+        heroRoundCodes(seed, round, redemptionHeroOptions(difficulty, REDEMPTION_TARGET_MAX)).forEach(id => dealt.add(id))
+      }
+    }
+    return dealt
+  }
+
+  it('deals only the ship cabinet\'s stratagems up to difficulty 5', () => {
+    expect(vehicles.size).toBeGreaterThan(0)
+    for (let difficulty = MIN_DIFFICULTY; difficulty <= 5; difficulty++) {
+      expect([...dealtAt(difficulty)].sort()).toEqual([...CLASSIC_HERO_IDS].sort())
+    }
+  })
+
+  it('opens every stratagem but the vehicles at 6, and the vehicles at 7', () => {
+    const all = HERO_POOL.map(entry => entry.id)
+    expect([...dealtAt(6)].sort()).toEqual(all.filter(id => !vehicles.has(id)))
+    for (let difficulty = 7; difficulty <= MAX_DIFFICULTY; difficulty++) {
+      expect([...dealtAt(difficulty)].sort()).toEqual(all)
+    }
+  })
+
+  it('still seals the target round with a lone Reinforce', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const codes = heroRoundCodes(seed, 3, redemptionHeroOptions(3, 3))
+      expect(codes.at(-1)).toBe(REINFORCE_ID)
+      codes.forEach((id, i) => expect(id).not.toBe(codes[i - 1]))
+    }
   })
 })
 
@@ -114,11 +158,11 @@ describe('Redemption actions', () => {
   it('refuses a submission that does not clear the committed run', () => {
     const begun = reduce(underMartyrdom(), { type: 'BEGIN_REDEMPTION', playerId: 'p1', seed: 5 })
     const target = redemptionOf(host(begun)).run!.target
-    const slow = heroPerfectTranscript(5, { targetRound: target }, 3_000)
+    const slow = heroPerfectTranscript(5, redemptionHeroOptions(begun.difficulty, target), 3_000)
     expect(reduce(begun, { type: 'SUBMIT_REDEMPTION', playerId: 'p1', seed: 5, transcript: slow })).toBe(begun)
-    const short = heroPerfectTranscript(5, { targetRound: target - 1 }, 120)
+    const short = heroPerfectTranscript(5, redemptionHeroOptions(begun.difficulty, target - 1), 120)
     expect(reduce(begun, { type: 'SUBMIT_REDEMPTION', playerId: 'p1', seed: 5, transcript: short })).toBe(begun)
-    const good = heroPerfectTranscript(5, { targetRound: target }, 120)
+    const good = heroPerfectTranscript(5, redemptionHeroOptions(begun.difficulty, target), 120)
     expect(reduce(begun, { type: 'SUBMIT_REDEMPTION', playerId: 'p1', seed: 6, transcript: good })).toBe(begun)
     expect(reduce(begun, { type: 'SUBMIT_REDEMPTION', playerId: 'p1', seed: 5, transcript: null })).toBe(begun)
     const unopened = underMartyrdom()

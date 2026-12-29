@@ -168,6 +168,34 @@ export function stratagemCode(id: string): string | null {
   return HERO_BY_ID.get(id)?.code ?? null
 }
 
+// What the ship's Stratagem Hero cabinet deals: the launch stratagems, which it
+// has never been updated past. Source: N4G's in-game list (April 2024). Two of
+// its mission calls, Prospecting Drill and Illumination Flare, aren't in ours.
+export const CLASSIC_HERO_IDS: readonly string[] = [
+  'reinforce', 'sosBeacon', 'superEarthFlag', 'uploadData', 'hellbomb',
+  'mg43machinegun', 'apw1antimaterielrifle', 'm105stalwart', 'eat17expendableantitank',
+  'gr8recoillessrifle', 'flam40flamethrower', 'ac8autocannon', 'rs422railgun', 'faf14spear',
+  'gl21grenadelauncher', 'las98lasercannon', 'arc3arcthrower',
+  'lift850jumppack', 'b1supplypack', 'axlas5rover', 'axar23guarddog',
+  'sh20ballisticshieldbackpack', 'sh32shieldgeneratorpack',
+  'eaglestrafingrun', 'eagleairstrike', 'eagleclusterbomb', 'eaglenapalmairstrike',
+  'eaglesmokestrike', 'eagle110mmrocketpods', 'eagle500kgbomb',
+  'orbitalprecisionstrike', 'orbitalgasstrike', 'orbitalemsstrike', 'orbitalsmokestrike',
+  'orbitalairburststrike', 'orbitalrailcannonstrike', 'orbitallaser', 'orbitalgatlingbarrage',
+  'orbital120mmhebarrage', 'orbital380mmhebarrage', 'orbitalwalkingbarrage',
+  'amg43machinegunsentry', 'ag16gatlingsentry', 'am12mortarsentry', 'aac8autocannonsentry',
+  'amls4xrocketsentry', 'am23emsmortarsentry',
+  'emg101hmgemplacement', 'fx12shieldgeneratorrelay', 'aarc3teslatower',
+  'md6antipersonnelminefield', 'md14incendiarymines',
+]
+
+const VEHICLE_IDS: ReadonlySet<string> = new Set(
+  stratagems.filter(item => item.tags.includes('Vehicles')).map(item => item.id))
+
+export const FOOT_HERO_IDS: readonly string[] = HERO_POOL
+  .map(entry => entry.id)
+  .filter(id => !VEHICLE_IDS.has(id))
+
 // Drill's practice filters: the catalog's four stratagem colors, plus the
 // mission calls.
 export type HeroCategory = 'all' | 'Supply' | 'Eagle' | 'Orbital' | 'Defense' | 'Mission'

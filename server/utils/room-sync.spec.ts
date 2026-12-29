@@ -4,7 +4,7 @@ import { createDiveState, reduce } from '~~/shared/engine/reducer'
 import { joinDiver } from '~~/shared/engine/room'
 import { createSaveDoc } from '~~/shared/engine/saves'
 import { heroPerfectTranscript } from '~~/shared/engine/hero'
-import { forfeitOptionsFor, pactOfferFor } from '~~/shared/engine/selectors'
+import { forfeitOptionsFor, pactOfferFor, redemptionHeroOptions } from '~~/shared/engine/selectors'
 import type { DiveState } from '~~/shared/engine/types'
 import { AWAY_GRACE_MS, CRUSADE_TTL_MS, HOST_RECONNECT_GRACE_MS, InvalidSaveError, ROOM_TTL_MS, RoomLimitError, censusRooms, createPeerDirectory, createRoom, createRoomFromSave, drainPeers, enforceSaveCap, loadRoom, markAwayIfOffline, processAction, processClose, processHello, processSave, processSetSteam, processUnsave, reapSilentPeers, sweepRooms } from './room-sync'
 import type { PeerLike, RoomKV, StoredRoom } from './room-sync'
@@ -329,11 +329,11 @@ describe('room-sync', () => {
     const target = opened.redemption!.run!.target
     expect(target).toBe(stored.state.difficulty)
 
-    const forged = heroPerfectTranscript(10, { targetRound: target }, 120)
+    const forged = heroPerfectTranscript(10, redemptionHeroOptions(stored.state.difficulty, target), 120)
     await processAction(kv, peers, joiner, { action: { type: 'SUBMIT_REDEMPTION', playerId: joinerId, seed: 9, transcript: forged } })
     expect((await loadRoom(kv, code))!.state.divers.find(diver => diver.id === joinerId)!.redemption?.earned).toBe(0)
 
-    const transcript = heroPerfectTranscript(9, { targetRound: target }, 120)
+    const transcript = heroPerfectTranscript(9, redemptionHeroOptions(stored.state.difficulty, target), 120)
     await processAction(kv, peers, joiner, { action: { type: 'SUBMIT_REDEMPTION', playerId: joinerId, seed: 9, transcript } })
     const room = (await loadRoom(kv, code))!
     expect(room.state.divers.find(diver => diver.id === joinerId)!.redemption).toEqual({ earned: 1, run: null })

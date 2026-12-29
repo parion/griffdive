@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HERO_POOL, MISSION_STRATAGEMS, REINFORCE_ID, STRATAGEM_CODES, heroStratagem } from './stratagemCodes'
+import { CLASSIC_HERO_IDS, HERO_POOL, MISSION_STRATAGEMS, REINFORCE_ID, STRATAGEM_CODES, heroStratagem } from './stratagemCodes'
 import { stratagems } from './stratagems'
 
 describe('stratagem codes', () => {
@@ -29,6 +29,11 @@ describe('stratagem codes', () => {
     const ids = HERO_POOL.map(entry => entry.id)
     expect(ids).toEqual([...ids].sort())
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('names only known stratagems in the ship cabinet\'s pool, each once', () => {
+    expect(CLASSIC_HERO_IDS.filter(id => !heroStratagem(id))).toEqual([])
+    expect(new Set(CLASSIC_HERO_IDS).size).toBe(CLASSIC_HERO_IDS.length)
   })
 
   it('carries Reinforce as the game codes it', () => {

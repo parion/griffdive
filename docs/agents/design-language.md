@@ -398,9 +398,9 @@ under the directive on the field screen, desktop and phone alike: the binding ru
 earn your reinforce", and the redemptions already earned. **I'm down** opens `RedemptionDialog`
 straight on the cabinet, full screen and black at every size, waiting on the first arrow: "Round 1",
 the same goal line, "Press any arrow". Closing before that first arrow keeps the dealt run. It ends
-on a verdict and one button: **Redeemed** / Back, or "Round 6 / 9" in red / Again (a run the reducer
+on a verdict and one button: **Redeemed** / Back, or "Round 2 / 5" in red / Again (a run the reducer
 would not verify reads "Run not verified"). No score, codes left or bonuses here. The squad's roster
-lamp pulses gold and reads "Redeeming · R9" while a run is open; every squadmate gets a "Reinforce
+lamp pulses gold and reads "Redeeming · R5" while a run is open; every squadmate gets a "Reinforce
 authorized: call X in" toast when one is earned.
 
 The cabinet is `app/components/stratagem-hero/` (shared with `/drill`): `StratagemHeroCabinet` is the

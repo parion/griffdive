@@ -21,6 +21,7 @@ import {
   OPTIONS_LOST_PER_FAILED_DIRECTIVE,
   FORFEIT_STREAM,
   OPTIONS_LOST_PER_FAILED_PACT,
+  REDEMPTION_CLASSIC_MAX_DIFFICULTY,
   REDEMPTION_DIRECTIVES,
   REDEMPTION_ESCALATION,
   REDEMPTION_PACTS,
@@ -55,6 +56,8 @@ import { STARTING_KITS, catchUpOpsBehind, startingItemIds } from './progression'
 import { itemPrice, maxCeiling, oddsToReach, optionsForDiver, optionsForStars, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
 import type { BargainSlot, RewardOption } from './rewards'
 import { deriveSeed, hashString, mulberry32 } from './rng'
+import { CLASSIC_HERO_IDS, FOOT_HERO_IDS } from '../data/stratagemCodes'
+import type { HeroOptions } from './hero'
 import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, RedemptionState, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, RewardTier } from './types'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
@@ -1276,7 +1279,16 @@ export function reinforceBlockedFor(state: DiveState, diver: DiverState): boolea
 }
 
 // The round a Redemption run must clear: the mission difficulty, one higher for
-// each redemption this diver already earned this mission.
+// each redemption this diver already earned this mission, capped.
 export function redemptionTargetFor(state: DiveState, diver: DiverState): number {
   return Math.min(state.difficulty + redemptionOf(diver).earned * REDEMPTION_ESCALATION, REDEMPTION_TARGET_MAX)
+}
+
+// The arcade a Redemption run plays, shared by the screen and the server's
+// replay: the pool widens with the difficulty, which is fixed for the mission.
+export function redemptionHeroOptions(difficulty: number, targetRound: number): HeroOptions {
+  if (difficulty <= REDEMPTION_CLASSIC_MAX_DIFFICULTY) {
+    return { targetRound, pool: CLASSIC_HERO_IDS }
+  }
+  return difficulty < VEHICLE_UNLOCK_DIFFICULTY ? { targetRound, pool: FOOT_HERO_IDS } : { targetRound }
 }

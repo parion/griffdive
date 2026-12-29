@@ -548,8 +548,14 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   qualify: a death fails them but doesn't block a reinforce, and Redemption restores play, it never
   forgives a broken rule.
 - **Target:** `redemptionTargetFor` = mission difficulty + `REDEMPTION_ESCALATION` × redemptions this
-  diver already earned this mission, capped at `REDEMPTION_TARGET_MAX`. One bad death is recoverable;
-  a habit isn't (HD2's shrinking reinforce budget, in arcade form).
+  diver already earned this mission, capped at `REDEMPTION_TARGET_MAX` (5): long runs kept a
+  diver out of the mission for too long. Below the cap a repeat costs a round more; from difficulty
+  5 up every run is five rounds and the wider pool carries the difficulty.
+- **Pool:** `redemptionHeroOptions` widens the deal with the mission's difficulty. Up to
+  `REDEMPTION_CLASSIC_MAX_DIFFICULTY` (5) it deals only `CLASSIC_HERO_IDS`, the launch stratagems the
+  ship's own Stratagem Hero knows; 6 opens every stratagem except vehicles; and
+  `VEHICLE_UNLOCK_DIFFICULTY` (7) adds those, when the loot does. Screen and server replay both read
+  it.
 - **Free:** a redemption leaves the pact or directive held, Valor and reward options untouched. The
   price is the skill and the time spent down. Retries are unlimited.
 - **The run:** round *r* deals `min(HERO_BASE_CODES + r − 1, HERO_MAX_CODES)` stratagem codes
@@ -577,7 +583,7 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   pacts every mission, and an unfinished run is simply dropped. A deploy that changes the code pool
   or the `HERO_*` tunables changes how a seed derives, so a run straddling it fails to verify and the
   diver retries.
-- **Drill:** the same arcade, endless, outside any dive (`/drill`), with local personal bests.
+- **Drill:** the same arcade, endless, over the full pool, outside any dive (`/drill`), with local personal bests.
 
 ### Reward math
 

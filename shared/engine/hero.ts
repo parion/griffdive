@@ -25,7 +25,8 @@ export interface HeroOptions {
   targetRound: number | null
   // Drill's practice mode: the countdown never runs out.
   untimed?: boolean
-  // Restrict the deal to these stratagem ids (Drill's category filter). Kept in
+  // Restrict the deal to these stratagem ids (Drill's category filter, a
+  // Redemption's difficulty band). Kept in
   // pool order, so the filter never changes how a seed derives.
   pool?: readonly string[]
 }
@@ -103,7 +104,7 @@ export function heroRoundCodes(seed: number, round: number, options: HeroOptions
     codes[size - 1] = REINFORCE_ID
     if (size >= 2 && codes[size - 2] === REINFORCE_ID) {
       const before = size >= 3 ? codes[size - 3] : undefined
-      codes[size - 2] = HERO_POOL.find(entry => entry.id !== REINFORCE_ID && entry.id !== before)!.id
+      codes[size - 2] = pool.find(entry => entry.id !== REINFORCE_ID && entry.id !== before)!.id
     }
   }
   return codes

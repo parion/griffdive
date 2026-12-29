@@ -28,7 +28,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'redemption',
     term: 'Redemption',
-    definition: 'A fallen diver held down by a no-reinforce rule can earn their way back: clear the stratagem arcade to the mission\'s difficulty round and the squad may reinforce them. The rule still holds. Each redemption raises the next run by a round.',
+    definition: 'A fallen diver held down by a no-reinforce rule can earn their way back: clear the stratagem arcade to the round it asks for and the squad may reinforce them. The rule still holds. Each redemption raises the next run by a round, up to round 5.',
   },
   {
     id: 'seaf',

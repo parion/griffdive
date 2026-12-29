@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DialogClose } from 'reka-ui'
 import type { HeroTranscript } from '~~/shared/engine/hero'
-import { redemptionOf, redemptionTargetFor } from '~~/shared/engine/selectors'
+import { redemptionHeroOptions, redemptionOf, redemptionTargetFor } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -45,7 +45,7 @@ function armOpenRun(): void {
   }
   playedSeed.value = run.seed
   awaitingSeed.value = false
-  hero.arm(run.seed, { targetRound: run.target })
+  hero.arm(run.seed, redemptionHeroOptions(props.state.difficulty, run.target))
 }
 
 // A run opened but never played here (a reload, or the host's screen) is

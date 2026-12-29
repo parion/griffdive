@@ -53,6 +53,9 @@
   changing a code moves the `hero-rounds` golden. Source: the
   [helldivers.wiki.gg stratagem tables](https://helldivers.wiki.gg/wiki/Stratagems), cross-checked
   against [drizzer14/stratagem-hero](https://github.com/drizzer14/stratagem-hero) (MIT).
+  `CLASSIC_HERO_IDS` is the ship cabinet's own launch-day pool, from
+  [N4G's in-game list](https://n4g.com/articles/helldivers-2-how-to-unlock-the-strategem-hero-minigame);
+  a new warbond never joins it.
   `stratagemCodes.spec.ts` fails the build when a catalog stratagem lacks a code — **a warbond
   refresh must add its codes in the same commit**.
 - **Versioning:** `CATALOG_VERSION` bumped whenever items/warbonds change (Helldivers 2 patches add
