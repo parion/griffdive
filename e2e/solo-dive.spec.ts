@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { bankFirst, dismissWarbondIntro, fileCallsign, lockMisfortune, settleDebrief } from './helpers'
+import { bankFirst, dismissWarbondIntro, fileCallsign, lockMisfortune, settleDebrief, swearFirst } from './helpers'
 
 test('call: the CTA, odds line and front pin hold one layout across the draw', async ({ page }) => {
   await page.goto('/')
@@ -69,7 +69,7 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   // before it is sworn.
   const strip = page.locator('.roll-strip')
   const before = await strip.getAttribute('aria-label')
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await expect(page.getByText(/^With /)).toBeVisible()
   expect(await strip.getAttribute('aria-label')).not.toBe(before)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
@@ -132,9 +132,9 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await common.fill('12')
   // Medium has no rares: the slot says so instead of offering a slider.
   await expect(page.getByRole('img', { name: 'Rare samples: none on this difficulty' })).toBeVisible()
-  const time = page.getByLabel('Time left, percent', { exact: true })
+  const time = page.getByLabel('Time remaining, percent', { exact: true })
   await time.fill('59')
-  await page.getByRole('slider', { name: 'Time left, percent slider' }).press('ArrowUp')
+  await page.getByRole('slider', { name: 'Time remaining, percent slider' }).press('ArrowUp')
   await expect(time).toHaveValue('60')
   await expect(page.getByRole('region', { name: 'Rule check' })).toContainText(/No rules to check|counts as kept/)
   await expect(page.locator('.debrief').getByRole('img', { name: 'plus 9 credits' })).toBeVisible()
@@ -165,7 +165,7 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
   await expect(page.locator('.pact-screen .directive-strip')).toContainText('Directive skipped')
   await expect(page.locator('.pact-screen .directive-strip')).toContainText('No squad directive this mission.')
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(page.locator('.field .directive-card .status')).toHaveText('Skipped')
   await expect(page.locator('.field .directive-card')).toContainText('Directive skipped')
@@ -185,8 +185,9 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   // A cleared operation is the one moment with its own screen.
   await expect(page.getByRole('heading', { name: 'Difficulty 4' })).toBeVisible()
   // The operation is complete, so the counter opens: one slot each for primary,
-  // secondary and throwable at Medium, plus the Armor Pack card.
-  await side.getByRole('button', { name: /Brasch's Bargains/ }).click()
+  // secondary and throwable at Medium, plus the Armor Pack card. The page's own
+  // sign leads there, as the rail does.
+  await page.locator('.climb').getByRole('button', { name: /^Brasch's Bargains \d+ credits$/ }).click()
   const bargains = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
   await expect(bargains.locator('.shelf .slot')).toHaveCount(3)
   await expect(bargains.locator('.pack-card')).toBeVisible()
@@ -319,7 +320,7 @@ test('a failed mission labels the operation failed and removes an earned item', 
   await lockMisfortune(page)
   await page.locator('.strain-card').getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
 
   // Failure only takes earned gear, so clear mission 1 and bank a reward first.

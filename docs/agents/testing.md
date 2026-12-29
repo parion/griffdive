@@ -68,7 +68,9 @@
   at 360px without overflow). Solo drop asks for no name, so specs file one on the host tutorial
   with the `fileCallsign` helper (`e2e/helpers.ts`);
   Extracted opens the debrief, which `settleDebrief` clears (honors winner named, host rolls the loot)
-  before a spec reads the draft, and `bankFirst` banks a diver's first card (`e2e/climb.spec.ts` covers
+  before a spec reads the draft, `bankFirst` banks a diver's first card, and `swearFirst` swears the
+  first pact by its name (never click a pact card's centre: a glossary word can sit there, and it opens
+  its definition instead) (`e2e/climb.spec.ts` covers
   Held by default, a Broke that costs the draft an option and can be taken back, and Back;
   `e2e/loot-stage.spec.ts` covers the forward button staying in view for a squad of four at 1280×720
   and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate);

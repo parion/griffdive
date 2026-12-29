@@ -385,7 +385,8 @@ squadmate that the host fills it in). The boxes never disappear; one with nothin
   only typing goes higher, up to the Sample Scanner ceiling (`sampleReportCeiling`). Past full the tube
   stays full beside the real number, focus or a tap at the top never lowers it, and the down key steps
   from the real number. A squadmate sees the same tubes without the handle. A sample the difficulty
-  never spawns reads **None**, its tube dimmed.
+  never spawns reads **None**, its tube dimmed. **Samples** is written once under the three sample
+  tubes and **Time remaining** under the clock; stacked on a phone, each label closes its own group.
 - **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
   then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
   on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick
@@ -402,8 +403,8 @@ squadmate that the host fills it in). The boxes never disappear; one with nothin
 
 On phones the panels stack in that order and the tubes lie on their side, each a full-width row. Every
 target is at least 44px and a vertical swipe over a slider still scrolls the page (`touch-action:
-pan-y`). Report and honors, names included, fit 360×640 together, so the reel spins in view; the rule
-check may need a short scroll inside the stage there, and with four or more rules at 1280×720. Below
+pan-y`). At 360×640 the report and the reel show together, so the spin is always seen; the names'
+lower edge and the rule check take a short scroll inside the stage there, and with four or more rules at 1280×720. Below
 740px the title is kept for screen readers only and the reel shows a single row.
 
 #### Mission failed — `DivePhaseForfeit`
@@ -440,9 +441,12 @@ fade. It is to read, never to press, always laid out in thirds (one row per dive
 waits for your own reveal to land. A solo dive has no such section. Where a short screen can't hold
 everything the stage scrolls and your own cards come first.
 
-**Once you have banked, Brasch's Bargains is noted under the pick** (`BraschNote`): open, your credits
-and **Shop**, which opens the counter. While it is shut it is one quiet line with the reason from
-`bargainsClosedReason`.
+**Once you have banked, the way to Brasch's Bargains sits under the pick** (`BraschNote`). It is one
+button wearing the shop header's identity, not an app row: the two-tone lettering (`BraschSign`, shared
+with the header), the hatched cut-corner purse with your credits, and the brass rail along the foot.
+Never add an "Open" tag or a separate shop key; the lit sign says both. While the counter is shut it is
+the same sign unlit over shutter slats, with the reason from `bargainsClosedReason` beneath it and the
+purse greyed, and it is not a button.
 
 **Liberty's Cross takes a normal card slot.** The card opens the armory picker; the named item then
 fills the same card with its own art and name, and opening it again changes the pick. It is recovered

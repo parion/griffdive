@@ -84,7 +84,7 @@ test('phone: every debrief control fits a finger, and the numbers type', async (
   }
 
   // The time slides like the samples: a tap at the end of its tube is a full clock.
-  const time = page.getByLabel('Time left, percent', { exact: true })
+  const time = page.getByLabel('Time remaining, percent', { exact: true })
   const tube = (await page.locator('.debrief .tube').last().boundingBox())!
   await page.touchscreen.tap(tube.x + tube.width - 2, tube.y + tube.height / 2)
   await expect(time).toHaveValue('100')

@@ -71,7 +71,8 @@ const kinds = computed(() => {
         </DebriefSlider>
         <DebriefSlider
           :model-value="report.timePct ?? 0"
-          label="Time left, percent"
+          class="time"
+          label="Time remaining, percent"
           unit="%"
           tone="var(--khaki)"
           :full="100"
@@ -83,6 +84,15 @@ const kinds = computed(() => {
             <IconClock />
           </template>
         </DebriefSlider>
+        <!-- For the eye: every slider already carries its full name. -->
+        <span
+          class="under samples"
+          aria-hidden="true"
+        >Samples</span>
+        <span
+          class="under"
+          aria-hidden="true"
+        >Time remaining</span>
       </div>
       <CreditAmount
         :key="haul"
@@ -98,7 +108,17 @@ const kinds = computed(() => {
 .report { display: grid; grid-template: 'stars haul' 56px 'counts counts' auto / minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
 .stars { grid-area: stars; height: 100%; margin-left: -6px; }
 .stars :deep(.star) { flex: 0 1 68px; min-width: 0; }
-.counts { grid-area: counts; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.counts { grid-area: counts; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; }
+.under {
+  padding-top: 5px;
+  border-top: 1px solid var(--line-3);
+  color: var(--khaki);
+  font: 700 11px/1.1 var(--font-body);
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.under.samples { grid-column: span 3; }
 .haul { grid-area: haul; color: var(--gold); font-size: clamp(24px, 3cqi, 34px); animation: haul-bump 0.24s var(--ease-out); }
 @keyframes haul-bump { from { translate: 0 -5px; filter: brightness(1.5); } }
 
@@ -106,7 +126,16 @@ const kinds = computed(() => {
 .phone .stars { margin-left: -4px; }
 .phone .stars :deep(.star) { flex-basis: 48px; }
 .phone .counts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+/* Stacked, each label still closes its own group: samples, then the clock. */
+.phone .under { padding: 1px 0 4px; border: 0; }
+.phone .under.samples { grid-column: auto; }
+.phone .time { order: 1; }
+.phone .under:last-child { order: 2; padding-bottom: 0; }
 .phone .haul { font-size: 20px; }
+@media (max-height: 739px) {
+  .report.phone { row-gap: 3px; }
+  .phone .counts { gap: 2px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .haul { animation: none; }

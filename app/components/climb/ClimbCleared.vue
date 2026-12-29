@@ -84,6 +84,7 @@ const rungs = Array.from({ length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 }, (_, in
 .verdict {
   display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
   gap: 28px;

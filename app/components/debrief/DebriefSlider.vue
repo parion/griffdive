@@ -167,7 +167,7 @@ small { font-size: 0.5em; }
   gap: 6px;
   min-width: 0;
   background: rgba(0, 0, 0, 0.28);
-  font-size: 26px;
+  font-size: clamp(19px, 2.5cqi, 26px);
   line-height: 1;
 }
 label.num { cursor: text; }
