@@ -341,4 +341,11 @@ function toggleFail(): void {
 @media (max-width: 860px) {
   .field-title { font-size: 38px; }
 }
+
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .field { max-width: 900px; gap: 32px; }
+  .outcomes, .waiting { width: 100%; }
+  .field-grid { gap: 26px; }
+  .directive-card { gap: 16px; padding: 40px 40px 34px; }
+}
 </style>

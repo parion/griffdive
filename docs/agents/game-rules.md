@@ -80,11 +80,16 @@ the same surplus `BASE_KIT`:
 
 Warbonds are premium, per-player purchases, so ownership is declared **per diver**, never by the
 host: each diver self-declares their owned warbonds (`SET_WARBONDS`, self-service, any phase;
-default every progression warbond). The acquisition specials — the Super Citizen bundle
-(`warbond0`) and the Superstore (`warbond1`) — sort last and are declared unowned; the Pre-Order
-Bonus is dropped entirely (unobtainable, no reward-pool bearing — its contents were armor, which
-the catalog no longer carries). Reward offers roll against the diver's own catalog — a diver is never
-offered items from warbonds they don't own. The surplus kit is not warbond-filtered; the SEAF pack is (below).
+default every progression warbond). Normal warbonds are **whole toggles**. The acquisition
+channels — the Super Citizen bundle (`warbond0`) and the Superstore (`warbond1`) — sort last,
+start unowned, and are **declared item by item** (`DiverState.specialItemIds`): marking a channel
+owned never owns all its items; only the unchecked items actually in the diver's declaration are in
+their personal pools. Whole special-channel codes are ignored in declarations (older saves/rooms
+migrated that whole-channel selection into its item ids in save v4). The Pre-Order Bonus is
+dropped entirely (unobtainable, no reward-pool bearing — its contents were armor, which the catalog
+no longer carries). Reward offers roll against the diver's own catalog — a diver is never offered
+items from warbonds they don't own or acquisition items they didn't check. The surplus kit is not
+warbond-filtered; the SEAF pack is (below).
 
 ### SEAF Support Package — the rolled pack
 
@@ -463,23 +468,29 @@ strength are instead **mutually exclusive** (`PACT_EXCLUSIVE_GROUPS`): *Grounded
 a same-group pick (the UI greys it "Conflicts with …").
 
 **Mandatory four stratagems — reserve and the loadout floor:** HD2 requires four equipped
-stratagems to ready up, so no pact may strand a diver below four. Every diver always owns a
-non-lethal **reserve** of warbond-free utility — Orbital EMS Strike, Orbital Smoke Strike, Eagle
-Smoke Strike, EMS Mortar Sentry (`RESERVE_STRATAGEMS` in
-`shared/engine/config.ts`). Reserve stratagems are exempt from slot-removing *pacts*, which is why
-the category pacts read "no **offensive**": smoke and stun are always legal filler, and a
-mis-call never smuggles power back into a restricted loadout. Misfortunes are squad-binding, so the
-exemption does not apply to them. `hasLegalLoadout` (pact bans + accepted misfortune + reserve,
-against `STRATAGEM_SLOTS_REQUIRED`) is the hard floor: `SET_PACTS` refuses a pick that would drop
-the diver below four, and the UI greys it "Leaves too few stratagems to ready up". The floor is
-enforced at **both** ends: a pact that would strand the diver is refused at pick time, and a
-misfortune that would strand **any** seated diver on its own is refused at the wheel decision
-(`ACCEPT_MISFORTUNE`, via `misfortuneStrandedDivers` in `shared/engine/selectors.ts`) — the squad
-could otherwise never ready up. *Deserted* is behavioral (four slots still equip, they just
-cannot be called after the first minute), so it stays out of the equip ban-list; `Oops, All Airstrikes` is the loadout rule
-that most often strands an early squad, since the base kit fields only three red stratagems (Eagle
-Smoke Strike plus Orbital EMS/Smoke Strike) and reserve adds no more — so the wheel leaves it out
-until every diver can field it.
+stratagems to ready up. Every diver always owns a non-lethal **reserve** of warbond-free utility —
+Orbital EMS Strike, Orbital Smoke Strike, Eagle Smoke Strike, EMS Mortar Sentry
+(`RESERVE_STRATAGEMS` in `shared/engine/config.ts`). Reserve stratagems are exempt from
+slot-removing *pacts*, which is why the category pacts read "no **offensive**": smoke and stun are
+always legal filler, and a mis-call never smuggles power back into a restricted loadout. Pacts
+alone therefore always leave four fieldable stratagems. Misfortunes are squad-binding, so the
+exemption does not apply to them: an accepted directive can remove reserve utility (and owned
+stratagems), and a personal pact can then drop the app's tracked kit below four — every pact is
+measured through the same `legalStratagemCount` / `loadoutShortfall` math, not just *Primary
+Concern*. The floor stays **strict for squad-binding directives**: a misfortune that would strand
+**any** seated diver on its own is left off the wheel by `eligibleMisfortunes` and refused at the
+wheel decision (`ACCEPT_MISFORTUNE`, via `misfortuneStrandedDivers` in
+`shared/engine/selectors.ts`; `hasLegalLoadout` against `STRATAGEM_SLOTS_REQUIRED`) — the squad
+could otherwise never ready up. Personal pacts are **advisory**: `SET_PACTS` accepts every legal
+offer pick (subsumption and exclusivity still refuse), and the UI warns on any pick or selected
+hand projected below the floor — "Leaves N of 4 stratagems — check your loadout" on `PactScreen`
+and `PhonePacts`, with the same standing `AppBanner` in the Kit while the selection is previewed
+or sworn. The app tracks inventory, not the diver's real HD2 loadout, so the warning asks them to
+check it in game instead of hard-blocking the pick. *Deserted* is behavioral (four slots still
+equip, they just cannot be called after the first minute), so it stays out of the equip ban-list;
+`Oops, All Airstrikes` is the loadout rule that most often strands an early squad, since the base
+kit fields only three red stratagems (Eagle Smoke Strike plus Orbital EMS/Smoke Strike) and reserve
+adds no more — so the wheel leaves it out until every diver can field it.
 
 **Failed pacts:** a broken pact is marked **failed** (`FAIL_PACT{playerId,pactId}`) while the
 mission runs — during the diving phase only, by the diver themselves or by the host refereeing the
@@ -681,10 +692,13 @@ option roll:   each option rolls a d100 face on the odds line. Zone width is
   zone gains or loses. No screen shows a numeric Valor total and no rule is gated on the gauge.
   `VALOR_METER_MAX` and the Luck caps remain internal odds math.
 - The reward pool is personal: each diver rolls against the catalog of warbonds *they* declared
-  (plus `warbondCode === 'none'` items) — never the squad's or the host's. Armor passives are
-  excluded from the draft and Field Promotion pool: they are Brasch exclusives (see Brasch's Armor
-  Pack), so only Liberty's Cross can name one. **Mechs and vehicles** (the `Vehicles` tag) stay out
-  of every pool, the Cross, Brasch's shelf and the SEAF pack included, below
+  (plus `warbondCode === 'none'` items and individually checked acquisition-channel items) — never
+  the squad's or the host's; `catalogPoolFor` gates every personal pool (draft, Liberty's Cross,
+  Field Promotion, Brasch's shelf, Armor Pack and the SEAF pack) on that same declaration. Armor
+  passives are excluded from the draft and Field Promotion pool: they are Brasch exclusives (see
+  Brasch's Armor Pack), so only Liberty's Cross can name one. **Mechs and vehicles** (the
+  `Vehicles` tag) stay out of every pool, the Cross, Brasch's shelf and the SEAF pack included,
+  below
   `VEHICLE_UNLOCK_DIFFICULTY` (7, where the 5th star unlocks). The forfeit offer still takes a
   passive the diver bought.
 - Higher difficulties inside a band climb easier: diff 5 rolls into B more readily than diff 3,
@@ -1087,15 +1101,20 @@ breaking change bumps `SAVE_SCHEMA_VERSION` and adds a version-gated migration s
 `normalizeSaveDoc` (replacing its strict version check), or is reverted. v1 → v2 folded the Armor
 Pack's single `bargain.pack` into `bargain.packs`; v2 → v3 adds the operation's
 `misfortuneHistory` (empty for old saves) and the report-frozen `offerTeamRisk` (`null`, which
-keeps the live-risk fallback).
+keeps the live-risk fallback); v3 → v4 moves the acquisition channels off whole warbond codes into
+`DiverState.specialItemIds` (old `warbond0`/`warbond1` codes expand to all of that channel's
+items, and the codes are removed from `warbondCodes`).
 Rooms carry no schema version, so the same change must also normalize stored rooms on read in `loadRoom` (idempotent:
 fill only absent fields, never overwrite) — they survive deploys on the volume. The v3 fields are
-filled there the same way: absent history reads as empty and absent offer risk as `null`. Normalization drops
+filled there the same way: absent history reads as empty and absent offer risk as `null`; the v4
+declaration folds legacy special codes into `specialItemIds` and filters unknown item ids on read.
+Normalization drops
 only docs it cannot make sense of. No accounts in v1 —
 session link is the identity. Crusade state includes: settings, difficulty, mission index,
 `achieved` flag, `frontId`, `strainId`, the operation's `majorOrder`, the host's custom
 `tierList` (optional and additive: an absent field is the default list, so it needed no schema bump
-or room normalization), inventories, per-diver warbond declarations,
+or room normalization), inventories, per-diver whole-warbond and acquisition-item declarations
+(`warbondCodes`, `specialItemIds`),
 `completedCombos` (misfortune × front × strain), the operation's drawn-directive history, the
 optional additive per-diver `redemption` (absent means none earned and no run open; reset to absent
 every mission, and a forked room keeps only the clamped `earned` count, never an open run),

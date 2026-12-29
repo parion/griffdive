@@ -1,4 +1,4 @@
-import { ALL_WARBOND_CODES, TIER_RANK } from '../data/catalog'
+import { DEFAULT_OWNED_WARBOND_CODES, TIER_RANK } from '../data/catalog'
 import { FRONTS } from '../data/fronts'
 import type { Front } from '../data/fronts'
 import { MISFORTUNES } from '../data/misfortunes'
@@ -59,6 +59,7 @@ import { deriveSeed, hashString, mulberry32 } from './rng'
 import { CLASSIC_HERO_IDS, FOOT_HERO_IDS } from '../data/stratagemCodes'
 import type { HeroOptions } from './hero'
 import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, RedemptionState, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, RewardTier } from './types'
+import { isSpecialWarbondCode } from './warbonds'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
 // A completed run is tracked by its full draw — misfortune, front and strain —
@@ -411,26 +412,48 @@ export function itemBannedInArmory(
 }
 
 // The catalog a diver can roll from: their own warbonds, tiered by the
-// crusade's tier list when the host chose one.
-export function catalogPoolFor(codes: readonly string[], tierList: TierList | null | undefined, difficulty: number): Item[] {
-  const owned = new Set(codes)
+// crusade's tier list when the host chose one. Normal warbonds are whole
+// declarations; acquisition-channel items are owned one by one (specialItemIds).
+export function catalogPoolFor(
+  codes: readonly string[],
+  tierList: TierList | null | undefined,
+  difficulty: number,
+  specialItemIds: readonly string[] = [],
+): Item[] {
+  const owned = new Set(codes.filter(code => !isSpecialWarbondCode(code)))
+  const special = new Set(specialItemIds)
   const vehiclesOpen = difficulty >= VEHICLE_UNLOCK_DIFFICULTY
   return tieredCatalog(tierList).items.filter(
     item =>
-      (item.warbondCode === 'none' || owned.has(item.warbondCode))
-      && (vehiclesOpen || !item.tags.includes('Vehicles')),
+      (item.warbondCode === 'none'
+        || (isSpecialWarbondCode(item.warbondCode)
+          ? special.has(item.id)
+          : owned.has(item.warbondCode)))
+        && (vehiclesOpen || !item.tags.includes('Vehicles')),
   )
 }
 
 // The draft and Field Promotion pool: armor passives are Brasch exclusives, so
 // they never roll here. Liberty's Cross and the SEAF Support Package use the
 // full catalog pool, passives included.
-export function rewardPoolFor(codes: readonly string[], tierList: TierList | null | undefined, difficulty: number): Item[] {
-  return catalogPoolFor(codes, tierList, difficulty).filter(item => item.category !== 'armorPassive')
+export function rewardPoolFor(
+  codes: readonly string[],
+  tierList: TierList | null | undefined,
+  difficulty: number,
+  specialItemIds: readonly string[] = [],
+): Item[] {
+  return catalogPoolFor(codes, tierList, difficulty, specialItemIds)
+    .filter(item => item.category !== 'armorPassive')
 }
 
-export function armorPassivePoolFor(codes: readonly string[], tierList: TierList | null | undefined, difficulty: number): Item[] {
-  return catalogPoolFor(codes, tierList, difficulty).filter(item => item.category === 'armorPassive')
+export function armorPassivePoolFor(
+  codes: readonly string[],
+  tierList: TierList | null | undefined,
+  difficulty: number,
+  specialItemIds: readonly string[] = [],
+): Item[] {
+  return catalogPoolFor(codes, tierList, difficulty, specialItemIds)
+    .filter(item => item.category === 'armorPassive')
 }
 
 // The broken rules that cost this diver a slot, as condition ids in slot order.
@@ -459,7 +482,12 @@ export function diverOptions(state: DiveState, diver: DiverState): RewardOption[
   const seed = diverOfferSeed(state, diver)
   // The pool is the diver's own: warbonds are personal purchases, so each
   // diver rolls offers against the catalog they can actually use.
-  const pool = rewardPoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, tierListOf(state), state.difficulty)
+  const pool = rewardPoolFor(
+    diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+    tierListOf(state),
+    state.difficulty,
+    diver.specialItemIds ?? [],
+  )
   // Banned items never come back: a ban removes them from every future offer.
   // The deal's snapshot wins over live holdings so the offer never shifts.
   const exclude = new Set(diver.draftExcludedIds
@@ -634,7 +662,12 @@ export function bargainShelfFor(state: DiveState, diver: DiverState): BargainShe
     deriveSeed(deriveSeed(state.bargainSeed, BARGAIN_STREAM), hashString(diver.id)),
     state.difficulty,
     kinds.filter(kind => !heldBack.has(kind)),
-    catalogPoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, tierListOf(state), state.difficulty),
+    catalogPoolFor(
+      diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+      tierListOf(state),
+      state.difficulty,
+      diver.specialItemIds ?? [],
+    ),
     new Set(deal.excludedIds),
   )
   const counts = new Map<BargainSlotKind, number>()
@@ -782,8 +815,12 @@ export function armorPackPoolFor(state: DiveState, diver: DiverState): Item[] {
     ...(state.personalInventories[diver.id] ?? []),
     ...diver.bannedItemIds,
   ])
-  return armorPassivePoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, tierListOf(state), state.difficulty)
-    .filter(item => !excluded.has(item.id))
+  return armorPassivePoolFor(
+    diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+    tierListOf(state),
+    state.difficulty,
+    diver.specialItemIds ?? [],
+  ).filter(item => !excluded.has(item.id))
 }
 
 // Every pack this crusade has dealt, oldest first. Kept across operations so
@@ -865,7 +902,12 @@ export function catchUpOptionsFor(state: DiveState, diver: DiverState): RewardOp
   }
   const claimed = diver.catchUpGranted - diver.catchUpOwed
   const seed = deriveSeed(hashString(`${diver.id}:catchup`), claimed)
-  const pool = rewardPoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, tierListOf(state), state.difficulty)
+  const pool = rewardPoolFor(
+    diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+    tierListOf(state),
+    state.difficulty,
+    diver.specialItemIds ?? [],
+  )
   // Bans are personal and crusade-long, so a promotion never re-offers a
   // banned item either.
   const exclude = new Set([

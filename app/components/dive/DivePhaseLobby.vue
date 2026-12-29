@@ -552,6 +552,13 @@ function launch(): void {
   padding: clamp(14px, 2.4vh, 28px) var(--pad-page) 24px;
   min-width: 0;
 }
+/* A portrait monitor: the setup starts at the top and grows into the height,
+   instead of floating as a small block in the middle. Keep the query in step
+   with usePhoneShell's. */
+@media (min-width: 1200px) and (min-height: 1700px) and (max-aspect-ratio: 4/5) {
+  .inner { zoom: 1.28; margin-top: 0; padding-top: 40px; }
+  .bay .well { height: 220px; }
+}
 /* Bays: four lit wells, a pod standing in each ------------------------- */
 .bays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.4cqi, 14px); }
 .bay {

@@ -7,7 +7,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
   <AppDrawer
     :open="props.open"
     title="Warbonds"
-    description="Declare the warbonds you own — reward offers roll against your own catalog."
+    description="Declare the warbonds and acquisition items you own — reward offers roll against your own catalog."
     @update:open="emit('update:open', $event)"
   >
     <WarbondBrowser />

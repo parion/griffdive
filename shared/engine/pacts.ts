@@ -47,7 +47,7 @@ export const PACT_SUBSUMES: Readonly<Record<string, readonly string[]>> = {
 
 // Restrictions that tax the same strength are never offered or picked together:
 // two stratagem-category bans would bank risk for a loadout that was already
-// constrained, and stacking them can strand a diver below HD2's four required
+// constrained, and stacking them can push a diver below HD2's four required
 // stratagem slots. (AGENTS.md: Personal layer — pacts.)
 export const PACT_EXCLUSIVE_GROUPS: readonly (readonly string[])[] = [
   ['grounded', 'shipSilent', 'openField'],
@@ -241,14 +241,26 @@ export function legalStratagemCount(
   return count
 }
 
-// HD2 requires four equipped stratagems; a pact pick that drops the diver below
-// the minimum is refused (AGENTS.md: Personal layer — pacts).
+// HD2 requires four equipped stratagems. Squad-binding directives stay strict:
+// a misfortune that strands a diver below the floor is refused at the wheel.
 export function hasLegalLoadout(
   misfortuneId: string | null,
   pactIds: readonly string[],
   ownedIds: readonly string[],
 ): boolean {
   return legalStratagemCount(misfortuneId, pactIds, ownedIds) >= STRATAGEM_SLOTS_REQUIRED
+}
+
+// How many stratagems short of HD2's four-slot floor the accepted directive
+// plus a personal pact hand leaves the app's tracked kit. Personal pacts are
+// advisory: the pact screen warns on any projected shortfall instead of
+// refusing the pick (AGENTS.md: Mandatory four stratagems).
+export function loadoutShortfall(
+  misfortuneId: string | null,
+  pactIds: readonly string[],
+  ownedIds: readonly string[],
+): number {
+  return Math.max(0, STRATAGEM_SLOTS_REQUIRED - legalStratagemCount(misfortuneId, pactIds, ownedIds))
 }
 
 // The offer is a deterministic derivation of the wheel seed ("spins are

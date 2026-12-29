@@ -47,7 +47,7 @@ export default defineWebSocketHandler({
       peer.send('pong')
       return
     }
-    let payload: { type?: string, name?: unknown, playerId?: unknown, knownIds?: unknown, warbondCodes?: unknown, action?: unknown, link?: unknown }
+    let payload: { type?: string, name?: unknown, playerId?: unknown, knownIds?: unknown, warbondCodes?: unknown, specialItemIds?: unknown, action?: unknown, link?: unknown }
     try {
       payload = JSON.parse(message.text())
     }

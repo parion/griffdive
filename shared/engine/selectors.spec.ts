@@ -3,7 +3,7 @@ import { ITEMS_BY_ID, WARBONDS } from '../data/catalog'
 import { MAX_DIFFICULTY, MIN_DIFFICULTY, STRAIN_RISK, missionsPerOperation, conditionRiskAt, directiveValorAt, directiveWeightFor, VEHICLE_UNLOCK_DIFFICULTY } from './config'
 import { itemPrice, oddsToReach } from './rewards'
 import { createDiveState, reduce } from './reducer'
-import { actingDiverIds, activeMisfortune, activeStrain, armorPackFor, armorPackItemsFor, armorPackOfferFor, armorPacksFor, armoryRules, awaitingDiverIds, bargainLamp, bargainsClosedReason, bargainShelfFor, bargainSlotKinds, canBuyArmorPack, canBuyItem, canRerollWheel, catalogPoolFor, ceilingRange, diverOptions, itemBannedInArmory, majorOrderPlanetsForFront, maxValorFor, misfortuneDecision, misfortuneStrandedDivers, missionsUntilHonors, pactOfferFor, rewardPoolFor, strainDecision, teamRiskOf } from './selectors'
+import { actingDiverIds, activeMisfortune, activeStrain, armorPackFor, armorPackItemsFor, armorPackOfferFor, armorPackPoolFor, armorPacksFor, armoryRules, awaitingDiverIds, bargainLamp, bargainsClosedReason, bargainShelfFor, bargainSlotKinds, canBuyArmorPack, canBuyItem, canRerollWheel, catalogPoolFor, catchUpOptionsFor, ceilingRange, diverOptions, itemBannedInArmory, majorOrderPlanetsForFront, maxValorFor, misfortuneDecision, misfortuneStrandedDivers, missionsUntilHonors, pactOfferFor, rewardPoolFor, strainDecision, teamRiskOf } from './selectors'
 import { isPactSelectable, rollPactOffer } from './pacts'
 import { startingItemIds } from './progression'
 import type { DiveState, DiverState, RewardTier } from './types'
@@ -210,6 +210,64 @@ describe('rewardPoolFor', () => {
   it('still filters by owned warbonds', () => {
     const pool = rewardPoolFor([], undefined, 10)
     expect(pool.every(item => item.warbondCode === 'none')).toBe(true)
+  })
+})
+
+describe('acquisition-channel item ownership', () => {
+  const allCodes = WARBONDS.map(warbond => warbond.code)
+  const isSpecial = (code: string): boolean => code === 'warbond0' || code === 'warbond1'
+
+  it('excludes special items even when their channel code is passed', () => {
+    const pool = catalogPoolFor(allCodes, undefined, 10)
+    expect(pool.some(item => isSpecial(item.warbondCode))).toBe(false)
+    const reward = rewardPoolFor(allCodes, undefined, 10)
+    expect(reward.some(item => isSpecial(item.warbondCode))).toBe(false)
+  })
+
+  it('includes only the individually declared special items', () => {
+    const pool = catalogPoolFor(allCodes, undefined, 10, ['doublefreedom'])
+    expect(pool.filter(item => isSpecial(item.warbondCode)).map(item => item.id)).toEqual(['doublefreedom'])
+    const only = catalogPoolFor([], undefined, 10, ['doublefreedom'])
+    expect(only.filter(item => isSpecial(item.warbondCode)).map(item => item.id)).toEqual(['doublefreedom'])
+  })
+
+  it('keeps special passives out of the Armor Pack pool unless owned', () => {
+    const state = createDiveState({ variant: 'medium' }, 'host', 'Griffin', allCodes, 1234)
+    const diver = { ...state.divers[0]!, specialItemIds: [] }
+    const none = armorPackPoolFor(state, diver)
+    expect(none.some(item => isSpecial(item.warbondCode))).toBe(false)
+    const owned = armorPackPoolFor(state, { ...diver, specialItemIds: ['concussivepaddingreinforced'] })
+    expect(owned.map(item => item.id)).toContain('concussivepaddingreinforced')
+  })
+
+  it('keeps unselected special items out of the Brasch shelf', () => {
+    const base = createDiveState({ variant: 'medium' }, 'host', 'Griffin', allCodes, 1234)
+    for (let seed = 0; seed < 40; seed++) {
+      const state = { ...base, difficulty: 8, bargainSeed: seed }
+      const diver = { ...base.divers[0]!, specialItemIds: [] }
+      for (const slot of bargainShelfFor(state, diver)) {
+        if (slot.item) {
+          expect(isSpecial(slot.item.warbondCode)).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('keeps unselected special items out of the Field Promotion pool', () => {
+    const base = createDiveState({ variant: 'medium' }, 'host', 'Griffin', allCodes, 1234)
+    for (let n = 0; n < 40; n++) {
+      const diver: DiverState = {
+        ...base.divers[0]!,
+        id: `late-${n}`,
+        warbondCodes: allCodes,
+        specialItemIds: [],
+        catchUpGranted: 3,
+        catchUpOwed: 3,
+      }
+      for (const option of catchUpOptionsFor(base, diver)) {
+        expect(isSpecial(option.item.warbondCode)).toBe(false)
+      }
+    }
   })
 })
 

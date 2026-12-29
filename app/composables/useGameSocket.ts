@@ -1,4 +1,5 @@
 import { useIntervalFn, useWebSocket } from '@vueuse/core'
+import { createSocketLiveness } from '~/utils/socketLiveness'
 import { VARIANTS } from '~~/shared/engine/progression'
 import type { DiveState, EngineAction } from '~~/shared/engine/types'
 import { hasSeenJoinBriefing } from './useJoinBriefing'
@@ -98,6 +99,8 @@ export function useGameSocket(roomCode: string) {
   // Set once autoReconnect gives up. Transient CLOSED->CONNECTING churn during
   // retries must not look like a dead end, so only the exhausted case flips this.
   const connectionFailed = ref(false)
+  let intentionallyClosed = false
+  let lastSocket: WebSocket | undefined
 
   const url = computed(() => {
     if (!import.meta.client) {
@@ -107,7 +110,7 @@ export function useGameSocket(roomCode: string) {
     return `${protocol}//${location.host}/ws?room=${encodeURIComponent(roomCode)}`
   })
 
-  const { status, send, open, close } = useWebSocket(url, {
+  const { status, send, open, close, ws } = useWebSocket(url, {
     immediate: false,
     autoReconnect: {
       retries: RECONNECT_RETRIES,
@@ -123,7 +126,8 @@ export function useGameSocket(roomCode: string) {
       responseMessage: 'pong',
       pongTimeout: 10_000,
     },
-    onConnected() {
+    onConnected(socket) {
+      lastSocket = socket
       connectionFailed.value = false
       hello()
     },
@@ -197,10 +201,12 @@ export function useGameSocket(roomCode: string) {
   function hello(): void {
     const stored = import.meta.client ? localStorage.getItem(playerKey(roomCode)) : null
     const knownIds = stored ? [] : rememberedSeats()
+    const warbonds = useOwnedWarbonds()
     const message: ClientMessage = {
       type: 'hello',
       name: storedDiverName(),
-      warbondCodes: [...useOwnedWarbonds().ownedWarbonds.value],
+      warbondCodes: [...warbonds.ownedWarbonds.value],
+      specialItemIds: [...warbonds.specialItemIds.value],
       ...(stored ? { playerId: stored } : {}),
       ...(knownIds.length > 0 ? { knownIds } : {}),
     }
@@ -227,6 +233,33 @@ export function useGameSocket(roomCode: string) {
     send(JSON.stringify(message))
   }
 
+  function reconnectNow(): void {
+    if (intentionallyClosed) {
+      return
+    }
+    connectionFailed.value = false
+    liveness.cancel()
+    const previous = ws.value ?? lastSocket
+    if (previous) {
+      // useWebSocket.open() closes an active socket before opening the next,
+      // but the old close event still arrives asynchronously. Detach it so a
+      // late close cannot pause the fresh socket's heartbeat or report a
+      // spurious disconnect after the replacement is already connected.
+      previous.onclose = null
+    }
+    open()
+    lastSocket = ws.value ?? lastSocket
+  }
+
+  const liveness = createSocketLiveness({
+    getStatus: () => status.value,
+    getSocket: () => ws.value,
+    send: (data, useBuffer) => send(data, useBuffer),
+    reconnect: reconnectNow,
+    isBlocked: () => awaitingJoin.value || intentionallyClosed,
+    isVisible: () => document.visibilityState === 'visible',
+  })
+
   // Idempotent: under the out-in page transition the page's setup can connect
   // (host probe) before onMounted runs, and a second open() would drop the
   // first socket after its hello seated us, seating this browser twice.
@@ -234,10 +267,13 @@ export function useGameSocket(roomCode: string) {
     if (status.value !== 'CLOSED') {
       return
     }
+    intentionallyClosed = false
     awaitingJoin.value = false
     connectionFailed.value = false
+    liveness.cancel()
     store.openSession(roomCode)
     open()
+    lastSocket = ws.value ?? lastSocket
   }
 
   watch(() => store.selfId, (id) => {
@@ -247,22 +283,40 @@ export function useGameSocket(roomCode: string) {
     }
   })
 
-  // The server reaps sockets that stop heartbeating (a sleeping phone, a frozen
-  // tab), and backoff may have the next retry seconds away. Coming back to the
-  // page, or back onto a network, should reopen the dive right away instead of
-  // leaving a dead board on screen.
-  function reopenIfDead(): void {
-    if (document.visibilityState !== 'visible' || awaitingJoin.value || status.value !== 'CLOSED') {
-      return
+  // A backgrounded tab can resume with a socket the server has already dropped
+  // or reaped; locally it still looks OPEN, or a CONNECTING attempt is stuck.
+  // Returning to the page or network revalidates it right away instead of
+  // waiting out the heartbeat and reconnect backoff. Hidden tabs keep the
+  // ordinary heartbeat and do not reconnect aggressively.
+  function onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') {
+      liveness.resume()
     }
-    connectionFailed.value = false
-    open()
+    else {
+      liveness.cancel()
+    }
+  }
+
+  function onResume(): void {
+    if (document.visibilityState === 'visible') {
+      liveness.resume()
+    }
+    else {
+      liveness.cancel()
+    }
+  }
+
+  function closeSocket(): void {
+    intentionallyClosed = true
+    liveness.cancel()
+    close()
   }
 
   onMounted(() => {
     if (import.meta.client) {
-      document.addEventListener('visibilitychange', reopenIfDead)
-      window.addEventListener('online', reopenIfDead)
+      document.addEventListener('visibilitychange', onVisibilityChange)
+      window.addEventListener('pageshow', onResume)
+      window.addEventListener('online', onResume)
     }
     if (!awaitingJoin.value) {
       connect()
@@ -272,12 +326,14 @@ export function useGameSocket(roomCode: string) {
     // Flush the pending mirror before the socket closes so the last snapshot
     // (a just-banked reward, a just-reported mission) survives the navigation.
     mirrorSnapshot()
+    liveness.dispose()
     if (import.meta.client) {
-      document.removeEventListener('visibilitychange', reopenIfDead)
-      window.removeEventListener('online', reopenIfDead)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pageshow', onResume)
+      window.removeEventListener('online', onResume)
     }
-    close()
+    closeSocket()
   })
 
-  return { store, dispatch, saveDive, unsaveDive, setSteam, connect, close, awaitingJoin, connectionFailed }
+  return { store, dispatch, saveDive, unsaveDive, setSteam, connect, close: closeSocket, awaitingJoin, connectionFailed }
 }

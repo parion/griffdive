@@ -4,10 +4,12 @@ import { misfortuneById } from '~~/shared/data/misfortunes'
 import { sortKitItems } from '~~/shared/data/ordering'
 import { pactName } from '~~/shared/data/pacts'
 import type { Item } from '~~/shared/data/types'
-import { itemBannedInArmory } from '~~/shared/engine/selectors'
+import { loadoutShortfall } from '~~/shared/engine/pacts'
+import { activeMisfortune, itemBannedInArmory } from '~~/shared/engine/selectors'
 import type { ArmoryBan } from '~~/shared/engine/selectors'
 import type { DiveState, DiverState } from '~~/shared/engine/types'
 import { KIT_SECTIONS, earnedKitItems, kitSectionOf, ownedKitItems } from '~/utils/kit'
+import { loadoutShortfallWarning } from '~/utils/loadoutWarning'
 
 // The Kit: the diver's own items by category, with the live bans washed
 // over them. The field dock, the phone sheet and the Kit drawer share it.
@@ -43,6 +45,21 @@ function banReason(ban: ArmoryBan): string {
     ? misfortuneById(ban.id)?.rule ?? ban.id
     : pactName(ban.id)
 }
+
+const shortfallWarning = computed(() => {
+  const current = diver.value
+  if (!current || (props.state.phase !== 'pacts' && props.state.phase !== 'diving')) {
+    return ''
+  }
+  const previewIds = current.id === props.selfId ? props.previewPactIds : []
+  const pactIds = [...new Set([...current.pactIds, ...previewIds])]
+  const shortfall = loadoutShortfall(
+    activeMisfortune(props.state)?.id ?? null,
+    pactIds,
+    props.state.personalInventories[current.id] ?? [],
+  )
+  return shortfall > 0 ? loadoutShortfallWarning(shortfall) : ''
+})
 
 const sections = computed(() => {
   const current = diver.value
@@ -132,31 +149,41 @@ function jumpTo(id: string) {
       </label>
     </div>
 
-    <KitSection
-      v-for="section in sections"
-      :id="sectionDomId(section.id)"
-      :key="section.id"
-      :label="section.label"
-      :accent="section.accent"
-      :art="section.art"
-      :count="section.tiles.length"
-      :empty="section.tiles.length ? '' : (earnedOnly ? 'None earned yet' : 'None')"
+    <AppBanner
+      v-if="shortfallWarning"
+      tone="warn"
     >
-      <KitTile
-        v-for="tile in section.tiles"
-        :key="tile.item.id"
-        :item="tile.item"
+      {{ shortfallWarning }}
+    </AppBanner>
+
+    <div class="secs">
+      <KitSection
+        v-for="section in sections"
+        :id="sectionDomId(section.id)"
+        :key="section.id"
+        :label="section.label"
+        :accent="section.accent"
         :art="section.art"
-        :ban-source="tile.banSource"
-        :ban-preview="tile.banPreview"
-        :reason="tile.reason"
-      />
-    </KitSection>
+        :count="section.tiles.length"
+        :empty="section.tiles.length ? '' : (earnedOnly ? 'None earned yet' : 'None')"
+      >
+        <KitTile
+          v-for="tile in section.tiles"
+          :key="tile.item.id"
+          :item="tile.item"
+          :art="section.art"
+          :ban-source="tile.banSource"
+          :ban-preview="tile.banPreview"
+          :reason="tile.reason"
+        />
+      </KitSection>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.kit-panel { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; }
+.kit-panel { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; container: kit-panel / inline-size; }
+.secs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
 
 .divers {
   display: grid;
@@ -247,4 +274,11 @@ function jumpTo(id: string) {
 .jump-chip.empty { color: var(--dim); }
 .jump-chip.empty i { background: var(--line-3); }
 .jump-chip.empty .n { color: var(--dim); }
+
+/* Docked under a portrait stage the panel is wide and short: gear packs across
+   the first row, stratagems and passives across the next. */
+@container kit-panel (min-width: 760px) {
+  .secs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
 </style>

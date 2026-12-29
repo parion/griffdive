@@ -5,7 +5,7 @@ cookies, no analytics and no advertising. This page is a plain-language descript
 the code stores, where, for how long, and how to get rid of it. It is mirrored in the app at
 [`/privacy`](./app/pages/privacy.vue).
 
-_Last updated: 29 October 2026._
+_Last updated: 29 December 2026._
 
 ## What is stored
 
@@ -14,7 +14,7 @@ online dive:
 
 - Save slots and personal session mirrors (crusade state, inventories, names).
 - Recent room codes (the 12 most recent, forgotten after 30 days), and the seat id for each room you have joined (so a refresh keeps your seat).
-- Your diver name, your warbond declarations, the tier lists you make or import in the Tier Maker
+- Your diver name, your warbond and acquisition-item declarations (including individually checked Superstore and Super Citizen items), the tier lists you make or import in the Tier Maker
   (and which one your next crusade uses), the Tier Maker's display settings (names on or off, tile
   size), your Drill personal bests (score and rounds cleared per practice pool; no timestamps), whether arcade sound is on,
   and "you have seen the intro" flags. A tier list leaves the browser only if you host with
@@ -26,11 +26,11 @@ Clearing site data in your browser deletes all of it.
 
 **On the server** — only when you create or join a dive, and only what the dive needs:
 
-- The room code, the seated divers' names (as typed, at most 32 characters), their inventories, the
-  host's custom tier list if they chose one (its name and the tier it gives each item), and the crusade's
-  progress and audit log. Redemption keeps only a diver's open run seed, its target round, the tries
-  and the redemptions earned this mission; the arrows and timings of a run are checked when it is
-  submitted and never stored.
+- The room code, the seated divers' names (as typed, at most 32 characters), their inventories and
+  warbond/acquisition-item declarations, the host's custom tier list if they chose one (its name and
+  the tier it gives each item), and the crusade's progress and audit log. Redemption keeps only
+  a diver's open run seed, its target round, the tries and the redemptions earned this mission; the
+  arrows and timings of a run are checked when it is submitted and never stored.
 - When the room was created and last active. These timestamps drive idle-room cleanup and the
   aggregate session-length metric; they are never attached to a name, seat id or room code in
   metrics.
@@ -141,9 +141,9 @@ reposts it by hand.
 
 ## Where it runs
 
-The server runs on **Fly.io** (region `ams`, Amsterdam), which also stores room state and feedback
-notes on its volume and provides the metrics and log store. The feedback board is a second Fly app
-in the same region with its own Postgres database. Fly.io is a sub-processor for that hosting; its
+The server runs on **Fly.io** (region `iad`, Virginia, USA), which also stores room state and
+feedback notes on its volume and provides the metrics and log store. The feedback board is a second
+Fly app in Amsterdam (region `ams`) with its own Postgres database. Fly.io is a sub-processor for that hosting; its
 data processing agreement covers it. **Resend** is the board's only other sub-processor: it sends
 the board's emails and never receives anything from the game. Nothing is served from anywhere else.
 

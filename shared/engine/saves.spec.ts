@@ -56,6 +56,47 @@ describe('save docs', () => {
     expect((bargain as { pack?: unknown }).pack).toBeUndefined()
   })
 
+  it('migrates a v3 whole-channel acquisition declaration into per-item ownership', () => {
+    const current = currentDoc()
+    const divers = current.state.divers.map((diver) => {
+      const { specialItemIds: _special, ...legacy } = diver
+      return { ...legacy, warbondCodes: ['warbond3', 'warbond0', 'warbond1'] }
+    })
+    const migrated = normalizeSaveDoc({
+      ...current,
+      schemaVersion: 3,
+      state: { ...current.state, divers },
+    })
+    expect(migrated?.schemaVersion).toBe(SAVE_SCHEMA_VERSION)
+    expect(migrated?.state.divers[0]?.warbondCodes).toEqual(['warbond3'])
+    expect(migrated?.state.divers[0]?.specialItemIds).toEqual([
+      'mp98knight',
+      'doublefreedom',
+      'sg97sweeper',
+      'las12sai',
+      'cqc5combathatchet',
+      'cqc42machete',
+      'cqc30stunbaton',
+      'p92warrant',
+      'g89smokescreen',
+      'concussivepaddingreinforced',
+    ])
+  })
+
+  it('round-trips explicit acquisition item ownership', () => {
+    const current = currentDoc()
+    const state = {
+      ...current.state,
+      divers: current.state.divers.map(diver => ({
+        ...diver,
+        specialItemIds: ['doublefreedom', 'concussivepaddingreinforced'],
+      })),
+    }
+    const doc = createSaveDoc(state, 'Crusade', '2026-10-26T00:00:00.000Z')
+    const loaded = normalizeSaveDoc(JSON.parse(JSON.stringify(doc)))
+    expect(loaded?.state.divers[0]?.specialItemIds).toEqual(['doublefreedom', 'concussivepaddingreinforced'])
+  })
+
   it('refuses a save from a newer schema than this build reads', () => {
     expect(normalizeSaveDoc({ ...currentDoc(), schemaVersion: SAVE_SCHEMA_VERSION + 1 })).toBeNull()
   })

@@ -27,8 +27,11 @@
 - **Access gate tests:** `shared/kit-access.spec.ts` pins the `/kit` sheet's dev/staging allowance
   and its production 404 (Fly `FLY_APP_NAME` suffix and host matching).
 - **Client util tests** (Vitest, `app/utils/*.spec.ts`): the brand mark ↔ `icon.svg` invariant
-  (`brandMark.spec.ts`) and the changelog's release boundaries, deployment phases (waiting vs
-  deploying vs live) and conventional-commit grouping (`changelog.spec.ts`).
+  (`brandMark.spec.ts`), the changelog's release boundaries, deployment phases (waiting vs
+  deploying vs live) and conventional-commit grouping (`changelog.spec.ts`), and the socket
+  liveness controller (`socketLiveness.spec.ts`: stale `OPEN` resume reconnects after the short
+  pong grace, a healthy `pong` does not churn, stuck `CONNECTING` replacement, hidden/join-gated/
+  disposed suppression).
 - **E2E (Playwright, `e2e/*.spec.ts` via `@playwright/test`):** `playwright.config.ts` boots the
   production build (`pnpm build` + Nitro server, port 3173, WebSocket included). Specs: solo dive
   flow (spin → pacts → report → rewards → advance), two-browser room sync (late joiner, host
@@ -46,7 +49,10 @@
   dive screen from the wheel to loot (the standalone hangar pins its own launch CTA), plus confirm-failure and the surrender bar), tablet layout (`tablet-layout.spec.ts`: at
   1024×768 every phase fits the centre stage without the page scrolling vertically, and the drawn
    directive's Take it is in view; at
-  768×1024 the phone shell widens to the tablet), the join briefing (`join-briefing.spec.ts`: a
+  768×1024 the phone shell widens to the tablet), portrait monitors (`portrait-layout.spec.ts`: at
+  1440×2560, 1080×1920 and a scaled 864×1450 the wheel stacks over the call, the tools and Kit dock
+  under a full-width stage, no beat scrolls, the debrief tubes still take an aimed press and the
+  forward button holds its place), the join briefing (`join-briefing.spec.ts`: a
   named host skips every gate and gets the tutorial, a squadmate reads the briefing — name focused on
   load, five mission boxes with the first open and a box switching its panel and preview, Join
   disabled until named, Enter filing the name into Class E and unfolding the grouped starting gear,
@@ -73,7 +79,9 @@
   its definition instead) (`e2e/climb.spec.ts` covers
   Held by default, a Broke that costs the draft an option and can be taken back, and Back;
   `e2e/loot-stage.spec.ts` covers the forward button staying in view for a squad of four at 1280×720
-  and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate);
+  and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate;
+  `e2e/warbonds.spec.ts` covers whole normal warbond toggles, special-row expansion to per-item
+  toggles for Superstore / Super Citizen, and persistence across a fresh dive);
   the Armor Pack and achievement specs cover escalation/reveal bounds and the compact recap.
   The stratagem arcade is played for real: `e2e/arcade.ts` reads `data-code` off the board and
   types each arrow at a human pace (the replay refuses a machine-fast median gap).

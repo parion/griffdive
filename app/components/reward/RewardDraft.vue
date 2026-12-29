@@ -230,6 +230,12 @@ const rerollLabel = computed(() => {
 /* Always a quarter of the track: a short offer leaves a gap, never a bigger card. */
 .slot { flex: none; width: calc((100% - 48px) / 4); min-width: 0; }
 
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .cards:not(.phone) { max-height: 520px; margin-block: 40px; }
+  .cards.settled:not(.phone) { margin-block: auto 12px; }
+  .settled:not(.phone) .slot { width: 320px; height: 440px; }
+}
+
 .cards.phone { flex: none; flex-direction: column; gap: 6px; max-height: none; min-height: 0; margin: 8px 0 0; }
 .phone .slot { width: 100%; height: clamp(84px, 11vh, 104px); }
 

@@ -11,8 +11,8 @@ const SECTIONS: Section[] = [
   {
     h: 'What this app stores',
     list: [
-      'On this device (browser storage): save slots and session mirrors, the 12 most recent room codes (forgotten after 30 days), the seat id for each room you joined, your diver name, your warbond declarations, your tier lists (and which one your next crusade uses), the Tier Maker\'s display settings, your Drill personal bests, whether arcade sound is on, and intro flags. The standalone Tier Maker at tiers.griffdive.com keeps its own library in that site\'s storage, and hands a list to the game only inside the link you follow. Clearing site data deletes all of it.',
-      'On the server, only when you host or join a dive: the room code, the squad\'s names and kits, the host\'s custom tier list, the crusade\'s progress (a Redemption run is checked on submit and never stored), a saved dive\'s name, the Steam lobby link if the host pastes one, and when the room was created and last active.',
+      'On this device (browser storage): save slots and session mirrors, the 12 most recent room codes (forgotten after 30 days), the seat id for each room you joined, your diver name, your warbond and acquisition-item declarations (including individually checked Superstore and Super Citizen items), your tier lists (and which one your next crusade uses), the Tier Maker\'s display settings, your Drill personal bests, whether arcade sound is on, and intro flags. The standalone Tier Maker at tiers.griffdive.com keeps its own library in that site\'s storage, and hands a list to the game only inside the link you follow. Clearing site data deletes all of it.',
+      'On the server, only when you host or join a dive: the room code, the squad\'s names, kits and warbond/acquisition-item declarations, the host\'s custom tier list, the crusade\'s progress (a Redemption run is checked on submit and never stored), a saved dive\'s name, the Steam lobby link if the host pastes one, and when the room was created and last active.',
       'While you are seated: a keyed, per-room fingerprint (HMAC) of the network address you joined from. If the host removes you, your seat id and that fingerprint stay with the room as a bar so the invite link cannot reseat you. The raw address is never written, and the fingerprint cannot be compared across rooms.',
       'If you file feedback in the app: the note, its category, an optional reply-to, the screen and engine build, and a short reference id. No IP address, diver name or room code.',
       'In memory only: your raw IP address, used to rate-limit abuse. It is never written to disk, logged or exported to metrics.',
@@ -66,7 +66,7 @@ const SECTIONS: Section[] = [
   },
   {
     h: 'Where it runs',
-    p: 'The server runs on Fly.io (region ams, Amsterdam), which also stores room state and feedback notes and provides the metrics and log store, as a sub-processor. The feedback board is a second Fly app in the same region with its own Postgres database; Resend sends its emails and is its only other sub-processor. Processing is the dive you asked for, feedback you choose to file, and keeping the server usable and moderated (rate limiting, per-room keyed address fingerprints, aggregate metrics). No profiling, no automated decisions, nothing sold.',
+    p: 'The server runs on Fly.io (region iad, Virginia, USA), which also stores room state and feedback notes and provides the metrics and log store, as a sub-processor. The feedback board is a second Fly app in Amsterdam (region ams) with its own Postgres database; Resend sends its emails and is its only other sub-processor. Processing is the dive you asked for, feedback you choose to file, and keeping the server usable and moderated (rate limiting, per-room keyed address fingerprints, aggregate metrics). No profiling, no automated decisions, nothing sold.',
   },
 ]
 </script>

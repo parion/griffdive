@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { pactName } from '~~/shared/data/pacts'
 import { conditionRiskAt } from '~~/shared/engine/config'
-import { applyPactToggle, hasLegalLoadout, pactBannedNames, pactConflictsWith, pactRiskTotal, pactSubsumedBy } from '~~/shared/engine/pacts'
+import { applyPactToggle, loadoutShortfall, pactBannedNames, pactConflictsWith, pactRiskTotal, pactSubsumedBy } from '~~/shared/engine/pacts'
 import { tierZones } from '~~/shared/engine/rewards'
 import { activeMisfortune, currentStrain, pactOfferFor, teamRiskOf } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState, RewardTier } from '~~/shared/engine/types'
+import { loadoutShortfallWarning } from '~/utils/loadoutWarning'
 
 const props = withDefaults(defineProps<{
   state: DiveState
@@ -70,9 +71,6 @@ function toggle(pactId: string): void {
 
 const coverage = computed<Record<string, string>>(() => {
   const blocked: Record<string, string> = {}
-  const misfortuneId = misfortune.value?.id ?? null
-  const kit = owned.value
-  const baseLegal = hasLegalLoadout(misfortuneId, [], kit)
   for (const pact of offer.value) {
     if (selection.value.includes(pact.id)) {
       continue
@@ -85,13 +83,29 @@ const coverage = computed<Record<string, string>>(() => {
     const conflict = pactConflictsWith(pact.id, selection.value)
     if (conflict) {
       blocked[pact.id] = `Conflicts with ${pactName(conflict)}`
-      continue
-    }
-    if (baseLegal && !hasLegalLoadout(misfortuneId, [...selection.value, pact.id], kit)) {
-      blocked[pact.id] = 'Leaves too few stratagems to ready up'
     }
   }
   return blocked
+})
+
+const warnings = computed<Record<string, string>>(() => {
+  const result: Record<string, string> = {}
+  const misfortuneId = misfortune.value?.id ?? null
+  const kit = owned.value
+  const currentShortfall = loadoutShortfall(misfortuneId, selection.value, kit)
+  for (const pact of offer.value) {
+    if (selection.value.includes(pact.id)) {
+      if (currentShortfall > 0) {
+        result[pact.id] = loadoutShortfallWarning(currentShortfall)
+      }
+      continue
+    }
+    const shortfall = loadoutShortfall(misfortuneId, [...selection.value, pact.id], kit)
+    if (shortfall > 0 && shortfall > currentShortfall) {
+      result[pact.id] = loadoutShortfallWarning(shortfall)
+    }
+  }
+  return result
 })
 
 function riskOf(pactId: string): number {
@@ -213,6 +227,7 @@ function lockNow(): void {
         :selected="selection.includes(pact.id)"
         :stamp="selection.includes(pact.id) ? 'Sworn' : ''"
         :blocked="coverage[pact.id] ?? ''"
+        :warning="warnings[pact.id] ?? ''"
         :note="bannedNote(pact.id)"
         :disabled="locked"
         :tilt="selection.includes(pact.id) ? 0 : index % 2 === 0 ? -1.1 : 1.1"
@@ -384,5 +399,14 @@ function lockNow(): void {
   .hand { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .pact-cta { justify-content: stretch; }
   .cta { width: 100%; }
+}
+
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .pact-screen { gap: 32px; }
+  .pact-title { font-size: 60px; }
+  .hand { grid-template-columns: repeat(auto-fit, minmax(240px, 340px)); padding-block: 12px; }
+  .hand :deep(.media) { min-height: 200px; }
+  .hand :deep(.media svg) { scale: 1.5; }
+  .pact-screen > :deep(.roll) { max-width: 760px; }
 }
 </style>

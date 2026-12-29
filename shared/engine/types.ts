@@ -64,6 +64,10 @@ export interface DiverState {
   // reads as null. Reset with the pacts every mission.
   forfeitedItemId?: string | null
   warbondCodes: string[]
+  // Individually owned items from the acquisition channels (Super Citizen
+  // Edition / Superstore) — those channels are bought item by item rather than
+  // as whole warbonds. Absent (older saves) reads as empty after migration.
+  specialItemIds?: string[]
   // The SEAF Support Package this diver was dealt at launch or on seating —
   // random items, already merged into their inventory. Recorded so the pack
   // reads as support gear (not a won reward) when a cache is parked. Empty when
@@ -285,7 +289,7 @@ export type EngineAction
     | { type: 'FAIL_MISFORTUNE', undo?: boolean }
     | { type: 'BEGIN_REDEMPTION', playerId: string, seed: number }
     | { type: 'SUBMIT_REDEMPTION', playerId: string, seed: number, transcript: HeroTranscript | null }
-    | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[] }
+    | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[], specialItemIds?: string[] }
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'RESUME_MISSION' }

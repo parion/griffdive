@@ -139,6 +139,10 @@ function back(): void {
 .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 100%; }
 /* With little to check, honors takes the slack so both columns end level. */
 .side > :first-child { flex: 1; }
+/* Tall and narrow: the report takes the full width, the checks sit under it. */
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .cols:not(.phone) { grid-template-columns: minmax(0, 1fr); }
+}
 .cols.phone { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
 .phone .side { gap: 8px; }
 </style>

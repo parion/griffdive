@@ -3,6 +3,7 @@ import { SAVE_EPOCH, SAVE_SCHEMA_VERSION } from '../types/save'
 import type { SaveDoc } from '../types/save'
 import { ENGINE_VERSION } from './config'
 import type { ArmorPackDeal, BargainDeal, DiveState } from './types'
+import { migrateDiverWarbonds } from './warbonds'
 
 export function createSaveDoc(state: SaveDoc['state'], slotName: string, savedAt: string): SaveDoc {
   return {
@@ -57,6 +58,25 @@ function migrateV2toV3(state: DiveState): DiveState {
   }
 }
 
+// v3 → v4: the acquisition channels (Super Citizen Edition, Superstore) are
+// declared item by item instead of as whole warbond codes. Older saves fold
+// their special codes into the explicit owned-item list.
+function migrateV3toV4(state: DiveState): DiveState {
+  if (!Array.isArray(state.divers)) {
+    return state
+  }
+  return {
+    ...state,
+    divers: state.divers.map((diver) => {
+      const { warbondCodes, specialItemIds } = migrateDiverWarbonds(
+        diver.warbondCodes,
+        diver.specialItemIds,
+      )
+      return { ...diver, warbondCodes, specialItemIds }
+    }),
+  }
+}
+
 // Beta restarted the save versions at 1 with no migration chain (see
 // game-rules.md, Save model), so an alpha save — no epoch stamp, or a schema
 // number that now means something else — is refused rather than misread. Each
@@ -68,7 +88,12 @@ export function normalizeSaveDoc(raw: unknown): SaveDoc | null {
   const doc = raw as Partial<SaveDoc>
   if (
     doc.epoch !== SAVE_EPOCH
-    || (doc.schemaVersion !== 1 && doc.schemaVersion !== 2 && doc.schemaVersion !== SAVE_SCHEMA_VERSION)
+    || (
+      doc.schemaVersion !== 1
+      && doc.schemaVersion !== 2
+      && doc.schemaVersion !== 3
+      && doc.schemaVersion !== SAVE_SCHEMA_VERSION
+    )
     || typeof doc.engineVersion !== 'number'
     || typeof doc.catalogVersion !== 'number'
     || typeof doc.savedAt !== 'string'
@@ -86,6 +111,9 @@ export function normalizeSaveDoc(raw: unknown): SaveDoc | null {
   }
   if (doc.schemaVersion === 1 || doc.schemaVersion === 2) {
     state = migrateV2toV3(state)
+  }
+  if (doc.schemaVersion === 1 || doc.schemaVersion === 2 || doc.schemaVersion === 3) {
+    state = migrateV3toV4(state)
   }
   return { ...doc, schemaVersion: SAVE_SCHEMA_VERSION, state } as SaveDoc
 }

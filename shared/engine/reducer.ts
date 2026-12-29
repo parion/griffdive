@@ -1,9 +1,9 @@
-import { ALL_WARBOND_CODES, WARBONDS } from '../data/catalog'
+import { DEFAULT_OWNED_WARBOND_CODES } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
 import { heroReplay } from './hero'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
-import { hasLegalLoadout, pactConflictsWith, pactSubsumedBy } from './pacts'
+import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
@@ -11,6 +11,7 @@ import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, avai
 import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
+import { normalizeSpecialItemIds, normalizeWarbondCodes } from './warbonds'
 import { deriveFront, deriveMisfortune, deriveStrain } from './wheel'
 
 export function createDiveState(
@@ -21,12 +22,19 @@ export function createDiveState(
   seed?: number,
   majorOrder?: MajorOrderSelection | null,
   tierList?: TierList | null,
+  specialItemIds?: string[],
 ): DiveState {
   const lobby = joinDiver(createLobbyState(), hostId, hostName) ?? createLobbyState()
+  const hostDiver = lobby.divers.find(diver => diver.id === hostId)
   // The host's own warbond selection, applied like any self-service action so
   // the action log records it.
-  const seated = warbondCodes
-    ? reduce(lobby, { type: 'SET_WARBONDS', playerId: hostId, warbondCodes })
+  const seated = warbondCodes !== undefined || specialItemIds !== undefined
+    ? reduce(lobby, {
+        type: 'SET_WARBONDS',
+        playerId: hostId,
+        warbondCodes: warbondCodes ?? hostDiver?.warbondCodes ?? [...DEFAULT_OWNED_WARBOND_CODES],
+        specialItemIds: specialItemIds ?? [],
+      })
     : lobby
   const tiered = tierList
     ? reduce(seated, { type: 'SET_TIER_LIST', tierList })
@@ -85,7 +93,13 @@ function applyStart(
   // warbonds they have declared by launch.
   const personalInventories: Record<string, string[]> = {}
   const supported = state.divers.map((diver) => {
-    const supportKit = rollSupportKit(settings, diver.id, diver.warbondCodes, state.tierList)
+    const supportKit = rollSupportKit(
+      settings,
+      diver.id,
+      diver.warbondCodes,
+      state.tierList,
+      diver.specialItemIds ?? [],
+    )
     personalInventories[diver.id] = mergeKit(startingItemIds(settings.variant), supportKit)
     return { ...diver, supportKit }
   })
@@ -488,15 +502,9 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (pactIds.some(id => pactConflictsWith(id, pactIds))) {
         return state
       }
-      // HD2 requires four equipped stratagems: never accept a pick that leaves
-      // the diver unable to ready up. A misfortune that already strands the
-      // loadout on its own is not a pact's fault — fix that at the wheel.
-      const misfortuneId = activeMisfortune(state)?.id ?? null
-      const owned = state.personalInventories[diver.id] ?? []
-      if (hasLegalLoadout(misfortuneId, [], owned)
-        && !hasLegalLoadout(misfortuneId, pactIds, owned)) {
-        return state
-      }
+      // The four-stratagem floor is advisory for personal pacts: a pick that
+      // projects a shortfall is accepted, and the pact screen warns the diver
+      // to check their loadout (AGENTS.md: Mandatory four stratagems).
       const divers = state.divers.map(candidate =>
         candidate.id === diver.id
           ? { ...candidate, pactIds, pactsLocked: true }
@@ -605,11 +613,13 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!diver) {
         return state
       }
-      const known = new Set(WARBONDS.map(warbond => warbond.code))
-      const codes = [...new Set(action.warbondCodes)].filter(code => known.has(code))
+      const codes = normalizeWarbondCodes(action.warbondCodes)
+      const specialItemIds = action.specialItemIds === undefined
+        ? normalizeSpecialItemIds(diver.specialItemIds)
+        : normalizeSpecialItemIds(action.specialItemIds)
       return commit(state, {
         divers: state.divers.map(candidate =>
-          candidate.id === diver.id ? { ...candidate, warbondCodes: codes } : candidate,
+          candidate.id === diver.id ? { ...candidate, warbondCodes: codes, specialItemIds } : candidate,
         ),
       }, action)
     }
@@ -723,7 +733,12 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         // The free pick still honors the personal-catalog rules: only items
         // from the diver's own warbonds, nothing owned or banned.
         const owned = new Set(state.personalInventories[diver.id] ?? [])
-        const pool = catalogPoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, tierListOf(state), state.difficulty)
+        const pool = catalogPoolFor(
+          diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+          tierListOf(state),
+          state.difficulty,
+          diver.specialItemIds ?? [],
+        )
         if (
           owned.has(item.id)
           || diver.bannedItemIds.includes(item.id)

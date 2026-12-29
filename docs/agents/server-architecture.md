@@ -101,7 +101,7 @@ app/
                    useFrontPlan (the launcher's front plan; defaults to a live order),
                    useChangelog (phase-carded changelog entries from the `/api/changelog`
                    proxy, 10-min cache; the browser never calls GitHub),
-                   usePhoneShell (the 1020px breakpoint as JS, so the dive can swap the whole
+                   usePhoneShell (the 1020px and portrait-monitor breakpoints as JS, so the dive can swap the whole
                    desktop tree for the phone shell)
   stores/          session.ts (Pinia: selfId, snapshot, online)
   plugins/         purge-alpha-saves.client.ts (drops alpha save/session/room/seat keys on
@@ -144,6 +144,7 @@ deploy/fider/      separate Fly app + Postgres for the public board (see Deploym
 shared/
   engine/          config.ts, types.ts, reducer.ts, rng.ts, wheel.ts, pacts.ts,
                    rewards.ts, progression.ts, selectors.ts, saves.ts, room.ts,
+                   warbonds.ts (normal warbond vs per-item acquisition declarations),
                    tierList.ts (custom tier lists: normalize, resolve, share codes, JSON)
   types/           save.ts (SaveDoc + SessionSave + SAVE_EPOCH + SAVE_SCHEMA_VERSION), messages.ts (WS contracts,
                    host-only action list)
@@ -199,7 +200,7 @@ unused); horizontal scale later means a Redis-backed directory or sticky session
 
 | Direction | Message | Payload |
 | --- | --- | --- |
-| C→S | `hello` | `{ name?, playerId?, knownIds?, warbondCodes? }` — stored playerId reattaches (reconnect); `warbondCodes` are the warbonds the browser declared, so a joiner's SEAF pack rolls against them at seating; `knownIds` (seats held in other rooms) let a forked-out diver reclaim their cache (see Personal session saves) |
+| C→S | `hello` | `{ name?, playerId?, knownIds?, warbondCodes?, specialItemIds? }` — stored playerId reattaches (reconnect); `warbondCodes` are the whole warbonds the browser declared and `specialItemIds` the individually owned acquisition items, so a joiner's SEAF pack rolls against them at seating; `knownIds` (seats held in other rooms) let a forked-out diver reclaim their cache (see Personal session saves) |
 | C→S | `action` | `{ action: EngineAction }` (validated server-side) |
 | C→S | `save-dive` | `{ name? }` — any seated diver pins the room past the idle TTL (see Saved dives) |
 | C→S | `unsave-dive` | host-only: returns the room to the ordinary idle TTL |
@@ -217,7 +218,9 @@ seated-id list a `welcome` carries, so a REST caller cannot mistake a kept room 
 squad; `updatedAt` is the room's last event, which the Bridge turns into its "Last played N days
 ago" re-entry label. Neither carries a name, seat id or address beyond the room's own state.
 Self-service actions (`SET_PACTS`, `SET_WARBONDS`, `PICK_REWARD`, `FORFEIT_ITEM`, `BUY_ITEM`,
-`SET_NAME`) are coerced to the sender — a client can never act as another diver.
+`SET_NAME`) are coerced to the sender — a client can never act as another diver. `SET_WARBONDS`
+normalizes both lists at the boundary (whole-warbond codes vs acquisition item ids); stored rooms
+are folded from legacy whole-channel codes in `loadRoom`.
 Before reducing `FORFEIT_ITEM`, the server checks the item against that diver's current
 `forfeitOptionsFor` offer; an invalid pick returns `bad-action` with a specific message instead of
 silently leaving the room unchanged.
@@ -234,9 +237,14 @@ lock: `processClose` flags `peer.context.closed` first, and `processHello` refus
 socket — without that, the peer was added after the close and could never be removed, keeping a
 diver "online" and their squad waiting on them forever. Reaped peers are counted in
 `griffdive_presence_reaped_total`. The scrape-time presence gauges use the same silence threshold,
-so a silent socket stops counting before the sweep removes it. A browser whose socket is down
-reopens immediately on `visibilitychange` or `online` (`useGameSocket`) instead of waiting out the
-retry backoff.
+so a silent socket stops counting before the sweep removes it. A browser returning to the page or
+network (`visibilitychange` to visible, `pageshow`, or `online`; `useGameSocket` +
+`app/utils/socketLiveness.ts`) does not trust a locally `OPEN` socket: it sends an application
+`ping` and, if no `pong` arrives within 3 s, replaces the socket immediately (calling `open()`,
+which also resets the retry backoff). A socket still `CONNECTING` after the same 3 s grace is
+replaced too, while a `CLOSED` one reopens at once. Hidden tabs keep the ordinary 25 s heartbeat
+and do not reconnect aggressively; the join gate (`awaitingJoin`) and an intentional close
+suppress probes.
 
 **Restarts.** A deploy stops the only machine, so every squad drops at once (see
 [deployment](./deployment.md)). The client retries with jittered backoff (1 s growing to a 10 s
@@ -297,7 +305,7 @@ saves to churn the 500-slot saved set. The recommended order is:
 Canonical engine actions (the reducer union; keep names stable):
 
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
-`DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes}`
+`DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes,specialItemIds?}`
 `BEGIN_REDEMPTION{playerId,seed}` `SUBMIT_REDEMPTION{playerId,seed,transcript}`
 `REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
