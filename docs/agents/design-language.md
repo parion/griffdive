@@ -350,8 +350,12 @@ expands the rules, announces `Read <pact> rules` / `Hide <pact> rules`, and expo
 rules are open at a time. Expanded rules scroll with the stage while the `PhoneActionBar` stays
 pinned. The SWORN stamp sits in the risk header rather than over the risk label.
 The hand is local: a squad sync leaves your picks alone — only a fresh draw or directive clears
-them. The **Kit** tab of the `DiveSidebar` shows the Kit everywhere, greying the items the pending
-pick would ban. When the squad skipped its draw, show **Directive skipped** and **No squad
+them. A pact that would project the tracked kit below four stratagems under the accepted directive stays
+selectable and carries an orange shortfall warning ("Leaves N of 4 stratagems — check your
+loadout") instead of a hard blocked state; a selected hand that is short keeps the warning on its
+cards. The **Kit** tab of the `DiveSidebar` shows the Kit everywhere, greying the items the pending
+pick would ban and raising the same standing warning in an `AppBanner` while the selection is
+previewed or sworn. When the squad skipped its draw, show **Directive skipped** and **No squad
 directive this mission** once; never stamp that state Active.
 
 #### Dive — `DivePhaseDiving`

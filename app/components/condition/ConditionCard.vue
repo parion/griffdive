@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   stamp?: string
   stampTone?: 'gold' | 'teal' | 'red'
   blocked?: string
+  warning?: string
   note?: string
   disabled?: boolean
   compact?: boolean
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<{
   stamp: '',
   stampTone: 'gold',
   blocked: '',
+  warning: '',
   note: '',
   disabled: false,
   compact: false,
@@ -62,7 +64,7 @@ function choose(): void {
       v-if="selectable"
       class="pick-area"
       type="button"
-      :aria-label="`Swear ${condition.name} pact`"
+      :aria-label="`Swear ${condition.name} pact${warning ? ` — ${warning}` : ''}`"
       :aria-pressed="selected"
       :disabled="disabled || Boolean(blocked)"
       @click="choose"
@@ -91,6 +93,10 @@ function choose(): void {
         class="condition-name disp"
         :style="fitWord(condition.name)"
       >{{ condition.name }}</span>
+      <span
+        v-if="warning"
+        class="warning"
+      >{{ warning }}</span>
       <span class="select-hint cap">{{ selected ? 'Tap to unswear' : 'Tap to swear' }}</span>
     </button>
     <div
@@ -200,6 +206,10 @@ function choose(): void {
       v-if="note"
       class="note"
     >{{ note }}</span>
+    <span
+      v-if="warning"
+      class="warning"
+    >{{ warning }}</span>
     <span class="accountability cap">
       <span
         class="watch"
@@ -414,6 +424,13 @@ function choose(): void {
   inset: 2px;
   border-radius: 50%;
   background: currentColor;
+}
+.warning {
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
 }
 .blocked {
   color: var(--red);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_ITEMS, ITEMS_BY_ID } from '../data/catalog'
+import { MISFORTUNES } from '../data/misfortunes'
 import { PACTS, pactById } from '../data/pacts'
 import { BONUS_STATS, RESERVE_STRATAGEMS, STRATAGEM_SLOTS_REQUIRED, conditionRiskAt, pactOptionsFor } from './config'
 import { startingItemIds } from './progression'
@@ -12,6 +13,7 @@ import {
   stratagemBanReason,
   isPactSelectable,
   legalStratagemCount,
+  loadoutShortfall,
   pactBannedNames,
   pactConflictsWith,
   pactRiskTotal,
@@ -154,11 +156,31 @@ describe('reserve and loadout legality', () => {
     expect(hasLegalLoadout(null, ['openField'], baseKit)).toBe(true)
   })
 
-  it('refuses a pick the accepted misfortune makes impossible', () => {
+  it('reports a projected shortfall when a directive plus a pact drops below the floor', () => {
     // No Orbitals removes two reserve orbitals; Primary Concern removes support
     // weapons, leaving only the two non-orbital reserve strats — under four.
     expect(hasLegalLoadout('noOrbitals', [], baseKit)).toBe(true)
     expect(hasLegalLoadout('noOrbitals', ['primaryConcern'], baseKit)).toBe(false)
+    expect(loadoutShortfall('noOrbitals', ['primaryConcern'], baseKit)).toBe(2)
+    expect(loadoutShortfall('noOrbitals', [], baseKit)).toBe(0)
+  })
+
+  it('measures every personal pact the directive-plus-pact floor can push below four, not just Primary Concern', () => {
+    const shortfalls: Array<[string, string]> = []
+    for (const misfortune of MISFORTUNES) {
+      if (!hasLegalLoadout(misfortune.id, [], baseKit)) {
+        continue
+      }
+      for (const pact of PACTS) {
+        if (!hasLegalLoadout(misfortune.id, [pact.id], baseKit)) {
+          shortfalls.push([misfortune.id, pact.id])
+          expect(loadoutShortfall(misfortune.id, [pact.id], baseKit)).toBeGreaterThan(0)
+        }
+      }
+    }
+    expect(shortfalls).toContainEqual(['noOrbitals', 'primaryConcern'])
+    expect(shortfalls).toContainEqual(['noOrbitals', 'antiTankAbstinent'])
+    expect(shortfalls).toContainEqual(['noEagles', 'primaryConcern'])
   })
 
   it('never lets a pact alone drop below the four-slot floor', () => {

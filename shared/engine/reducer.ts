@@ -2,7 +2,7 @@ import { ALL_WARBOND_CODES, WARBONDS } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
-import { hasLegalLoadout, pactConflictsWith, pactSubsumedBy } from './pacts'
+import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
@@ -486,15 +486,9 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (pactIds.some(id => pactConflictsWith(id, pactIds))) {
         return state
       }
-      // HD2 requires four equipped stratagems: never accept a pick that leaves
-      // the diver unable to ready up. A misfortune that already strands the
-      // loadout on its own is not a pact's fault — fix that at the wheel.
-      const misfortuneId = activeMisfortune(state)?.id ?? null
-      const owned = state.personalInventories[diver.id] ?? []
-      if (hasLegalLoadout(misfortuneId, [], owned)
-        && !hasLegalLoadout(misfortuneId, pactIds, owned)) {
-        return state
-      }
+      // The four-stratagem floor is advisory for personal pacts: a pick that
+      // projects a shortfall is accepted, and the pact screen warns the diver
+      // to check their loadout (AGENTS.md: Mandatory four stratagems).
       const divers = state.divers.map(candidate =>
         candidate.id === diver.id
           ? { ...candidate, pactIds, pactsLocked: true }
