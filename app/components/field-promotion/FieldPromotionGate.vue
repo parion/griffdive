@@ -373,9 +373,8 @@ function tileLabel(item: Item): string {
 .kit:focus-within { border-color: color-mix(in srgb, currentColor 55%, var(--line-2)); border-left-color: currentColor; }
 
 /* The memorial stands beside its diver's name, always on show: the fallen are
-   named, never revealed on hover. Reaching for the kit raises its light.
-   It fills the row's left end edge to edge and fades into the panel. */
-.kit-memorial { grid-area: memorial; align-self: stretch; width: 9rem; height: 100%; min-height: 7.25rem; }
+   named, never revealed on hover. Reaching for the kit raises its light. */
+.kit-memorial { grid-area: memorial; align-self: center; width: 6.5rem; height: 5.2rem; margin: 0.4rem 0.25rem 0.4rem 0.6rem; }
 .kit:hover,
 .kit:focus-within { --memorial-light: 1; }
 .kit-name {
@@ -501,7 +500,6 @@ function tileLabel(item: Item): string {
       'memorial tiles'
       'memorial claim';
   }
-  .kit-memorial { width: 7.5rem; }
   .tiles { padding: 0; }
   .kit-claim { justify-content: center; height: 38px; margin-bottom: 0.6rem; }
   .kit-list { max-height: none; }
