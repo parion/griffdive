@@ -1241,12 +1241,52 @@ describe('createRoomFromSave (personal session saves)', () => {
     expect(room?.state.legacyCaches.p2).toEqual({ name: 'Two', itemIds: ['uavrecon'] })
   })
 
-  it('refuses malformed saves and complete crusades', async () => {
+  it('continues an ended crusade around the saver and refuses an achieved one', async () => {
+    const kv = fakeKV()
+    const live = reduce(createDiveState({ variant: 'medium' }, 'p1', 'Griffin'), { type: 'SPIN_WHEEL', seed: 42 })
+    const ended = reduce(live, { type: 'END_DIVE' })
+    const endedSave = createSaveDoc({
+      ...ended,
+      divers: ended.divers.map(diver => ({ ...diver, credits: 9, rewardTokens: 2 })),
+    }, 'Session', new Date().toISOString())
+    const { code } = await createRoomFromSave(kv, endedSave, 'Griffin')
+    const room = await loadRoom(kv, code)
+    expect(room?.state.phase).toBe(live.phase)
+    expect(room?.state.wheel).toEqual(live.wheel)
+    expect(room?.state.divers[0]).toMatchObject({ id: 'p1', credits: 9, rewardTokens: 2 })
+    expect(room?.state.resumePhase).toBeUndefined()
+
+    const achieved = createSaveDoc({ ...ended, achieved: true }, 'Done', new Date().toISOString())
+    await expect(createRoomFromSave(kv, achieved, '')).rejects.toBeInstanceOf(InvalidSaveError)
+  })
+
+  it('refuses malformed saves', async () => {
     const kv = fakeKV()
     await expect(createRoomFromSave(kv, { slotName: 'nope' }, '')).rejects.toBeInstanceOf(InvalidSaveError)
-    const state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
-    const done = createSaveDoc({ ...state, phase: 'complete' }, 'Done', new Date().toISOString())
-    await expect(createRoomFromSave(kv, done, '')).rejects.toBeInstanceOf(InvalidSaveError)
+  })
+
+  it('lets any seated diver resume an ended room where it stopped', async () => {
+    const kv = fakeKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const host = fakePeer('ws-a')
+    host.context.roomCode = code
+    await processHello(kv, peers, host, { name: 'Host' })
+    const guest = fakePeer('ws-b')
+    guest.context.roomCode = code
+    await processHello(kv, peers, guest, { name: 'Guest' })
+
+    await processAction(kv, peers, host, { action: { type: 'START_DIVE', settings: { variant: 'medium' } } })
+    await processAction(kv, peers, host, { action: { type: 'SPIN_WHEEL', seed: 42 } })
+    const livePhase = (await loadRoom(kv, code))!.state.phase
+    await processAction(kv, peers, host, { action: { type: 'END_DIVE' } })
+    expect((await loadRoom(kv, code))?.state.phase).toBe('complete')
+
+    // Ending is host-only, continuing is not: the guest reopens the run.
+    await processAction(kv, peers, guest, { action: { type: 'RESUME_CRUSADE' } })
+    const room = await loadRoom(kv, code)
+    expect(room?.state.phase).toBe(livePhase)
+    expect(room?.state.resumePhase).toBeUndefined()
   })
 })
 

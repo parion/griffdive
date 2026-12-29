@@ -54,6 +54,12 @@ restart keeps it. Every mission begins with a fresh misfortune draw. Per mission
 The crusade is **achieved** ("Griffdive achieved") when the squad completes an operation at
 difficulty 10. The run may then end, or continue in endless mode (post-v1).
 
+**Ending a crusade ends the session, not the run.** `END_DIVE` closes the current session with the
+recap, but records the phase it stopped in (`resumePhase`). Any seated diver can reopen the ended
+crusade where it stopped (`RESUME_CRUSADE`, self-service) or fork it into a new session from a save
+(`forkCrusade`, restoring that phase for the continuing diver). Achieved crusades stay complete until
+endless mode exists.
+
 ### Starting variants
 
 Squad size never gates a variant — a squad rarely fills before the first mission and its count
@@ -1069,7 +1075,9 @@ declaration folds legacy special codes into `specialItemIds` and filters unknown
 Normalization drops
 only docs it cannot make sense of. No accounts in v1 —
 session link is the identity. Crusade state includes: settings, difficulty, mission index,
-`achieved` flag, `frontId`, `strainId`, the operation's `majorOrder`, the host's custom
+`achieved` flag, `resumePhase` (optional and additive: the phase an ended session stopped in; absent
+on achieved runs and older saves, which derive a safe phase on resume, so no schema bump or room
+normalization), `frontId`, `strainId`, the operation's `majorOrder`, the host's custom
 `tierList` (optional and additive: an absent field is the default list, so it needed no schema bump
 or room normalization), inventories, per-diver whole-warbond and acquisition-item declarations
 (`warbondCodes`, `specialItemIds`),

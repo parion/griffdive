@@ -309,10 +309,33 @@ describe('forkCrusade (personal session saves)', () => {
     expect(forkCrusade(state, 'p2')!.phase).toBe('pacts')
   })
 
-  it('refuses a complete crusade and malformed wheel states', () => {
+  it('continues an ended crusade where it stopped, keeps the purse, and refuses an achieved one', () => {
+    let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    state = {
+      ...state,
+      divers: state.divers.map(diver => ({ ...diver, credits: 137, rewardTokens: 2 })),
+    }
+    const live = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
+    const ended = reduce(live, { type: 'END_DIVE' })
+    expect(ended.phase).toBe('complete')
+    expect(ended.resumePhase).toBe(live.phase)
+
+    const forked = forkCrusade(ended, 'p1')!
+    expect(forked.phase).toBe(live.phase)
+    expect(forked.wheel).toEqual(live.wheel)
+    expect(forked.divers[0]).toMatchObject({ credits: 137, rewardTokens: 2 })
+    expect(forked.resumePhase).toBeUndefined()
+
+    // An older ended save carries no resumePhase: derive a safe phase.
+    const legacy = forkCrusade({ ...live, phase: 'complete' }, 'p1')!
+    expect(legacy.phase).toBe(live.phase)
+
+    expect(forkCrusade({ ...ended, achieved: true }, 'p1')).toBeNull()
+  })
+
+  it('refuses malformed wheel states', () => {
     let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
     state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
-    expect(forkCrusade({ ...state, phase: 'complete' })).toBeNull()
     expect(forkCrusade({ ...state, wheel: null })).toBeNull()
     expect(forkCrusade({ ...state, frontId: null })).toBeNull()
     expect(forkCrusade({ ...state, divers: [] })!.phase).toBe('lobby')

@@ -200,6 +200,11 @@ export interface LegacyCache {
 
 export interface DiveState {
   phase: DivePhase
+  // The phase an END_DIVE stopped in. Ended sessions stay continuable: any
+  // seated diver can resume the room (RESUME_CRUSADE) or fork it into a new
+  // session, which restores this phase. Absent on achieved runs and older
+  // complete saves (a safe phase is derived when absent).
+  resumePhase?: DivePhase
   difficulty: number
   missionIndex: number
   missionInOperation: number
@@ -280,6 +285,7 @@ export type EngineAction
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'RESUME_MISSION' }
+    | { type: 'RESUME_CRUSADE' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }

@@ -306,7 +306,7 @@ Canonical engine actions (the reducer union; keep names stable):
 
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
 `DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes,specialItemIds?}`
-`REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
+`REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
 `AWARD_BONUS{playerIds}` `CLAIM_CATCHUP_OPTION{playerId,optionId}` `CLAIM_CACHE{playerId,cacheOwnerId}`
@@ -317,8 +317,10 @@ Authority rules: host-only actions are `START_DIVE`, `SET_TIER_LIST` (lobby only
 refuses it after launch), `SPIN_WHEEL`, `ACCEPT_MISFORTUNE`,
 `ACCEPT_STRAIN`, `DEAL_PACTS`, `REROLL_WHEEL`, `REPORT_RESULT`, `SET_REPORT`, `RESUME_MISSION`, `FAIL_MISFORTUNE`, `SPIN_BONUS`, `AWARD_BONUS`, `DEAL_REWARDS`, `ADVANCE`, `END_DIVE`,
 `KICK_DIVER`, `TRANSFER_HOST`. `SET_PACTS`, `SET_WARBONDS`, `PICK_REWARD`, `FORFEIT_ITEM`, `BUY_ITEM`, `SET_NAME`,
-`REROLL_REWARDS`, `BAN_REWARDS`, `CLAIM_CATCHUP_OPTION`, `CLAIM_CACHE`, `LEAVE_DIVE`, `SET_AWAY` are
-self-service. Saved dives are outside the engine union: `save-dive` may be sent by any seated
+`REROLL_REWARDS`, `BAN_REWARDS`, `CLAIM_CATCHUP_OPTION`, `CLAIM_CACHE`, `LEAVE_DIVE`, `SET_AWAY`,
+`RESUME_CRUSADE` are self-service. Ending a crusade (`END_DIVE`, host-only) closes the session;
+any seated diver can reopen it where it stopped (`RESUME_CRUSADE`, self-service) or continue it in a
+new session; an achieved crusade stays complete until endless mode. Saved dives are outside the engine union: `save-dive` may be sent by any seated
 diver, `unsave-dive` is host-only; the Steam lobby link is likewise outside the union and
 host-only (`set-steam`, blank clears).
 `FAIL_PACT` is sent by the target diver or the host (server refuses everyone else; the debrief lets the host mark any diver's stats pact);
@@ -400,8 +402,9 @@ reducer.
 - **The home list is a cache, not an index of live rooms.** `griffdive:rooms:v2` keeps the 12 most
   recent rooms for 30 days (`MAX_RECENT_ROOMS`, `RECENT_ROOM_MAX_AGE_MS` in `useRecentRooms`). The
   card's live/idle label comes from the REST `online` list — a room record outlives its squad by up
-  to 30 days — and finished crusades (and empty lobbies) are dropped from the list, since RESUME has
-  nothing to open. The personal session mirror is the card that can still host them as a new session.
+  to 30 days. Achieved crusades and empty lobbies are dropped from the list (nothing to open), while
+  ended sessions stay listed so the squad can reopen them; the personal session mirror can still
+  host any crusade as a new session.
 - **Durability is the storage driver's.** Saved dives live in the same `useStorage('rooms')`
   namespace, which Nitro's `fs-lite` driver writes to `./.data/rooms` (`nuxt.config.ts`) — the
   `griffdive_data` Fly volume in production — so saves and live rooms survive deploys. Tests use a
@@ -428,8 +431,8 @@ accepts an optional `{ save, name }` body, runs `normalizeSaveDoc` (so alpha and
 the pure `forkCrusade(state, ownerId, name)` in `shared/engine/room.ts`. The rules:
 
 - **The continuing diver keeps their seat as host**, exactly where the crusade stopped — same
-  difficulty, mission, front/strain, wheel, rerolls, Major Order, personal inventory, credits and
-  reward tokens. The fork sanitizes the carried purse/tokens (credits clamped to
+  difficulty, mission, phase (an ended crusade resumes from its recorded `resumePhase`), front/strain,
+  wheel, rerolls, Major Order, personal inventory, credits and reward tokens. The fork sanitizes the carried purse/tokens (credits clamped to
   `CREDIT_SANITIZE_CAP`, tokens to `REWARD_TOKEN_CAP`) like every other client-supplied field. The
   client pre-stores the returned `selfId` as the new room's seat before navigating, so the first
   `hello` reattaches that seat.
@@ -450,10 +453,11 @@ the pure `forkCrusade(state, ownerId, name)` in `shared/engine/room.ts`. The rul
   whose kit was already claimed, simply joins fresh. No accounts or lineage tracking are involved.
 - **A fork is a copy, never a move**: the original room, its pin and its invite link are untouched.
   New joiners seat through the existing mid-crusade path (see Mid-crusade joining).
-- **Refusals and sanitizing**: a complete crusade is refused; an unstarted lobby continues as a fresh
-  lobby; a malformed snapshot (no wheel where a decision needs one, no front past the spin, bad
-  settings) is refused; the client-supplied seed is sanitized (divers defaulted, difficulty and array
-  bounds clamped) before storage.
+- **Refusals and sanitizing**: an achieved crusade is refused; an ended crusade continues from its
+  recorded `resumePhase` (or a safe derived phase for older saves) — ending a session never closes
+  the crusade; an unstarted lobby continues as a fresh lobby; a malformed snapshot (no wheel where a
+  decision needs one, no front past the spin, bad settings) is refused; the client-supplied seed is
+  sanitized (divers defaulted, difficulty and array bounds clamped) before storage.
 - **No forfeit deadlock**: a forked host stranded at `forfeit` with nothing to choose — nothing
   earned beyond the starting kit, the missing kits parked as caches the offer never draws from —
   resolves the failure (one item stripped from a cache when one exists) and restarts the operation.
@@ -461,7 +465,10 @@ the pure `forkCrusade(state, ownerId, name)` in `shared/engine/room.ts`. The rul
 
 Entry points: the Bridge Service record (**HOST** on any save, **NEW SESSION** on a live card that has
 a mirror) and the dive header's **New session** control for any seated diver (room mode, never in
-lobby/complete), with a confirm dialog. The server-side pin (Saved dives) still exists and remains
+lobby or on an achieved crusade), with a confirm dialog. Ending a crusade is ending the session: the
+dive's complete overlay offers **Continue crusade** to reopen the ended state where it stopped
+(`RESUME_CRUSADE`, any seated diver), and ended rooms remain on the Bridge record instead of being
+dropped. The server-side pin (Saved dives) still exists and remains
 the resume-the-same-room anchor; session saves are what make the crusade portable between squads.
 
 ### Feedback inbox

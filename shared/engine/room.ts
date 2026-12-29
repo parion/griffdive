@@ -18,6 +18,7 @@ import {
 import { VARIANTS, catchUpOpsBehind, earnedKit, mergeKit, startingItemIds } from './progression'
 import { rollSupportKit } from './support'
 import { normalizeTierList } from './tierList'
+import { DIVE_PHASES } from './types'
 import type { ArmorPackDeal, BargainDeal, BargainSlotKind, DivePhase, DiveState, DiverState, FrontPlan, LegacyCache, MajorOrderSelection, WheelResult } from './types'
 import { migrateDiverWarbonds, normalizeSpecialItemIds, normalizeWarbondCodes } from './warbonds'
 
@@ -156,9 +157,45 @@ export function joinDiver(
   }
 }
 
-// A complete crusade has nothing left to continue; every other phase resumes
-// exactly where the save stopped.
+// An achieved crusade has nothing left to continue; an ended one resumes where
+// END_DIVE stopped it, and every other phase resumes exactly where the save
+// stopped.
 const FORKABLE_PHASES: readonly DivePhase[] = ['lobby', 'spin', 'decision', 'strain', 'deal', 'pacts', 'diving', 'rewards', 'forfeit']
+
+// The phase an ended (END_DIVE) crusade should return to. END_DIVE records the
+// exact phase; older saves without it fall back to a safe playable phase read
+// from the state they still carry.
+export function resumablePhase(state: DiveState): DivePhase {
+  const stored = state.resumePhase
+  if (stored && stored !== 'complete' && DIVE_PHASES.includes(stored)) {
+    return stored
+  }
+  if (!state.settings) {
+    return 'lobby'
+  }
+  if (state.lastReport?.outcome === 'success') {
+    return 'rewards'
+  }
+  if (state.lastReport?.outcome === 'failure') {
+    return 'forfeit'
+  }
+  if (!state.wheel || !state.frontId) {
+    return 'spin'
+  }
+  const divers = Array.isArray(state.divers) ? state.divers : []
+  const present = divers.filter(diver => !diver.away)
+  if (present.length > 0 && present.every(diver => diver.pactsLocked)) {
+    return 'diving'
+  }
+  if (divers.some(diver => diver.pactsLocked)) {
+    return 'pacts'
+  }
+  if (state.misfortuneAccepted || state.strainDecided) {
+    const needsStrain = state.missionInOperation === 1 && state.strainId !== null && !state.strainDecided
+    return needsStrain ? 'strain' : 'deal'
+  }
+  return 'decision'
+}
 
 // Phases whose decisions all read the wheel: a forked save without one could
 // never decide or report, so such a snapshot is refused instead of soft-locked.
@@ -404,15 +441,21 @@ function resolveStrandedForfeit(state: DiveState): DiveState {
 // seat as host exactly where the crusade stopped, and every other diver leaves
 // — their earned gear parks as legacy caches any new joiner can claim instead
 // of a Field Promotion, keyed by the departed diver's id so a returning browser
-// that still remembers that id reclaims its own kit. Returns
-// null when the save cannot be continued (complete crusade or malformed wheel
-// state); an unstarted lobby continues as a fresh lobby.
+// that still remembers that id reclaims its own kit. An ended crusade continues
+// from the phase it ended in; an achieved one is terminal. Returns null when
+// the save cannot be continued (achieved crusade or malformed wheel state); an
+// unstarted lobby continues as a fresh lobby.
 export function forkCrusade(
   state: DiveState,
   preferredOwnerId?: string | null,
   name?: string,
 ): DiveState | null {
-  if (!FORKABLE_PHASES.includes(state.phase)) {
+  if (state.phase === 'complete') {
+    if (state.achieved) {
+      return null
+    }
+  }
+  else if (!FORKABLE_PHASES.includes(state.phase)) {
     return null
   }
   if (!state.settings || !VARIANTS.some(variant => variant.id === state.settings?.variant)) {
@@ -426,9 +469,10 @@ export function forkCrusade(
     return createLobbyState()
   }
 
+  const phase = state.phase === 'complete' ? resumablePhase(state) : state.phase
   const difficulty = clampInt(state.difficulty, MIN_DIFFICULTY, MAX_DIFFICULTY, MIN_DIFFICULTY)
   const wheel = sanitizeWheel(state.wheel)
-  if (WHEEL_PHASES.includes(state.phase) && !wheel) {
+  if (WHEEL_PHASES.includes(phase) && !wheel) {
     return null
   }
   const frontId: FrontId | null = state.frontId && FRONTS.some(front => front.id === state.frontId)
@@ -436,7 +480,7 @@ export function forkCrusade(
     : null
   // Every post-spin phase carries the operation's front; a draw phase without
   // one is malformed, not a fresh operation.
-  if (state.phase !== 'spin' && !frontId) {
+  if (phase !== 'spin' && !frontId) {
     return null
   }
   const strainId = frontId && state.strainId && STRAINS.some(strain => strain.id === state.strainId && strain.frontId === frontId)
@@ -472,9 +516,10 @@ export function forkCrusade(
     isHost: true,
   }
 
+  const { resumePhase: _resumePhase, ...forkedState } = state
   const forked: DiveState = {
-    ...state,
-    phase: state.phase === 'pacts' && ownerDiver.pactsLocked ? 'diving' : state.phase,
+    ...forkedState,
+    phase: phase === 'pacts' && ownerDiver.pactsLocked ? 'diving' : phase,
     settings: {
       variant,
       ...(mode === 'seaf' || mode === 'penance' ? { mode } : {}),
