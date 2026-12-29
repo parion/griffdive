@@ -1,6 +1,6 @@
 # Design north star
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 Griffdive fuses three systems. Each contributes a specific, researched lesson:
 

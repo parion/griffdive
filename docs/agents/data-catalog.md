@@ -1,6 +1,6 @@
 # Data catalog
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 - **Schema:** items are `{ id, displayName, type: 'equipment'|'stratagem', category, tags[],
   warbondCode, antitank?, tier }` with `tier ∈ 'c'|'b'|'a'|'s'` (the default tiers; a host can

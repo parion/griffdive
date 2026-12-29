@@ -1,6 +1,6 @@
 # Deployment
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 One Node service (Nitro) on Fly.io (`griffdive.fly.dev`, `iad` region), WebSocket + REST + static
 app together — per-page HTML is a fixed ~2.6 KB gzip shell, so client assets, not rendered pages,
@@ -68,7 +68,7 @@ fly ssh console --app griffdive -C 'cat /app/.data/feedback/inbox' | pnpm feedba
 ```
 
 The in-app sheet is the no-account path. The **public board** is a separate Fly app running
-[self-hosted Fider](../deploy/fider/README.md) (`griffdive-feedback`, region `ams`, its own Postgres
+[self-hosted Fider](../../deploy/fider/README.md) (`griffdive-feedback`, region `ams`, its own Postgres
 and certificate). It is never contacted by the game app: the only coupling is the
 `NUXT_PUBLIC_FEEDBACK_BOARD_URL` public runtime config, which adds the click-through link. The
 board lives at `https://feedback.griffdive.com` (sign-in email via Resend); staging and production set the URL in
@@ -140,7 +140,7 @@ what creates the GitHub deployment record (this — not Fly's GitHub app integra
 deploy job, whose waiting runs were cancelled by the next merge and left a failed deployment
 record behind every time. The job runs `flyctl deploy --remote-only --wait-timeout 300` against
 the `Dockerfile` + `fly.toml` in repo using the `FLY_API_TOKEN` repo secret (an app-scoped deploy
-token), then smoke-checks `/api/rooms` before the deployment is marked
+token), then smoke-checks `/` before the deployment is marked
 success. `.github/workflows/preview.yml` deploys a per-PR review app
 (`pr-<n>-parion-griffdive.fly.dev`, in `fra` because Fly no longer places new machines in `ams`,
 via `superfly/fly-pr-review-apps` with `fly.review.toml` and
