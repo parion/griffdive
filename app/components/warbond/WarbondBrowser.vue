@@ -110,6 +110,7 @@ function isOwned(code: string): boolean {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 0.4rem;
 }
 

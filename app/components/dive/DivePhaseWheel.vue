@@ -408,6 +408,9 @@ function reroll(wheel: 'misfortune' | 'front' | 'strain'): void {
   min-width: 0;
 }
 .decision-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* The verdict stamps in oversized; full width under a portrait wheel, that
+   would push the stage sideways. */
+.directive-card { overflow: clip; overflow-clip-margin: 4px; }
 
 .directive-card {
   position: relative;
@@ -592,9 +595,16 @@ function reroll(wheel: 'misfortune' | 'front' | 'strain'): void {
   .wheel-side { --wheel-size: min(100%, clamp(280px, calc(100dvh - 260px), 620px)); }
 }
 
-@media (max-width: 900px) {
-  .call { grid-template-columns: minmax(0, 1fr); }
-  .wheel-side { order: 2; --wheel-size: min(100%, 460px); }
-  .decision-side { order: 1; }
+/* A panel open under a portrait stage leaves it wide and short; size the wheel
+   from what is left, not from the viewport. */
+.portrait .wheel-side { --wheel-size: min(100%, clamp(280px, 100cqh - 60px, 620px)); }
+/* A stage taller than it is wide stacks the call: the wheel takes the full
+   width on top, the decision sits under it. */
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .call { grid-template-columns: minmax(0, 1fr); gap: 32px; justify-items: center; }
+  .portrait .wheel-side { width: 100%; --wheel-size: min(100% - 64px, clamp(320px, 100cqh / var(--beat-zoom, 1) - 780px, 860px)); }
+  .decision-side { width: min(100%, 860px); }
+  .call-title { font-size: 44px; }
+  .deal-row { width: 100%; }
 }
 </style>

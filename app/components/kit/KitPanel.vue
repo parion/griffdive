@@ -156,31 +156,34 @@ function jumpTo(id: string) {
       {{ shortfallWarning }}
     </AppBanner>
 
-    <KitSection
-      v-for="section in sections"
-      :id="sectionDomId(section.id)"
-      :key="section.id"
-      :label="section.label"
-      :accent="section.accent"
-      :art="section.art"
-      :count="section.tiles.length"
-      :empty="section.tiles.length ? '' : (earnedOnly ? 'None earned yet' : 'None')"
-    >
-      <KitTile
-        v-for="tile in section.tiles"
-        :key="tile.item.id"
-        :item="tile.item"
+    <div class="secs">
+      <KitSection
+        v-for="section in sections"
+        :id="sectionDomId(section.id)"
+        :key="section.id"
+        :label="section.label"
+        :accent="section.accent"
         :art="section.art"
-        :ban-source="tile.banSource"
-        :ban-preview="tile.banPreview"
-        :reason="tile.reason"
-      />
-    </KitSection>
+        :count="section.tiles.length"
+        :empty="section.tiles.length ? '' : (earnedOnly ? 'None earned yet' : 'None')"
+      >
+        <KitTile
+          v-for="tile in section.tiles"
+          :key="tile.item.id"
+          :item="tile.item"
+          :art="section.art"
+          :ban-source="tile.banSource"
+          :ban-preview="tile.banPreview"
+          :reason="tile.reason"
+        />
+      </KitSection>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.kit-panel { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; }
+.kit-panel { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; container: kit-panel / inline-size; }
+.secs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
 
 .divers {
   display: grid;
@@ -271,4 +274,11 @@ function jumpTo(id: string) {
 .jump-chip.empty { color: var(--dim); }
 .jump-chip.empty i { background: var(--line-3); }
 .jump-chip.empty .n { color: var(--dim); }
+
+/* Docked under a portrait stage the panel is wide and short: gear packs across
+   the first row, stratagems and passives across the next. */
+@container kit-panel (min-width: 760px) {
+  .secs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
 </style>

@@ -172,6 +172,10 @@ small { font-size: 0.5em; }
 }
 label.num { cursor: text; }
 
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .slider:not(.phone) { height: 320px; }
+}
+
 .slider.phone { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 88px; height: 44px; }
 .phone .liquid { inset: 0 auto 0 0; width: calc(6px + (100% - 12px) * var(--level)); height: 100%; box-shadow: inset -2px 0 0 var(--c); }
 .phone .mark { width: 16px; height: 16px; }

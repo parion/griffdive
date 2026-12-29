@@ -85,6 +85,10 @@ withDefaults(defineProps<{
 }
 .art-gear .tiles { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 .art-icon .tiles { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); }
+/* KitPanel's own columns under a portrait stage are narrow: keep two across. */
+@container kit-panel (min-width: 760px) {
+  .art-gear .tiles { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+}
 .compact.art-gear .tiles { grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); }
 .compact.art-icon .tiles { grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); }
 </style>

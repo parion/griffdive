@@ -46,7 +46,10 @@
   dive screen from the wheel to loot (the standalone hangar pins its own launch CTA), plus confirm-failure and the surrender bar), tablet layout (`tablet-layout.spec.ts`: at
   1024×768 every phase fits the centre stage without the page scrolling vertically, and the drawn
    directive's Take it is in view; at
-  768×1024 the phone shell widens to the tablet), the join briefing (`join-briefing.spec.ts`: a
+  768×1024 the phone shell widens to the tablet), portrait monitors (`portrait-layout.spec.ts`: at
+  1440×2560, 1080×1920 and a scaled 864×1450 the wheel stacks over the call, the tools and Kit dock
+  under a full-width stage, no beat scrolls, the debrief tubes still take an aimed press and the
+  forward button holds its place), the join briefing (`join-briefing.spec.ts`: a
   named host skips every gate and gets the tutorial, a squadmate reads the briefing — name focused on
   load, five mission boxes with the first open and a box switching its panel and preview, Join
   disabled until named, Enter filing the name into Class E and unfolding the grouped starting gear,

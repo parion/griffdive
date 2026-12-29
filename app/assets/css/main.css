@@ -308,6 +308,7 @@ p { margin: 0.25rem 0; }
 }
 
 .page {
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 1rem 1rem 4rem;

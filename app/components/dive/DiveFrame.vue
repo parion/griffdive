@@ -1,11 +1,16 @@
 <script setup lang="ts">
 // The lit-pass dive shell: flat header, one stage and one
 // squad dock. The aside slot docks the tool sidebar (Kit, Codex, Warbonds,
-// Bargains) beside the stage.
+// Bargains) beside the stage, or under it on a portrait monitor, where the
+// height is what there is to spare.
+withDefaults(defineProps<{ portrait?: boolean }>(), { portrait: false })
 </script>
 
 <template>
-  <div class="shell">
+  <div
+    class="shell"
+    :class="{ portrait }"
+  >
     <slot name="header" />
 
     <div class="deck">
@@ -71,6 +76,10 @@
   z-index: 1;
   width: 100%;
   max-width: 1180px;
+  /* A beat that sizes itself in the stage's `cqh` divides by this: the stage sits
+     outside the zoom, so its units come out scaled. */
+  --beat-zoom: 1;
+  zoom: var(--beat-zoom);
   /* Auto block margins centre the beat when it is shorter than the stage and
      fall back to top-aligned scrolling when it is taller — unlike
      align-items: center, which would clip the top of an overflowing beat. */
@@ -83,8 +92,13 @@
 }
 .stage-inner :deep(> *) { min-width: 0; }
 
-@media (max-width: 1020px) {
-  .shell { height: auto; min-height: 100vh; grid-template-rows: auto minmax(0, 1fr) auto; overflow: visible; }
-  .stage { container-type: inline-size; overflow: visible; overflow-x: clip; }
+.portrait .deck { flex-direction: column; }
+/* A tall stage has room to spare in one direction only, so a beat fills it by
+   growing whole: type, cards and controls keep their proportions. */
+@container stage (min-width: 1000px) and (min-height: 1400px) {
+  .stage-inner { --beat-zoom: 1.12; }
+}
+@container stage (min-width: 1200px) and (min-height: 1700px) {
+  .stage-inner { --beat-zoom: 1.3; }
 }
 </style>

@@ -530,7 +530,8 @@ panel's Hide control or Esc folds it, and the rail never moves. State is `useDra
 (`codexOpen` / `warbondsOpen` are flags over it, so the tutorial, lobby and Field Promotion gate
 still just call `openWarbonds()`). **Brasch's Bargains is not a panel:** its rail tab carries the
 same credit balance and lamp but opens the counter's own dialog (`useDrawers().bargainsOpen`), and
-shuts itself when the squad drops into the field. On a phone (`sheet`) the rail is a four-up row
+shuts itself when the squad drops into the field. On a portrait monitor (`under`) the
+rail and panel dock beneath the stage (see *Portrait monitors*). On a phone (`sheet`) the rail is a four-up row
 pinned just above the action bar (`PhoneShell`'s `dock` slot) and the three panels rise over the
 stage from it (up to 64dvh, Hide or a tap anywhere off the dock folds it down; panels slide in and
 out symmetrically, tucked behind the rail and the action bar, never over them); the phone top bar
@@ -735,7 +736,30 @@ targets stay at least 24px. No page-level horizontal overflow is allowed; long l
 `min-width: 0`.
 
 Portrait tablets share the phone shell, growing its column to `min(100vw, 720px)`. Landscape tablets
-use the desktop shell until the structural breakpoint.
+use the desktop shell until the structural breakpoint; portrait monitors use it at any width (below).
+
+#### Portrait monitors
+
+A monitor stood on end (`isPortrait` in `usePhoneShell`: at least 800×1200 and no wider than 4:5)
+gets the desktop terminal, not the phone shell, even when display scaling leaves it under 1020px
+wide. Upright tablets are shorter than that and stay on the phone shell. Three rules:
+
+- **Tools go under the stage, never beside it.** `DiveSidebar`'s `under` placement turns the rail
+  into a four-up row above the squad dock, and the panel opens over it at 42vh. The stage gives up
+  height and keeps its full width. The Kit packs three columns there, Warbonds as many as fit, and
+  the field opens the Kit for the squad as it does on a large desktop.
+- **Beats answer to the stage, not the screen.** `DiveFrame`'s stage is a size container, so a beat
+  that wants the tall arrangement asks `@container stage (max-aspect-ratio: 1/1) and
+  (min-height: 1100px)`: the call stacks the wheel over the decision, the debrief stacks its report
+  over the checks, and pacts, loot cards and the field grow. Open a panel and the stage is wide and
+  short again, so the side-by-side layout returns by itself.
+- **A tall stage scales the beat whole.** `DiveFrame` sets `--beat-zoom` (1, 1.12 or 1.3) on the
+  stage's inner. The stage sits outside that zoom, so a beat that sizes itself in the stage's `cqh`
+  divides by `var(--beat-zoom, 1)`.
+
+Outside the dive shell, setup starts at the top and scales up from 1200px wide, and the first-run
+briefing lays out all five steps in order instead of tabs (the review dialog keeps the tabs).
+`e2e/portrait-layout.spec.ts` guards all of it.
 
 #### Accessibility
 

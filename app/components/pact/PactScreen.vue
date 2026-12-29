@@ -400,4 +400,13 @@ function lockNow(): void {
   .pact-cta { justify-content: stretch; }
   .cta { width: 100%; }
 }
+
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .pact-screen { gap: 32px; }
+  .pact-title { font-size: 60px; }
+  .hand { grid-template-columns: repeat(auto-fit, minmax(240px, 340px)); padding-block: 12px; }
+  .hand :deep(.media) { min-height: 200px; }
+  .hand :deep(.media svg) { scale: 1.5; }
+  .pact-screen > :deep(.roll) { max-width: 760px; }
+}
 </style>
