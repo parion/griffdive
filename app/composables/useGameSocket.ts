@@ -197,10 +197,12 @@ export function useGameSocket(roomCode: string) {
   function hello(): void {
     const stored = import.meta.client ? localStorage.getItem(playerKey(roomCode)) : null
     const knownIds = stored ? [] : rememberedSeats()
+    const warbonds = useOwnedWarbonds()
     const message: ClientMessage = {
       type: 'hello',
       name: storedDiverName(),
-      warbondCodes: [...useOwnedWarbonds().ownedWarbonds.value],
+      warbondCodes: [...warbonds.ownedWarbonds.value],
+      specialItemIds: [...warbonds.specialItemIds.value],
       ...(stored ? { playerId: stored } : {}),
       ...(knownIds.length > 0 ? { knownIds } : {}),
     }

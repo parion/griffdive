@@ -5,6 +5,7 @@ import { awaySeatToFree, createLobbyState, forkCrusade, joinDiver, seatingBlocke
 import { reduce } from '~~/shared/engine/reducer'
 import { normalizeSaveDoc } from '~~/shared/engine/saves'
 import { forfeitOptionsFor } from '~~/shared/engine/selectors'
+import { migrateDiverWarbonds, normalizeSpecialItemIds, normalizeWarbondCodes } from '~~/shared/engine/warbonds'
 import type { DiveState, DivePhase, EngineAction } from '~~/shared/engine/types'
 import { isEngineActionType, isHostOnlyAction } from '~~/shared/types/messages'
 import type { DiveSaveInfo, ServerMessage, SteamLobbyInfo } from '~~/shared/types/messages'
@@ -440,6 +441,21 @@ export async function loadRoom(kv: RoomKV, code: string): Promise<StoredRoom | n
   if (typeof raw.state.offerTeamRisk !== 'number' || !Number.isFinite(raw.state.offerTeamRisk)) {
     raw.state.offerTeamRisk = null
   }
+  // v4: old rooms declared acquisition channels as whole warbond codes; fold
+  // those into per-item ownership and fill absent item lists idempotently.
+  if (Array.isArray(raw.state.divers)) {
+    for (const diver of raw.state.divers) {
+      if (!diver || typeof diver !== 'object') {
+        continue
+      }
+      const { warbondCodes, specialItemIds } = migrateDiverWarbonds(
+        diver.warbondCodes,
+        diver.specialItemIds,
+      )
+      diver.warbondCodes = warbondCodes
+      diver.specialItemIds = specialItemIds
+    }
+  }
   return raw
 }
 
@@ -558,14 +574,21 @@ function warbondCodesOf(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) {
     return undefined
   }
-  return raw.filter((code): code is string => typeof code === 'string' && code.length <= 32).slice(0, 100)
+  return normalizeWarbondCodes(raw.slice(0, 100))
+}
+
+function specialItemIdsOf(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined
+  }
+  return normalizeSpecialItemIds(raw.slice(0, 100))
 }
 
 export async function processHello(
   kv: RoomKV,
   peers: PeerDirectory,
   peer: PeerLike,
-  payload: { name?: unknown, playerId?: unknown, knownIds?: unknown, warbondCodes?: unknown },
+  payload: { name?: unknown, playerId?: unknown, knownIds?: unknown, warbondCodes?: unknown, specialItemIds?: unknown },
   limits?: RoomLimits,
 ): Promise<void> {
   const requested = peer.context.roomCode ?? ''
@@ -652,7 +675,13 @@ export async function processHello(
       if (awaySeat) {
         room.state = reduce(room.state, { type: 'LEAVE_DIVE', playerId: awaySeat.id })
       }
-      const joined = joinDiver(room.state, playerId, sanitizeName(payload.name), warbondCodesOf(payload.warbondCodes))
+      const joined = joinDiver(
+        room.state,
+        playerId,
+        sanitizeName(payload.name),
+        warbondCodesOf(payload.warbondCodes),
+        specialItemIdsOf(payload.specialItemIds),
+      )
       if (!joined) {
         roomMetrics.recordHello('full')
         sendError(peer, 'room-full', 'Dive squad is full')
@@ -752,7 +781,8 @@ export async function processHello(
 }
 
 // Self-service actions are coerced to the sender — a client can never act as
-// another diver.
+// another diver. SET_WARBONDS is normalized at the boundary as well as in the
+// reducer so a malformed declaration can never reach storage.
 function enforceSelf(action: EngineAction, playerId: string): EngineAction {
   if (
     action.type === 'SET_PACTS'
@@ -769,7 +799,17 @@ function enforceSelf(action: EngineAction, playerId: string): EngineAction {
     || action.type === 'LEAVE_DIVE'
     || action.type === 'SET_AWAY'
   ) {
-    return { ...action, playerId }
+    const coerced = { ...action, playerId }
+    if (coerced.type === 'SET_WARBONDS') {
+      return {
+        ...coerced,
+        warbondCodes: normalizeWarbondCodes(coerced.warbondCodes),
+        ...(coerced.specialItemIds === undefined
+          ? {}
+          : { specialItemIds: normalizeSpecialItemIds(coerced.specialItemIds) }),
+      }
+    }
+    return coerced
   }
   return action
 }

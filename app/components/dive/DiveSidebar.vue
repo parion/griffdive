@@ -36,7 +36,7 @@ const bargainsLabel = computed(() => {
 const PANELS: Record<SidePanel, { title: string, description: string }> = {
   kit: { title: 'Kit', description: 'What each diver carries, with this mission\'s bans.' },
   codex: { title: 'Armory', description: 'Every item, tier and warbond in the catalog.' },
-  warbonds: { title: 'Warbonds', description: 'Declare the warbonds you own — reward offers roll against your own catalog.' },
+  warbonds: { title: 'Warbonds', description: 'Declare the warbonds and acquisition items you own — reward offers roll against your own catalog.' },
 }
 const current = computed(() => (panel.value ? PANELS[panel.value] : null))
 

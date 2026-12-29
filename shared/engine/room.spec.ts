@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
+import { DEFAULT_OWNED_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
 import { startingItemIds } from './progression'
 import { awaySeatToFree, createLobbyState, forkCrusade, joinDiver, seatingBlocked } from './room'
 import { createDiveState, reduce } from './reducer'
@@ -60,6 +60,17 @@ describe('joinDiver', () => {
     for (const id of late.supportKit!) {
       const code = ITEMS_BY_ID.get(id)!.warbondCode
       expect(code === 'none' || code === 'warbond3').toBe(true)
+    }
+  })
+
+  it('rolls a late joiner\'s pack only from declared acquisition items', () => {
+    let state = createDiveState({ variant: 'suicide', mode: 'seaf' }, 'p1', 'Griffin')
+    state = joinDiver(state, 'late', 'Latecomer', ['warbond3'], ['doublefreedom'])!
+    const late = state.divers.find(diver => diver.id === 'late')!
+    expect(late.specialItemIds).toEqual(['doublefreedom'])
+    for (const id of late.supportKit!) {
+      const item = ITEMS_BY_ID.get(id)!
+      expect(item.warbondCode === 'none' || item.warbondCode === 'warbond3' || id === 'doublefreedom').toBe(true)
     }
   })
 
@@ -150,12 +161,28 @@ describe('joinDiver', () => {
     expect(seatingBlocked(rewards)).toMatch(/resolving/)
   })
 
-  it('seats every diver with the full warbond catalog by default', () => {
+  it('seats every diver with the progression warbonds and no acquisition items by default', () => {
     let state = createLobbyState()
     state = joinDiver(state, 'p1', 'Griffin')!
     state = joinDiver(state, 'p2', 'Two')!
-    expect(state.divers[0]?.warbondCodes).toEqual(ALL_WARBOND_CODES)
-    expect(state.divers[1]?.warbondCodes).toEqual(ALL_WARBOND_CODES)
+    expect(state.divers[0]?.warbondCodes).toEqual(DEFAULT_OWNED_WARBOND_CODES)
+    expect(state.divers[1]?.warbondCodes).toEqual(DEFAULT_OWNED_WARBOND_CODES)
+    expect(state.divers[0]?.specialItemIds).toEqual([])
+    expect(state.divers[1]?.specialItemIds).toEqual([])
+  })
+
+  it('stores individually declared acquisition items and ignores whole special codes', () => {
+    let state = createLobbyState()
+    const joined = joinDiver(
+      state,
+      'p1',
+      'Griffin',
+      ['warbond3', 'warbond1', 'ghostBond'],
+      ['doublefreedom', 'ghostItem', 'sg8punisher', 'doublefreedom'],
+    )!
+    state = joined
+    expect(state.divers[0]?.warbondCodes).toEqual(['warbond3'])
+    expect(state.divers[0]?.specialItemIds).toEqual(['doublefreedom'])
   })
 })
 

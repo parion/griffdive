@@ -189,15 +189,22 @@ describe('room-sync', () => {
     expect(hostDiver?.pactIds).toEqual([])
 
     // Warbonds are self-service too: the spoofed playerId is coerced to the
-    // sender, and unknown codes are filtered by the reducer.
+    // sender, unknown codes are filtered and special channels stay per-item.
     await processAction(kv, peers, joiner, {
-      action: { type: 'SET_WARBONDS', playerId: hostId.selfId, warbondCodes: ['warbond3', 'ghostBond', 'warbond3'] },
+      action: {
+        type: 'SET_WARBONDS',
+        playerId: hostId.selfId,
+        warbondCodes: ['warbond3', 'ghostBond', 'warbond3', 'warbond1'],
+        specialItemIds: ['doublefreedom', 'doublefreedom', 'ghostItem', 'sg8punisher'],
+      },
     })
     const afterWarbonds = await lastSnapshot(joiner)
     const joinerDiver = afterWarbonds.divers.find(diver => diver.id === joinerId)
     expect(joinerDiver?.warbondCodes).toEqual(['warbond3'])
+    expect(joinerDiver?.specialItemIds).toEqual(['doublefreedom'])
     const hostAfterWarbonds = afterWarbonds.divers.find(diver => diver.id === hostId.selfId)
     expect(hostAfterWarbonds?.warbondCodes.length).toBeGreaterThan(1)
+    expect(hostAfterWarbonds?.specialItemIds).toEqual([])
 
     // Reducer no-ops stay silent.
     const before = await lastSnapshot(joiner)
@@ -1170,13 +1177,18 @@ describe('createRoomFromSave (personal session saves)', () => {
 
     const joiner = fakePeer('ws-b')
     joiner.context.roomCode = code
-    await processHello(kv, peers, joiner, { name: 'Two', warbondCodes: ['warbond3', 'ghostBond', 7] })
+    await processHello(kv, peers, joiner, {
+      name: 'Two',
+      warbondCodes: ['warbond3', 'ghostBond', 7, 'warbond1'],
+      specialItemIds: ['doublefreedom', 'doublefreedom', 7, 'ghostItem', 'sg8punisher'],
+    })
     const seated = welcomeOf(joiner).snapshot.divers.find(diver => diver.id === welcomeOf(joiner).selfId)!
     expect(seated.warbondCodes).toEqual(['warbond3'])
+    expect(seated.specialItemIds).toEqual(['doublefreedom'])
     expect(seated.supportKit).toHaveLength(11)
     for (const id of seated.supportKit!) {
-      const code = ITEMS_BY_ID.get(id)!.warbondCode
-      expect(code === 'none' || code === 'warbond3').toBe(true)
+      const item = ITEMS_BY_ID.get(id)!
+      expect(item.warbondCode === 'none' || item.warbondCode === 'warbond3' || id === 'doublefreedom').toBe(true)
     }
   })
 
@@ -1343,6 +1355,41 @@ describe('stepping away (the room never resets)', () => {
 })
 
 describe('stored room metadata', () => {
+  it('normalizes legacy whole-channel acquisition declarations on read', async () => {
+    const kv = fakeKV()
+    const state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    const legacy = {
+      ...state,
+      divers: state.divers.map((diver) => {
+        const { specialItemIds: _special, ...rest } = diver
+        return { ...rest, warbondCodes: ['warbond3', 'warbond0', 'warbond1'] }
+      }),
+    }
+    const code = await createRoom(kv, undefined, legacy)
+    const loaded = await loadRoom(kv, code)
+    const diver = loaded?.state.divers[0]
+    expect(diver?.warbondCodes).toEqual(['warbond3'])
+    const expected = [...ITEMS_BY_ID.values()]
+      .filter(item => item.warbondCode === 'warbond0' || item.warbondCode === 'warbond1')
+      .map(item => item.id)
+    expect(diver?.specialItemIds).toEqual(expected)
+  })
+
+  it('filters malformed acquisition item declarations on read', async () => {
+    const kv = fakeKV()
+    const state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    const raw = {
+      ...state,
+      divers: state.divers.map(diver => ({
+        ...diver,
+        specialItemIds: ['doublefreedom', 'ghostItem', 'sg8punisher', 'warbond1', 7],
+      })),
+    }
+    const code = await createRoom(kv, undefined, raw as unknown as DiveState)
+    const loaded = await loadRoom(kv, code)
+    expect(loaded?.state.divers[0]?.specialItemIds).toEqual(['doublefreedom'])
+  })
+
   it('sanitizes malformed moderation metadata instead of failing the join', async () => {
     const kv = fakeKV()
     const peers = createPeerDirectory()

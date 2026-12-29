@@ -18,6 +18,9 @@
   `rewardPoolFor` excludes `armorPassive`, so drafts and Field Promotions never draw one (Liberty's
   Cross claims from the full `catalogPoolFor`). Both pools take the difficulty and drop `Vehicles`-tagged
   items below `VEHICLE_UNLOCK_DIFFICULTY`. They are earned through Brasch's Armor Pack (see game-rules.md).
+  **Acquisition channels** (`SPECIAL_WARBOND_CODES`: Super Citizen Edition `warbond0`, Superstore
+  `warbond1`) are not whole warbonds: their items join a diver's personal pools only when the item
+  id is individually declared in `specialItemIds`, never merely because the channel code is set.
 - **Seed source:** constants from [Selenestica/hd2-random-strat](https://github.com/Selenestica/hd2-random-strat)
   (MIT) — vendored at `scripts/upstream/` (snapshot commit recorded there), converted to our
   schema by `node scripts/import-catalog.mjs` (re-run after every upstream refresh), attributed in

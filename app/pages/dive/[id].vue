@@ -13,7 +13,7 @@ const slotId = computed(() => String(route.params.id))
 const session = useDiveSession(slotId.value)
 const saves = useSaves()
 const { push: pushToast } = useToasts()
-const { ownedWarbonds, setOwned } = useOwnedWarbonds()
+const { ownedWarbonds, specialItemIds: ownedSpecialItems, setOwned } = useOwnedWarbonds()
 const { openWarbonds, warbondsOpen } = useDrawers()
 const { hasSeenWarbondIntro, markWarbondIntroSeen } = useWarbondIntro()
 const { hasSeenDiveIntro, markDiveIntroSeen } = useDiveIntro()
@@ -93,31 +93,47 @@ const kickTarget = computed(() =>
 // from its own draft; a room join pushes the browser's declared list to the
 // server instead of clobbering it with the seated default.
 const warbondsInitialized = ref(false)
+
+function sameDeclaration(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every(entry => b.includes(entry))
+}
+
 watch([self, selfId], ([diver, id]) => {
   if (!diver || !id || warbondsInitialized.value) {
     return
   }
   warbondsInitialized.value = true
   if (session.mode === 'local') {
-    setOwned([...diver.warbondCodes])
+    setOwned([...diver.warbondCodes], [...(diver.specialItemIds ?? [])])
     return
   }
   const local = [...ownedWarbonds.value]
-  const same = local.length === diver.warbondCodes.length
-    && local.every(code => diver.warbondCodes.includes(code))
+  const localSpecial = [...ownedSpecialItems.value]
+  const same = sameDeclaration(local, diver.warbondCodes)
+    && sameDeclaration(localSpecial, diver.specialItemIds ?? [])
   if (!same) {
-    dispatch({ type: 'SET_WARBONDS', playerId: id, warbondCodes: local })
+    dispatch({
+      type: 'SET_WARBONDS',
+      playerId: id,
+      warbondCodes: local,
+      specialItemIds: localSpecial,
+    })
   }
 })
 
-watch(ownedWarbonds, (codes) => {
+watch([ownedWarbonds, ownedSpecialItems], ([codes, special]) => {
   if (!warbondsInitialized.value || !selfId.value) {
     return
   }
   const current = self.value?.warbondCodes ?? []
-  const same = current.length === codes.length && current.every(code => codes.includes(code))
-  if (!same) {
-    dispatch({ type: 'SET_WARBONDS', playerId: selfId.value, warbondCodes: [...codes] })
+  const currentSpecial = self.value?.specialItemIds ?? []
+  if (!sameDeclaration(current, codes) || !sameDeclaration(currentSpecial, special)) {
+    dispatch({
+      type: 'SET_WARBONDS',
+      playerId: selfId.value,
+      warbondCodes: [...codes],
+      specialItemIds: [...special],
+    })
   }
 })
 

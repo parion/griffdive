@@ -1,4 +1,4 @@
-import { ALL_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
+import { DEFAULT_OWNED_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
 import { FRONTS } from '../data/fronts'
 import type { FrontId } from '../data/fronts'
 import { STRAINS } from '../data/strains'
@@ -18,6 +18,7 @@ import { VARIANTS, catchUpOpsBehind, earnedKit, mergeKit, startingItemIds } from
 import { rollSupportKit } from './support'
 import { normalizeTierList } from './tierList'
 import type { ArmorPackDeal, BargainDeal, BargainSlotKind, DivePhase, DiveState, DiverState, FrontPlan, LegacyCache, MajorOrderSelection, WheelResult } from './types'
+import { migrateDiverWarbonds, normalizeSpecialItemIds, normalizeWarbondCodes } from './warbonds'
 
 // A freshly created room: no settings, no divers. The first joiner becomes
 // host; START_DIVE applies the variant kit to everyone present.
@@ -87,6 +88,7 @@ export function joinDiver(
   playerId: string,
   name: string,
   declaredWarbonds?: readonly string[],
+  declaredSpecialItems?: readonly string[],
 ): DiveState | null {
   if (state.divers.some(diver => diver.id === playerId)) {
     return state
@@ -102,12 +104,15 @@ export function joinDiver(
     Object.entries(state.legacyCaches).filter(([id]) => id !== playerId),
   )
   // Seated into a running crusade, a diver is issued the surplus plus a support
-  // pack of their own, rolled against the warbonds they declared on arrival (the
-  // default set when they declared none).
+  // pack of their own, rolled against the warbonds and acquisition items they
+  // declared on arrival (the progression default when they declared none).
   const warbondCodes = declaredWarbonds
-    ? [...new Set(declaredWarbonds.filter(code => ALL_WARBOND_CODES.includes(code)))]
-    : [...ALL_WARBOND_CODES]
-  const supportKit = state.settings ? rollSupportKit(state.settings, playerId, warbondCodes, state.tierList) : []
+    ? normalizeWarbondCodes(declaredWarbonds)
+    : [...DEFAULT_OWNED_WARBOND_CODES]
+  const specialItemIds = normalizeSpecialItemIds(declaredSpecialItems)
+  const supportKit = state.settings
+    ? rollSupportKit(state.settings, playerId, warbondCodes, state.tierList, specialItemIds)
+    : []
   const startingKit = state.settings ? mergeKit(startingItemIds(state.settings.variant), supportKit) : []
   // A cache holds only earned gear: the returning diver is reissued the
   // starting kit and gets their winnings back on top, with no promotion owed.
@@ -124,8 +129,9 @@ export function joinDiver(
     failedPactIds: [],
     pickedOptionId: null,
     // Warbonds are personal purchases — every diver declares their own set
-    // (self-service SET_WARBONDS); the app defaults to all.
+    // (self-service SET_WARBONDS); the app defaults to all progression warbonds.
     warbondCodes,
+    specialItemIds,
     ...(state.settings ? { supportKit } : {}),
     catchUpGranted,
     catchUpOwed: catchUpGranted,
@@ -180,6 +186,7 @@ function sanitizeDiver(raw: unknown): DiverState | null {
   if (typeof diver.id !== 'string' || diver.id.length === 0 || diver.id.length > 64) {
     return null
   }
+  const warbonds = migrateDiverWarbonds(diver.warbondCodes, diver.specialItemIds)
   return {
     id: diver.id,
     name: typeof diver.name === 'string' ? diver.name.slice(0, MAX_NAME_LENGTH) : 'Diver',
@@ -189,7 +196,8 @@ function sanitizeDiver(raw: unknown): DiverState | null {
     failedPactIds: stringArray(diver.failedPactIds),
     pickedOptionId: typeof diver.pickedOptionId === 'string' ? diver.pickedOptionId : null,
     forfeitedItemId: typeof diver.forfeitedItemId === 'string' ? diver.forfeitedItemId : null,
-    warbondCodes: stringArray(diver.warbondCodes),
+    warbondCodes: warbonds.warbondCodes,
+    specialItemIds: warbonds.specialItemIds,
     ...(Array.isArray(diver.supportKit) ? { supportKit: stringArray(diver.supportKit, 50) } : {}),
     catchUpGranted: clampInt(diver.catchUpGranted, 0, CATCHUP_CAP, 0),
     catchUpOwed: clampInt(diver.catchUpOwed, 0, CATCHUP_CAP, 0),

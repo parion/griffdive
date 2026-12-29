@@ -7,7 +7,8 @@ import type { DiveState } from '../engine/types'
 // migration in shared/engine/saves.ts (see game-rules.md, Save model).
 export const SAVE_EPOCH = 'beta'
 // v3: report-frozen offer risk and the operation's directive history.
-export const SAVE_SCHEMA_VERSION = 3
+// v4: per-item ownership of the acquisition channels (specialItemIds).
+export const SAVE_SCHEMA_VERSION = 4
 
 export interface SaveDoc {
   epoch: typeof SAVE_EPOCH
