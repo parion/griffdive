@@ -66,7 +66,7 @@ const SECTIONS: Section[] = [
   },
   {
     h: 'Where it runs',
-    p: 'The server runs on Fly.io (region ams, Amsterdam), which also stores room state and feedback notes and provides the metrics and log store, as a sub-processor. The feedback board is a second Fly app in the same region with its own Postgres database; Resend sends its emails and is its only other sub-processor. Processing is the dive you asked for, feedback you choose to file, and keeping the server usable and moderated (rate limiting, per-room keyed address fingerprints, aggregate metrics). No profiling, no automated decisions, nothing sold.',
+    p: 'The server runs on Fly.io (region iad, Virginia, USA), which also stores room state and feedback notes and provides the metrics and log store, as a sub-processor. The feedback board is a second Fly app in Amsterdam (region ams) with its own Postgres database; Resend sends its emails and is its only other sub-processor. Processing is the dive you asked for, feedback you choose to file, and keeping the server usable and moderated (rate limiting, per-room keyed address fingerprints, aggregate metrics). No profiling, no automated decisions, nothing sold.',
   },
 ]
 </script>

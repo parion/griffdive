@@ -2,7 +2,7 @@
 
 > Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
 
-One Node service (Nitro) on Fly.io (`griffdive.fly.dev`, `ams` region), WebSocket + REST + static
+One Node service (Nitro) on Fly.io (`griffdive.fly.dev`, `iad` region), WebSocket + REST + static
 app together — per-page HTML is a fixed ~2.6 KB gzip shell, so client assets, not rendered pages,
 dominate bandwidth. To cut egress further, serve the static app from a CDN (unmetered free egress,
 e.g. Cloudflare Pages with a `/*` shell fallback) and keep only WS + REST on the Node service.
@@ -97,7 +97,7 @@ every push to `main` runs the `deploy-staging` job, which deploys `fly.staging.t
 `staging` GitHub environment) using the `FLY_STAGING_TOKEN` repo secret (a deploy token scoped to
 the staging app) and smoke-checks `/`. Merges accumulate there until a release. One-time setup:
 `fly apps create griffdive-staging`, `fly volumes create griffdive_staging_data --app
-griffdive-staging --region ams --size 1`, `fly tokens create deploy --app griffdive-staging`, and
+griffdive-staging --region iad --size 1`, `fly tokens create deploy --app griffdive-staging`, and
 the `staging` environment in GitHub. Staging is also the only deployed host that serves the design
 sheet at `/kit`: the Nitro gate allows a `FLY_APP_NAME` ending in `-staging` (and a dev server) and
 404s it everywhere else, while the Bridge footer links it only on that host
@@ -160,4 +160,8 @@ single machine. Divers ride it out: the server warns every live connection on sh
 alarm, and the client keeps retrying for about three minutes before giving up (see
 [server architecture → Restarts](./server-architecture.md)). A truly zero-gap deploy needs a
 second machine, which needs Redis for room storage, the room lock and the peer directory first. Create the volume once before the first deploy that declares the
-mount: `fly volumes create griffdive_data --region ams --size 1`.
+mount: `fly volumes create griffdive_data --region iad --size 1`.
+
+**Region.** `primary_region` decides where new machines are created, not where existing ones run.
+Production was found in `ord` while `fly.toml` said `ams`, so check `fly status`, not the config. Fly closes both in 2027, which is why the game moves to `iad`. The
+feedback board is still configured for `ams` and needs its own move.
