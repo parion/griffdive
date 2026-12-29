@@ -103,15 +103,29 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   const context = await browser.newContext({ reducedMotion: 'reduce' })
   const page = await context.newPage()
   const starting = new Set(startingItemIds('medium'))
-  const items = ALL_ITEMS
-    .filter(item => !starting.has(item.id))
-    .slice(0, 30)
-    .map(item => item.id)
+  const pool = ALL_ITEMS.filter(item => !starting.has(item.id))
+  const pick = (predicate: (item: typeof pool[number]) => boolean, count: number) =>
+    pool.filter(predicate).slice(0, count).map(item => item.id)
+  const items = [
+    ...pick(item => item.category === 'primary', 8),
+    ...pick(item => item.category === 'secondary', 4),
+    ...pick(item => item.category === 'throwable', 4),
+    ...pick(item => item.category === 'armorPassive', 2),
+    ...pick(item => item.category === 'booster', 1),
+    ...pick(item => item.category === 'Supply', 3),
+    ...pick(item => item.category === 'Eagle', 3),
+    ...pick(item => item.category === 'Orbital', 3),
+    ...pick(item => item.category === 'Defense', 2),
+  ]
   const fallenName = 'Fallen With A Very Long Callsign'
 
   const response = await page.request.post('/api/rooms', {
     data: {
-      save: climbedSave([{ id: 'fallen-seat', name: fallenName, items }]),
+      save: climbedSave([
+        { id: 'fallen-seat', name: fallenName, items },
+        { id: 'other-seat', name: 'Other', items: ['uavrecon'] },
+        { id: 'third-seat', name: 'Third', items: ['orbitallaser'] },
+      ]),
       name: 'Host',
     },
   })
@@ -127,17 +141,25 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   await expect(kit.locator('.kit-name')).toHaveText(fallenName.toUpperCase())
   await expect(kit.getByText('30 items')).toBeVisible()
   await expect(kit.getByText('Top tier')).toBeVisible()
-  await expect(kit.locator('.tile-name')).toHaveCount(30)
-  await expect(kit.locator('.tile-name').first()).toBeVisible()
+  await expect(kit.locator('.kit-preview .tile')).toHaveCount(7)
+  await expect(kit.locator('.tile-more')).toHaveCount(7)
+  await expect(kit.locator('.tile-more').first()).toHaveText('+7')
+  await expect(kit.locator('.kit-armor')).toBeVisible()
+  await expect(kit.locator('.kit-booster')).toBeVisible()
   await expect(claim).toContainText('Claim kit')
 
   const kitBox = await kit.boundingBox()
   const claimBox = await claim.boundingBox()
   expect(kitBox).not.toBeNull()
   expect(claimBox).not.toBeNull()
-  expect(kitBox!.height).toBeGreaterThan(300)
+  expect(kitBox!.height).toBeLessThan(240)
   expect(claimBox!.y - kitBox!.y).toBeLessThan(64)
   expect(claimBox!.y + claimBox!.height).toBeLessThan(kitBox!.y + kitBox!.height / 2)
+
+  const tileTops = await kit.locator('.kit-preview .tile').evaluateAll(
+    tiles => tiles.map(tile => Math.round(tile.getBoundingClientRect().top)),
+  )
+  expect(new Set(tileTops).size).toBe(1)
 
   const listSize = await gate.locator('.kit-list').evaluate(el => ({
     scrollHeight: el.scrollHeight,
@@ -145,7 +167,7 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   }))
   expect(listSize.scrollHeight).toBeGreaterThan(listSize.clientHeight)
 
-  // The same row wraps cleanly into the phone dialog without sideways overflow.
+  // The same row stays one strip on the phone without sideways overflow.
   await page.setViewportSize({ width: 390, height: 844 })
   await expect.poll(async () => {
     const row = await kit.boundingBox()
@@ -155,6 +177,10 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   const phoneKitBox = await kit.boundingBox()
   const phoneClaimBox = await claim.boundingBox()
   expect(phoneClaimBox!.y - phoneKitBox!.y).toBeLessThan(120)
+  const phoneTops = await kit.locator('.kit-preview .tile').evaluateAll(
+    tiles => tiles.map(tile => Math.round(tile.getBoundingClientRect().top)),
+  )
+  expect(new Set(phoneTops).size).toBe(1)
   const overflow = await gate.evaluate(el => el.scrollWidth - el.clientWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 

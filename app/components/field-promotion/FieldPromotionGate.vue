@@ -5,6 +5,8 @@ import type { Item } from '~~/shared/data/types'
 import { baseTierFor } from '~~/shared/engine/config'
 import { availableCaches, catchUpOptionsFor } from '~~/shared/engine/selectors'
 import type { DiveState, DiverState } from '~~/shared/engine/types'
+import { KIT_SECTIONS, kitSectionOf } from '~/utils/kit'
+import type { KitSectionId } from '~/utils/kit'
 
 const props = defineProps<{
   open: boolean
@@ -26,9 +28,51 @@ const options = computed(() => catchUpOptionsFor(props.state, props.diver))
 const untouched = computed(() => props.diver.catchUpOwed === props.diver.catchUpGranted)
 const baseTier = computed(() => baseTierFor(props.state.difficulty))
 
-// Best gear first, so a kit's headline pieces lead its tile row.
+// Best gear first, so a kit's headline pieces lead its preview row.
 function byTier(a: Item, b: Item): number {
   return TIER_RANK[b.tier] - TIER_RANK[a.tier]
+}
+
+const PREVIEW_SECTIONS = KIT_SECTIONS.filter(section => section.id !== 'armor' && section.id !== 'boosters')
+
+interface CategoryPreview {
+  id: KitSectionId
+  label: string
+  item: Item
+  extra: number
+}
+
+// One row: the best item per category with +X for the rest, while armor and
+// boosters take their own shapes at the far right of the row.
+function cachePreview(items: Item[]): { categories: CategoryPreview[], armor: Item | null, booster: Item | null } {
+  const bySection = new Map<KitSectionId, Item[]>()
+  for (const item of items) {
+    const section = kitSectionOf(item)
+    const members = bySection.get(section)
+    if (members) {
+      members.push(item)
+    }
+    else {
+      bySection.set(section, [item])
+    }
+  }
+  const categories = PREVIEW_SECTIONS.flatMap((section) => {
+    const members = bySection.get(section.id)
+    if (!members?.length) {
+      return []
+    }
+    return [{
+      id: section.id,
+      label: section.label,
+      item: members[0]!,
+      extra: members.length - 1,
+    }]
+  })
+  return {
+    categories,
+    armor: bySection.get('armor')?.[0] ?? null,
+    booster: bySection.get('boosters')?.[0] ?? null,
+  }
 }
 
 const caches = computed(() => untouched.value
@@ -42,6 +86,7 @@ const caches = computed(() => untouched.value
         name: cache.name,
         items,
         topTier: items[0]?.tier.toUpperCase() ?? 'C',
+        ...cachePreview(items),
       }
     })
   : [])
@@ -52,6 +97,14 @@ const rolling = ref(false)
 const view = computed<'choice' | 'picks'>(() => rolling.value || !untouched.value ? 'picks' : 'choice')
 
 const picksLabel = computed(() => props.diver.catchUpOwed === 1 ? 'pick' : 'picks')
+const descriptionText = computed(() => {
+  if (view.value === 'picks') {
+    return 'Choose one item to claim; every pick deals a fresh offer.'
+  }
+  return caches.value.length
+    ? 'Claim a fallen diver\'s whole kit, or take your own promotion picks.'
+    : undefined
+})
 
 const gateRoot = ref<HTMLElement | null>(null)
 const kitList = ref<HTMLElement | null>(null)
@@ -128,6 +181,17 @@ function tileLabel(item: Item): string {
   return `${item.displayName}, ${item.tier.toUpperCase()} tier ${item.category.toLowerCase()}`
 }
 
+function categoryLabel(preview: CategoryPreview): string {
+  if (preview.extra <= 0) {
+    return tileLabel(preview.item)
+  }
+  return `${tileLabel(preview.item)}, plus ${preview.extra} more ${preview.label.toLowerCase()}`
+}
+
+function specialLabel(kind: 'Armor' | 'Booster', item: Item): string {
+  return `${kind}: ${item.displayName}, ${item.tier.toUpperCase()} tier`
+}
+
 function cacheLabel(cache: { name: string, items: Item[], topTier: string }): string {
   return `${cache.name}'s kit, ${itemCount(cache.items.length)}, top tier ${cache.topTier}`
 }
@@ -141,6 +205,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   <AppDialog
     :open="open"
     title="Field Promotion"
+    :description="descriptionText"
     size="xl"
     :dismissible="false"
     :show-close="false"
@@ -167,15 +232,6 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
       </span>
     </template>
 
-    <template #description>
-      <span v-if="view === 'choice'">
-        Claim a fallen diver's whole kit, or take your own promotion picks.
-      </span>
-      <span v-else>
-        Choose one item to claim; every pick deals a fresh offer.
-      </span>
-    </template>
-
     <template
       v-if="view === 'choice'"
       #actions
@@ -199,8 +255,12 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
         class="promo-choice-wrap"
         :class="{ 'is-empty': !caches.length }"
       >
-        <div class="promo-choice">
+        <div
+          class="promo-choice"
+          :class="{ 'is-empty': !caches.length }"
+        >
           <section
+            v-if="caches.length"
             class="promo-kits cut-sm"
             aria-labelledby="promo-kits-title"
           >
@@ -216,14 +276,10 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
                   Take one whole kit instead of your picks.
                 </p>
               </div>
-              <span
-                v-if="caches.length"
-                class="kits-tally"
-              >{{ caches.length }} {{ caches.length === 1 ? 'kit' : 'kits' }}</span>
+              <span class="kits-tally">{{ caches.length }} {{ caches.length === 1 ? 'kit' : 'kits' }}</span>
             </header>
 
             <ul
-              v-if="caches.length"
               ref="kitList"
               class="kit-list"
               aria-label="Fallen divers' kits"
@@ -275,62 +331,126 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
                   </button>
                 </header>
 
-                <ul
-                  class="kit-tiles"
-                  :aria-label="`${cache.name}'s items`"
-                >
-                  <li
-                    v-for="item in cache.items"
-                    :key="item.id"
-                    class="tile-item"
-                    :title="tileLabel(item)"
+                <div class="kit-strip">
+                  <ul
+                    v-if="cache.categories.length"
+                    class="kit-preview"
+                    :aria-label="`Best items from ${cache.name}'s kit`"
                   >
-                    <span
-                      class="tile"
-                      :data-tier="item.tier.toUpperCase()"
+                    <li
+                      v-for="group in cache.categories"
+                      :key="group.id"
                     >
-                      <img
-                        v-if="itemImageUrl(item)"
-                        :src="itemImageUrl(item)"
-                        alt=""
-                        loading="lazy"
-                        draggable="false"
+                      <AppTooltip :content="categoryLabel(group)">
+                        <span
+                          class="tile"
+                          :data-tier="group.item.tier.toUpperCase()"
+                          role="img"
+                          tabindex="0"
+                          :aria-label="categoryLabel(group)"
+                        >
+                          <img
+                            v-if="itemImageUrl(group.item)"
+                            :src="itemImageUrl(group.item)"
+                            alt=""
+                            loading="lazy"
+                            draggable="false"
+                          >
+                          <span
+                            v-else
+                            class="disp tile-glyph"
+                            aria-hidden="true"
+                          >{{ group.item.displayName.charAt(0).toUpperCase() }}</span>
+                          <span
+                            class="disp tile-tier"
+                            aria-hidden="true"
+                          >{{ group.item.tier.toUpperCase() }}</span>
+                          <span
+                            v-if="group.extra > 0"
+                            class="disp tile-more"
+                            aria-hidden="true"
+                          >+{{ group.extra }}</span>
+                        </span>
+                      </AppTooltip>
+                    </li>
+                  </ul>
+
+                  <div
+                    v-if="cache.armor || cache.booster"
+                    class="kit-specials"
+                  >
+                    <AppTooltip
+                      v-if="cache.armor"
+                      :content="specialLabel('Armor', cache.armor)"
+                    >
+                      <span
+                        class="kit-armor"
+                        role="img"
+                        tabindex="0"
+                        :aria-label="specialLabel('Armor', cache.armor)"
+                        :style="{ '--tier': `var(--tier-${cache.armor.tier})` }"
                       >
+                        <img
+                          v-if="itemImageUrl(cache.armor)"
+                          :src="itemImageUrl(cache.armor)"
+                          alt=""
+                          loading="lazy"
+                          draggable="false"
+                        >
+                        <span
+                          v-else
+                          class="disp tile-glyph"
+                          aria-hidden="true"
+                        >{{ cache.armor.displayName.charAt(0).toUpperCase() }}</span>
+                      </span>
+                    </AppTooltip>
+                    <AppTooltip
+                      v-if="cache.booster"
+                      :content="specialLabel('Booster', cache.booster)"
+                    >
                       <span
-                        v-else
-                        class="disp tile-glyph"
-                        aria-hidden="true"
-                      >{{ item.displayName.charAt(0).toUpperCase() }}</span>
-                      <span
-                        class="disp tile-tier"
-                        aria-hidden="true"
-                      >{{ item.tier.toUpperCase() }}</span>
-                    </span>
-                    <span class="tile-name">{{ item.displayName }}</span>
-                  </li>
-                </ul>
+                        class="kit-booster"
+                        role="img"
+                        tabindex="0"
+                        :aria-label="specialLabel('Booster', cache.booster)"
+                        :style="{ '--tier': `var(--tier-${cache.booster.tier})` }"
+                      >
+                        <span class="kit-booster-inner">
+                          <img
+                            v-if="itemImageUrl(cache.booster)"
+                            :src="itemImageUrl(cache.booster)"
+                            alt=""
+                            loading="lazy"
+                            draggable="false"
+                          >
+                          <span
+                            v-else
+                            class="disp tile-glyph"
+                            aria-hidden="true"
+                          >{{ cache.booster.displayName.charAt(0).toUpperCase() }}</span>
+                        </span>
+                      </span>
+                    </AppTooltip>
+                  </div>
+                </div>
               </li>
             </ul>
-
-            <div
-              v-else
-              class="kits-empty"
-              role="status"
-            >
-              <IconSalute class="empty-salute" />
-              <span class="empty-copy">
-                <span class="disp empty-title">No kits on the field</span>
-                <span class="empty-sub">Every fallen diver's gear has been claimed. Take your promotion picks instead.</span>
-              </span>
-            </div>
           </section>
 
           <div
+            v-if="caches.length"
             class="promo-or"
             aria-hidden="true"
           >
             <span class="disp">or</span>
           </div>
+          <p
+            v-else
+            class="kits-none"
+            role="status"
+          >
+            No kits on the field — take your promotion picks.
+          </p>
 
           <button
             class="promo-roll cut"
@@ -427,11 +547,11 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   gap: var(--gap-panel);
   align-items: stretch;
 }
-.promo-choice-wrap.is-empty .promo-choice {
+.promo-choice.is-empty {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
-.promo-choice-wrap.is-empty .promo-or { display: none; }
+.promo-choice.is-empty .promo-roll { min-height: 12rem; }
 
 .promo-kits {
   display: flex;
@@ -566,75 +686,124 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   color: var(--gold-bright);
 }
 
-.kit-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 84px));
-  gap: 8px 7px;
+/* One strip per kit: best item of each category, then armor and booster at
+   the far right. The strip scrolls inside its own row when a phone runs out
+   of width; it never wraps into a tall stack. */
+.kit-strip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.kit-preview {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
   list-style: none;
+  scrollbar-width: thin;
 }
-.tile-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kit-preview > li { flex: 0 0 auto; }
+
 .tile {
   position: relative;
   display: grid;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
   overflow: hidden;
   background: var(--ground);
   border: 1px solid var(--line-2);
   border-bottom: 2px solid currentColor;
   transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
 }
-.tile-item:hover .tile { transform: translateY(-2px); border-color: currentColor; }
-.tile img { width: 78%; height: 78%; object-fit: contain; pointer-events: none; }
-.tile-glyph { font-size: 0.95rem; }
+.tile:hover,
+.tile:focus-visible { transform: translateY(-2px); border-color: currentColor; }
+.tile img { width: 76%; height: 76%; object-fit: contain; pointer-events: none; }
+.tile-glyph { font-size: 0.9rem; }
 .tile-tier {
   position: absolute;
   top: 2px;
   left: 2px;
-  min-width: 1.1rem;
-  padding: 1px 3px;
+  min-width: 1.05rem;
+  padding: 0 2px;
   background: color-mix(in srgb, var(--ground) 88%, transparent);
   border: 1px solid color-mix(in srgb, currentColor 65%, transparent);
-  font-size: 9px;
-  line-height: 1.1;
+  font-size: 8px;
+  line-height: 1.25;
   text-align: center;
 }
-.tile-name {
-  display: -webkit-box;
-  min-height: 2.5em;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+.tile-more {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  min-width: 1.25rem;
+  padding: 1px 3px;
+  background: var(--gold);
+  color: var(--on-gold);
   font-size: 10px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--text);
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.kits-empty {
+.kit-specials {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 0.85rem;
-  padding: 1rem;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line-2);
+}
+.kit-armor {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--ground);
+  border: 1px solid var(--cat-armor);
+  box-shadow: inset 0 -2px 0 var(--tier, var(--line-3));
+  transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.kit-armor:hover,
+.kit-armor:focus-visible { transform: translateY(-2px); border-color: var(--gold); }
+.kit-armor img { width: 76%; height: 76%; object-fit: contain; pointer-events: none; }
+.kit-booster {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--cat-booster) 55%, var(--line-3));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast);
+}
+.kit-booster:hover,
+.kit-booster:focus-visible { transform: translateY(-2px); filter: brightness(1.15); }
+.kit-booster-inner {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--ground);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier, var(--cat-booster)) 55%, transparent);
+}
+.kit-booster img { width: 68%; height: 68%; object-fit: contain; pointer-events: none; }
+
+.kits-none {
+  margin: 0;
+  padding: 0.75rem 1rem;
   border: 1px dashed var(--line-2);
   background: var(--ground);
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
 }
-.empty-salute {
-  --salute-cut: var(--ground);
-  flex-shrink: 0;
-  width: 2.4rem;
-  height: 2.4rem;
-  color: var(--dim);
-}
-.empty-copy { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.empty-title { font-size: 1rem; color: var(--text); }
-.empty-sub { font-size: 0.82rem; color: var(--muted); }
 
 .promo-or {
   display: grid;
@@ -731,6 +900,12 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   .kit-list { max-height: none; overflow: visible; padding-right: 0; }
   .kit-head { flex-wrap: wrap; }
   .kit-claim { width: 100%; justify-content: center; height: 42px; }
-  .kit-tiles { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .kit-strip { gap: 6px; }
+  .kit-preview { gap: 5px; padding: 2px; }
+  .tile,
+  .kit-armor,
+  .kit-booster { flex-basis: 38px; width: 38px; height: 38px; }
+  .kit-specials { gap: 4px; padding-left: 6px; }
+  .tile-more { min-width: 1.05rem; padding: 0 2px; font-size: 9px; }
 }
 </style>
