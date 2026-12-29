@@ -1392,6 +1392,84 @@ describe('stepping away (the room never resets)', () => {
     expect((await lastSnapshot(guestBack)).hostId).toBe(guestId)
   })
 
+  it('gives an absent host the full host reconnect grace after a restart', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, guestId, hostId } = await launchedRoom()
+      drainPeers(peers)
+      const restarted = createPeerDirectory()
+
+      const guestBack = fakePeer('ws-b2')
+      guestBack.context.roomCode = code
+      await processHello(kv, restarted, guestBack, { name: 'Guest', playerId: guestId })
+
+      // The returning guest starts the absent host's longer window, not the
+      // ordinary 30s away timer.
+      expect(restarted.hostReconnectTimers.size).toBe(1)
+      expect(restarted.awayTimers.size).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(AWAY_GRACE_MS)
+      const stillHost = await loadRoom(kv, code)
+      expect(stillHost?.state.hostId).toBe(hostId)
+      expect(stillHost?.state.divers.find(diver => diver.id === hostId)?.away).toBe(false)
+      expect(welcomeOf(guestBack).snapshot.hostId).toBe(hostId)
+
+      await vi.advanceTimersByTimeAsync(HOST_RECONNECT_GRACE_MS - AWAY_GRACE_MS)
+      const migrated = await loadRoom(kv, code)
+      expect(migrated?.state.hostId).toBe(guestId)
+      expect(migrated?.state.divers.find(diver => diver.id === hostId)?.away).toBe(true)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the shorter away grace for a non-host dropped across a restart', async () => {
+    vi.useFakeTimers()
+    try {
+      const kv = fakeKV()
+      const peers = createPeerDirectory()
+      const code = await createRoom(kv)
+      const host = fakePeer('ws-a')
+      host.context.roomCode = code
+      await processHello(kv, peers, host, { name: 'Host' })
+      const hostId = welcomeOf(host).selfId
+      const returner = fakePeer('ws-b')
+      returner.context.roomCode = code
+      await processHello(kv, peers, returner, { name: 'Returner' })
+      const returnerId = welcomeOf(returner).selfId
+      const absent = fakePeer('ws-c')
+      absent.context.roomCode = code
+      await processHello(kv, peers, absent, { name: 'Absent' })
+      const absentId = welcomeOf(absent).selfId
+
+      drainPeers(peers)
+      const restarted = createPeerDirectory()
+      const returnerBack = fakePeer('ws-b2')
+      returnerBack.context.roomCode = code
+      await processHello(kv, restarted, returnerBack, { name: 'Returner', playerId: returnerId })
+
+      expect(restarted.hostReconnectTimers.size).toBe(1)
+      expect(restarted.awayTimers.size).toBe(1)
+
+      await vi.advanceTimersByTimeAsync(AWAY_GRACE_MS)
+      const atAway = await loadRoom(kv, code)
+      expect(atAway?.state.divers.find(diver => diver.id === absentId)?.away).toBe(true)
+      expect(atAway?.state.divers.find(diver => diver.id === hostId)?.away).toBe(false)
+      expect(atAway?.state.hostId).toBe(hostId)
+      expect(restarted.hostReconnectTimers.size).toBe(1)
+      expect(restarted.awayTimers.size).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(HOST_RECONNECT_GRACE_MS - AWAY_GRACE_MS)
+      const migrated = await loadRoom(kv, code)
+      expect(migrated?.state.hostId).toBe(returnerId)
+      expect(migrated?.state.divers.find(diver => diver.id === hostId)?.away).toBe(true)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps a launched crusade far past the lobby TTL', async () => {
     const { kv, peers, code } = await launchedRoom()
     const raw = await kv.getItem(code) as StoredRoom

@@ -1038,7 +1038,8 @@ useless at altitude — so the engine grants a **Field Promotion**: a one-time c
   `squadSize` / `pactsSettled` in `shared/engine/selectors.ts`). A room where everyone stepped
   away never advances on its own. Reconnecting clears the mark; the host role moves to a present
   diver when the host steps away, and whoever comes back to a room whose host has stepped away
-  takes it. A host who merely dropped (a server restart) keeps the role through the away grace.
+  takes it. A host who merely dropped (for example across a server restart) keeps the role through
+  the longer host reconnect grace (90s).
 - **Away seats yield to a full squad:** when four seats are held and a fresh join arrives, the first
   away non-host diver's seat is freed (`awaySeatToFree`, a `LEAVE_DIVE` — not a kick, so no bar and
   their earned gear parks as a reclaimable cache) so the newcomer seats without a host kick.
