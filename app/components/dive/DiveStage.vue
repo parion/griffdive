@@ -45,6 +45,11 @@ const titleId = useId()
   min-height: min(100cqh, 760px);
   margin: 0 auto;
 }
+/* A portrait stage earns a taller frame, still one fixed height for every beat
+   so the button never moves. */
+@container stage (max-aspect-ratio: 1/1) and (min-height: 1100px) {
+  .stage-beat:not(.phone) { min-height: min(100cqh / var(--beat-zoom, 1), 1200px); }
+}
 .stage-head {
   display: flex;
   align-items: center;

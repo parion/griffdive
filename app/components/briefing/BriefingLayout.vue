@@ -164,12 +164,19 @@ function onPanelAnimEnd(id: string): void {
 // The way in: under the name on wide screens, pinned to the bottom edge
 // otherwise. Container queries pick which copy shows.
 const [DefineActs, ReuseActs] = createReusableTemplate()
+const [DefineStep, ReuseStep] = createReusableTemplate<{ step: BriefingStep, n: number }>()
+
+// A portrait monitor has the height to show every step at once, so the page
+// lays them out in order instead of hiding four behind tabs.
+const { isPortrait } = usePhoneShell()
+const showAllSteps = computed(() => isPortrait.value && !props.review)
 
 const stepsSection = ref<HTMLElement | null>(null)
 function goToStep(id: BriefingStepId, scroll: boolean): void {
   activeStep.value = id
   if (scroll) {
-    stepsSection.value?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    const target = showAllSteps.value ? document.getElementById(`jb-step-${id}`) : stepsSection.value
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   }
 }
 
@@ -212,6 +219,15 @@ function submit(): void {
         />
       </button>
     </DefineActs>
+    <DefineStep v-slot="{ step, n }">
+      <span class="disp jb-panel-n">{{ String(n).padStart(2, '0') }}</span>
+      <h3 class="disp jb-panel-t">
+        {{ STEP_META[step.id].title }}
+      </h3>
+      <p class="jb-panel-x">
+        {{ step.text }}
+      </p>
+    </DefineStep>
     <form
       class="jb-form"
       novalidate
@@ -516,7 +532,32 @@ function submit(): void {
             How to Griffdive
           </h2>
         </div>
+        <ol
+          v-if="showAllSteps"
+          class="jb-all"
+        >
+          <li
+            v-for="(step, i) in steps"
+            :id="`jb-step-${step.id}`"
+            :key="step.id"
+            class="jb-panel"
+            :data-who="step.who"
+          >
+            <div class="jb-panel-copy">
+              <ReuseStep
+                :step="step"
+                :n="i + 1"
+              />
+            </div>
+            <BriefingPreview
+              class="jb-scene"
+              :step="step.id"
+              :difficulty="difficulty"
+            />
+          </li>
+        </ol>
         <TabsRoot
+          v-else
           v-model="activeStep"
           class="jb-tabs-root"
         >
@@ -554,13 +595,10 @@ function submit(): void {
               @animationend.self="onPanelAnimEnd(step.id)"
             >
               <div class="jb-panel-copy">
-                <span class="disp jb-panel-n">{{ String(i + 1).padStart(2, '0') }}</span>
-                <h3 class="disp jb-panel-t">
-                  {{ STEP_META[step.id].title }}
-                </h3>
-                <p class="jb-panel-x">
-                  {{ step.text }}
-                </p>
+                <ReuseStep
+                  :step="step"
+                  :n="i + 1"
+                />
                 <button
                   v-if="steps[i + 1]"
                   type="button"
@@ -1009,6 +1047,8 @@ function submit(): void {
   border: 1px solid var(--line-2);
   border-top: 2px solid var(--gold);
 }
+.jb-all { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.jb-all .jb-panel { grid-area: auto; }
 .jb-panel[data-state='active'] { animation: stepIn var(--dur-slow) var(--ease-out) both; }
 .jb-panel[data-state='inactive'] { visibility: hidden; pointer-events: none; }
 .jb-panel.leaving[data-state='inactive'] { animation: stepOut var(--dur-med) ease-in both; }
@@ -1048,7 +1088,7 @@ function submit(): void {
 /* The scene keeps its drawn proportions and scales with the stage. */
 .jb-scene { --pv-zoom: 1.15; }
 @container jb (min-width: 520px) { .jb-scene { --pv-zoom: 1.5; } }
-@container jb (min-width: 760px) { .jb-scene { --pv-zoom: 1.4; } }
+@container jb (min-width: 760px) { .jb-scene { --pv-zoom: 1.3; } }
 @container jb (min-width: 1000px) { .jb-scene { --pv-zoom: 1.7; } }
 @container jb (min-width: 1240px) { .jb-scene { --pv-zoom: 2; } }
 

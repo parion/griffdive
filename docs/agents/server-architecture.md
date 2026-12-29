@@ -101,7 +101,7 @@ app/
                    useFrontPlan (the launcher's front plan; defaults to a live order),
                    useChangelog (phase-carded changelog entries from the `/api/changelog`
                    proxy, 10-min cache; the browser never calls GitHub),
-                   usePhoneShell (the 1020px breakpoint as JS, so the dive can swap the whole
+                   usePhoneShell (the 1020px and portrait-monitor breakpoints as JS, so the dive can swap the whole
                    desktop tree for the phone shell)
   stores/          session.ts (Pinia: selfId, snapshot, online)
   plugins/         purge-alpha-saves.client.ts (drops alpha save/session/room/seat keys on

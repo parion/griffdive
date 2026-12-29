@@ -18,7 +18,7 @@ const { openWarbonds, warbondsOpen } = useDrawers()
 const { hasSeenWarbondIntro, markWarbondIntroSeen } = useWarbondIntro()
 const { hasSeenDiveIntro, markDiveIntroSeen } = useDiveIntro()
 const { markJoinBriefingSeen } = useJoinBriefing()
-const { isPhone } = usePhoneShell()
+const { isPhone, isPortrait } = usePhoneShell()
 const spaciousDesktop = useMediaQuery('(min-width: 1200px) and (min-height: 800px)')
 
 const {
@@ -61,7 +61,7 @@ const pactPreviewIds = computed(() =>
 
 // Spacious desktops open the Kit for the field beat; compact desktop viewports
 // leave the stage focused.
-const fieldKit = computed(() => phase.value === 'diving' && spaciousDesktop.value)
+const fieldKit = computed(() => phase.value === 'diving' && (spaciousDesktop.value || isPortrait.value))
 
 // Extraction opens the debrief for the whole squad; the host's DEAL_REWARDS
 // closes it and opens the draft. The draft settles in place and carries on to
@@ -796,7 +796,10 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @dismiss-error="session.dismissError()"
     />
 
-    <DiveFrame v-else-if="state">
+    <DiveFrame
+      v-else-if="state"
+      :portrait="isPortrait"
+    >
       <template #header>
         <DiveTopBar
           :state="state"
@@ -943,6 +946,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
           :self="self"
           :preview-pact-ids="pactPreviewIds"
           :field-kit="fieldKit"
+          :under="isPortrait"
         />
       </template>
 

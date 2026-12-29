@@ -6,8 +6,8 @@ import type { SidePanel } from '~/composables/useDrawers'
 
 // The dive's permanent tool rail. Kit, Codex and Warbonds share one non-modal
 // panel: on desktop it docks beside the stage with a slim tab rail at the right
-// edge, on a phone the rail pins to the bottom and the panel rises over the
-// stage. Brasch's Bargains is not a panel: it opens its own modal/fullscreen
+// edge, on a portrait monitor both dock under the stage (`under`), on a phone
+// the rail pins to the bottom and the panel rises over the stage (`sheet`). Brasch's Bargains is not a panel: it opens its own modal/fullscreen
 // counter. Nothing here is a rule; it only hosts the browsers.
 const props = withDefaults(defineProps<{
   state: DiveState
@@ -15,8 +15,9 @@ const props = withDefaults(defineProps<{
   self: DiverState | null
   previewPactIds?: string[]
   sheet?: boolean
+  under?: boolean
   fieldKit?: boolean
-}>(), { previewPactIds: () => [], sheet: false, fieldKit: false })
+}>(), { previewPactIds: () => [], sheet: false, under: false, fieldKit: false })
 
 const { sidePanel: panel, bargainsOpen, openBargains, hostSidebar, releaseSidebar, panelLocked } = useDrawers()
 onMounted(hostSidebar)
@@ -87,7 +88,7 @@ onClickOutside(root, () => {
   <aside
     ref="root"
     class="dive-side"
-    :class="{ sheet }"
+    :class="{ sheet, under }"
     aria-label="Dive tools"
     @keydown.esc="panel = null"
   >
@@ -112,7 +113,7 @@ onClickOutside(root, () => {
           >
             Hide
             <Icon
-              :name="sheet ? 'lucide:chevron-down' : 'lucide:chevron-right'"
+              :name="sheet || under ? 'lucide:chevron-down' : 'lucide:chevron-right'"
               size="14"
             />
           </button>
@@ -316,6 +317,21 @@ onClickOutside(root, () => {
   to { translate: 100% 0; }
 }
 
+/* A portrait monitor docks the tools under the stage: the panel takes its own
+   share of the height, so the stage keeps the full width. The aside clips the
+   panel as it slides in from behind the rail. */
+.dive-side.under { flex-direction: column; overflow: hidden; }
+.under .side-panel {
+  width: auto;
+  height: clamp(360px, 42vh, 1080px);
+  border-left: 0;
+  border-top: 1px solid var(--line-3);
+  box-shadow: none;
+}
+.under .side-head { padding-inline: var(--pad-page); }
+.under .side-desc { padding-inline: var(--pad-page); }
+.under .side-body { padding-inline: var(--pad-page); }
+
 /* A phone has no right edge to spare: the rail pins above the action bar and
    the panel rises out of it over the stage. The aside makes no stacking
    context of its own, so the panel paints under the rail and the shell's
@@ -330,13 +346,14 @@ onClickOutside(root, () => {
   border-top: 1px solid var(--line-3);
   box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.55);
 }
-.sheet .side-panel-enter-active { animation-name: sheet-rise; }
-.sheet .side-panel-leave-active { animation-name: sheet-fall; }
+:is(.sheet, .under) .side-panel-enter-active { animation-name: sheet-rise; }
+:is(.sheet, .under) .side-panel-leave-active { animation-name: sheet-fall; }
 .sheet .side-head { padding: 12px 14px 2px; }
 .sheet .side-desc { padding: 0 14px 8px; }
 .sheet .side-body { padding: 0 14px 16px; }
-.sheet .side-rail {
+:is(.sheet, .under) .side-rail {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -345,7 +362,7 @@ onClickOutside(root, () => {
   border-left: 0;
   border-top: 1px solid var(--line-2);
 }
-.sheet .side-tab {
+:is(.sheet, .under) .side-tab {
   justify-content: center;
   gap: 3px;
   min-height: 52px;
@@ -355,11 +372,11 @@ onClickOutside(root, () => {
   font-size: var(--fs-sm);
   letter-spacing: 0.06em;
 }
-.sheet .side-tab:first-child { border-left: 0; }
-.sheet .side-tab[aria-expanded='true'] { box-shadow: inset 0 2px 0 var(--gold); }
-.sheet .tab-top { flex-direction: row; gap: 5px; }
-.sheet .tab-word { writing-mode: horizontal-tb; }
-.sheet .tab-lamp { top: 5px; right: 10px; }
+:is(.sheet, .under) .side-tab:first-child { border-left: 0; }
+:is(.sheet, .under) .side-tab[aria-expanded='true'] { box-shadow: inset 0 2px 0 var(--gold); }
+:is(.sheet, .under) .tab-top { flex-direction: row; gap: 5px; }
+:is(.sheet, .under) .tab-word { writing-mode: horizontal-tb; }
+:is(.sheet, .under) .tab-lamp { top: 5px; right: 10px; }
 
 @keyframes sheet-rise {
   from { translate: 0 100%; }
