@@ -709,6 +709,27 @@ describe('SET_PACTS', () => {
     expect(tooMany).toBe(decided)
     expect(reduce(decided, { type: 'SET_PACTS', playerId: 'p1', pactIds: ['ghostPact'] })).toBe(decided)
   })
+
+  it('accepts a pick that projects below the four-slot floor after a directive removed reserve utility', () => {
+    // Each seed draws the named directive and offers the named pact. The
+    // directive is fieldable on its own; the pact then drops the tracked kit
+    // below four. Personal pacts warn instead of refusing the pick.
+    const cases = [
+      [84, 'noOrbitals', 'primaryConcern'],
+      [30, 'noOrbitals', 'antiTankAbstinent'],
+      [1, 'noEagles', 'primaryConcern'],
+    ] as const
+    for (const [seed, misfortuneId, pactId] of cases) {
+      const decided = decidedState(seed)
+      expect(decided.phase).toBe('pacts')
+      expect(decided.wheel?.misfortuneId).toBe(misfortuneId)
+      expect(offerPacts(decided)).toContain(pactId)
+      const state = reduce(decided, { type: 'SET_PACTS', playerId: 'p1', pactIds: [pactId] })
+      expect(state.phase).toBe('diving')
+      expect(state.divers[0]?.pactsLocked).toBe(true)
+      expect(state.divers[0]?.pactIds).toEqual([pactId])
+    }
+  })
 })
 
 describe('FAIL_PACT (broken pacts in the field)', () => {

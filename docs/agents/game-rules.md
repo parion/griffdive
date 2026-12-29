@@ -463,23 +463,29 @@ strength are instead **mutually exclusive** (`PACT_EXCLUSIVE_GROUPS`): *Grounded
 a same-group pick (the UI greys it "Conflicts with …").
 
 **Mandatory four stratagems — reserve and the loadout floor:** HD2 requires four equipped
-stratagems to ready up, so no pact may strand a diver below four. Every diver always owns a
-non-lethal **reserve** of warbond-free utility — Orbital EMS Strike, Orbital Smoke Strike, Eagle
-Smoke Strike, EMS Mortar Sentry (`RESERVE_STRATAGEMS` in
-`shared/engine/config.ts`). Reserve stratagems are exempt from slot-removing *pacts*, which is why
-the category pacts read "no **offensive**": smoke and stun are always legal filler, and a
-mis-call never smuggles power back into a restricted loadout. Misfortunes are squad-binding, so the
-exemption does not apply to them. `hasLegalLoadout` (pact bans + accepted misfortune + reserve,
-against `STRATAGEM_SLOTS_REQUIRED`) is the hard floor: `SET_PACTS` refuses a pick that would drop
-the diver below four, and the UI greys it "Leaves too few stratagems to ready up". The floor is
-enforced at **both** ends: a pact that would strand the diver is refused at pick time, and a
-misfortune that would strand **any** seated diver on its own is refused at the wheel decision
-(`ACCEPT_MISFORTUNE`, via `misfortuneStrandedDivers` in `shared/engine/selectors.ts`) — the squad
-could otherwise never ready up. *Deserted* is behavioral (four slots still equip, they just
-cannot be called after the first minute), so it stays out of the equip ban-list; `Oops, All Airstrikes` is the loadout rule
-that most often strands an early squad, since the base kit fields only three red stratagems (Eagle
-Smoke Strike plus Orbital EMS/Smoke Strike) and reserve adds no more — so the wheel leaves it out
-until every diver can field it.
+stratagems to ready up. Every diver always owns a non-lethal **reserve** of warbond-free utility —
+Orbital EMS Strike, Orbital Smoke Strike, Eagle Smoke Strike, EMS Mortar Sentry
+(`RESERVE_STRATAGEMS` in `shared/engine/config.ts`). Reserve stratagems are exempt from
+slot-removing *pacts*, which is why the category pacts read "no **offensive**": smoke and stun are
+always legal filler, and a mis-call never smuggles power back into a restricted loadout. Pacts
+alone therefore always leave four fieldable stratagems. Misfortunes are squad-binding, so the
+exemption does not apply to them: an accepted directive can remove reserve utility (and owned
+stratagems), and a personal pact can then drop the app's tracked kit below four — every pact is
+measured through the same `legalStratagemCount` / `loadoutShortfall` math, not just *Primary
+Concern*. The floor stays **strict for squad-binding directives**: a misfortune that would strand
+**any** seated diver on its own is left off the wheel by `eligibleMisfortunes` and refused at the
+wheel decision (`ACCEPT_MISFORTUNE`, via `misfortuneStrandedDivers` in
+`shared/engine/selectors.ts`; `hasLegalLoadout` against `STRATAGEM_SLOTS_REQUIRED`) — the squad
+could otherwise never ready up. Personal pacts are **advisory**: `SET_PACTS` accepts every legal
+offer pick (subsumption and exclusivity still refuse), and the UI warns on any pick or selected
+hand projected below the floor — "Leaves N of 4 stratagems — check your loadout" on `PactScreen`
+and `PhonePacts`, with the same standing `AppBanner` in the Kit while the selection is previewed
+or sworn. The app tracks inventory, not the diver's real HD2 loadout, so the warning asks them to
+check it in game instead of hard-blocking the pick. *Deserted* is behavioral (four slots still
+equip, they just cannot be called after the first minute), so it stays out of the equip ban-list;
+`Oops, All Airstrikes` is the loadout rule that most often strands an early squad, since the base
+kit fields only three red stratagems (Eagle Smoke Strike plus Orbital EMS/Smoke Strike) and reserve
+adds no more — so the wheel leaves it out until every diver can field it.
 
 **Failed pacts:** a broken pact is marked **failed** (`FAIL_PACT{playerId,pactId}`) while the
 mission runs — during the diving phase only, by the diver themselves or by the host refereeing the

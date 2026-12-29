@@ -10,13 +10,13 @@ const MONITORS = [
   { width: 864, height: 1450 },
 ]
 
+// Polled: a beat slides in over 12px, and only the settled layout counts.
 async function expectStageFits(page: Page): Promise<void> {
-  const [x, y] = await page.locator('#main-content').evaluate(el =>
-    [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])
-  expect(x).toBeLessThanOrEqual(0)
-  expect(y).toBeLessThanOrEqual(0)
-  const doc = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
-  expect(doc).toBeLessThanOrEqual(0)
+  await expect.poll(() => page.locator('#main-content').evaluate(el => Math.max(
+    el.scrollWidth - el.clientWidth,
+    el.scrollHeight - el.clientHeight,
+    document.documentElement.scrollHeight - window.innerHeight,
+  ))).toBeLessThanOrEqual(0)
 }
 
 for (const viewport of MONITORS) {
