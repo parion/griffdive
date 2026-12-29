@@ -1,6 +1,6 @@
 # Game rules (canonical spec)
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 ### Core loop
 

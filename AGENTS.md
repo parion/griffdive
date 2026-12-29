@@ -24,6 +24,7 @@ A loaded file is mandatory instructions that override defaults.
 | Design north star, Destroyer Terminal design language, tokens/utilities/motion | [`docs/agents/design-language.md`](./docs/agents/design-language.md) | any component, CSS, motion, or layout work |
 | Architecture, directory map, sync protocol, rooms, saved dives, Steam lobby codes, matchmaking | [`docs/agents/server-architecture.md`](./docs/agents/server-architecture.md) | navigating the tree, or server/WebSocket/room work |
 | Deployment, hosting, monitoring, CI/CD | [`docs/agents/deployment.md`](./docs/agents/deployment.md) | Fly.io, Docker, metrics, or GitHub Actions |
+| Deploy procedures: release, verify, roll back, restore, first-time setup, environment variables | [`docs/deploying.md`](./docs/deploying.md) | running or changing a deploy procedure, or adding an environment variable or secret |
 | Data catalog (items, warbonds, tiers, upstream import) | [`docs/agents/data-catalog.md`](./docs/agents/data-catalog.md) | item/warbond data or `scripts/import-catalog.mjs` |
 | Testing strategy (unit, golden, server, e2e) | [`docs/agents/testing.md`](./docs/agents/testing.md) | writing or running any test |
 | Current status & roadmap | [`docs/agents/status-roadmap.md`](./docs/agents/status-roadmap.md) | planning, release, or phase work |

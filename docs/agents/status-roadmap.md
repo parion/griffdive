@@ -1,6 +1,6 @@
 # Status & roadmap
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 ## Status
 

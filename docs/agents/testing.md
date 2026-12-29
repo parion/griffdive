@@ -1,6 +1,6 @@
 # Testing strategy
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 - **Engine unit tests** (Vitest, colocated `*.spec.ts`): reducer transitions, reward math at every
   score boundary (0, 2, 4, 6, 9), pact validity vs each misfortune, failed pacts and directives,

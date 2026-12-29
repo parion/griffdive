@@ -1,6 +1,6 @@
 # Architecture
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
 
 Nuxt 4 full-stack app in SPA mode (`ssr: false` — no server rendering; the app is
 localStorage/WS-driven with no SEO surface): Vue 3 frontend, Nitro server (REST + WebSocket),

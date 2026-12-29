@@ -1,12 +1,17 @@
 # Deployment
 
-> Part of the Griffdive docs set. Index: [`AGENTS.md`](../AGENTS.md).
+> Part of the Griffdive docs set. Index: [`AGENTS.md`](../../AGENTS.md).
+>
+> Step-by-step commands (release, verify, roll back, restore, first-time setup, configuration) live in
+> [`docs/deploying.md`](../deploying.md). This file explains why the setup is the way it is. Change
+> both in the same commit when a procedure changes.
 
 One Node service (Nitro) on Fly.io (`griffdive.fly.dev`, `ams` region), WebSocket + REST + static
 app together — per-page HTML is a fixed ~2.6 KB gzip shell, so client assets, not rendered pages,
 dominate bandwidth. To cut egress further, serve the static app from a CDN (unmetered free egress,
 e.g. Cloudflare Pages with a `/*` shell fallback) and keep only WS + REST on the Node service.
-`pnpm generate` remains supported for a static, offline, solo-only build. Room state persists on the
+`pnpm generate` is meant to give a static, offline, solo-only build, but currently needs a
+[workaround](../deploying.md#static-solo-play-only). Room state persists on the
 `griffdive_data` Fly volume (Nitro `fs-lite`, `.data/rooms` under the app workdir); swapping to
 Redis for horizontal scale is config-only, though multi-machine also requires moving the in-process
 peer directory.
@@ -68,7 +73,7 @@ fly ssh console --app griffdive -C 'cat /app/.data/feedback/inbox' | pnpm feedba
 ```
 
 The in-app sheet is the no-account path. The **public board** is a separate Fly app running
-[self-hosted Fider](../deploy/fider/README.md) (`griffdive-feedback`, region `ams`, its own Postgres
+[self-hosted Fider](../../deploy/fider/README.md) (`griffdive-feedback`, region `ams`, its own Postgres
 and certificate). It is never contacted by the game app: the only coupling is the
 `NUXT_PUBLIC_FEEDBACK_BOARD_URL` public runtime config, which adds the click-through link. The
 board lives at `https://feedback.griffdive.com` (sign-in email via Resend); staging and production set the URL in
@@ -77,13 +82,8 @@ it cannot be embedded — see `PRIVACY.md` → Feedback.
 
 The **standalone Tier Maker** at `https://tiers.griffdive.com` is the same `griffdive` app under a
 second hostname — no separate deploy. The client and `server/plugins/tiers-site.ts` switch on the
-`tiers.` host (see design-language.md, *Standalone site*). To bring it up, give the production app
-a certificate and point DNS at it:
-
-```sh
-fly certs add tiers.griffdive.com --app griffdive
-# then add the records it prints (`fly certs setup tiers.griffdive.com --app griffdive`)
-```
+`tiers.` host (see design-language.md, *Standalone site*). It only needs a certificate on the
+production app and DNS ([Add the domains](../deploying.md#7-add-the-domains)).
 
 The in-app changelog is served by `/api/changelog`, which fetches GitHub server-side and caches it
 for 10 minutes for every client. It works unauthenticated (60 GitHub requests/hr per machine, ~12
@@ -95,11 +95,9 @@ every PR and push to `main`; pushes never deploy to production. **Staging:** aft
 every push to `main` runs the `deploy-staging` job, which deploys `fly.staging.toml`
 (`griffdive-staging.fly.dev`, own `griffdive_staging_data` volume, idle-stops, no reviewer gate,
 `staging` GitHub environment) using the `FLY_STAGING_TOKEN` repo secret (a deploy token scoped to
-the staging app) and smoke-checks `/`. Merges accumulate there until a release. One-time setup:
-`fly apps create griffdive-staging`, `fly volumes create griffdive_staging_data --app
-griffdive-staging --region ams --size 1`, `fly tokens create deploy --app griffdive-staging`, and
-the `staging` environment in GitHub. Staging is also the only deployed host that serves the design
-sheet at `/kit`: the Nitro gate allows a `FLY_APP_NAME` ending in `-staging` (and a dev server) and
+the staging app) and smoke-checks `/`. Merges accumulate there until a release. One-time setup is in
+[Set up from scratch](../deploying.md#set-up-from-scratch). Staging is also the
+only deployed host that serves the design sheet at `/kit`: the Nitro gate allows a `FLY_APP_NAME` ending in `-staging` (and a dev server) and
 404s it everywhere else, while the Bridge footer links it only on that host
 (`shared/kit-access.ts`).
 
@@ -107,9 +105,8 @@ sheet at `/kit`: the Nitro gate allows a `FLY_APP_NAME` ending in `-staging` (an
 every page and API call whenever the `STAGING_AUTH` secret (`user:password`) is set, and adds
 `X-Robots-Tag: noindex`. It is set on the staging app only, so production, review apps, local dev
 and e2e never see it. Set it in two places, GitHub first, because the deploy job's smoke check
-sends the same credentials and an unguarded staging simply ignores them: a `STAGING_AUTH` secret
-on the `staging` GitHub environment, then `fly secrets set STAGING_AUTH='user:password' --app
-griffdive-staging`. A browser asks
+sends the same credentials and an unguarded staging simply ignores them
+([commands](../deploying.md#5-set-the-staging-password)). A browser asks
 once and remembers it for the session (phones too). Two things stay outside the gate. Static build
 assets (`/_nuxt/*`, images, the PWA manifest and service worker) are served before middleware, but
 they hold nothing that isn't in production. The `/ws` upgrade bypasses Nitro middleware, but a
@@ -140,7 +137,7 @@ what creates the GitHub deployment record (this — not Fly's GitHub app integra
 deploy job, whose waiting runs were cancelled by the next merge and left a failed deployment
 record behind every time. The job runs `flyctl deploy --remote-only --wait-timeout 300` against
 the `Dockerfile` + `fly.toml` in repo using the `FLY_API_TOKEN` repo secret (an app-scoped deploy
-token), then smoke-checks `/api/rooms` before the deployment is marked
+token), then smoke-checks `/` before the deployment is marked
 success. `.github/workflows/preview.yml` deploys a per-PR review app
 (`pr-<n>-parion-griffdive.fly.dev`, in `fra` because Fly no longer places new machines in `ams`,
 via `superfly/fly-pr-review-apps` with `fly.review.toml` and
@@ -159,5 +156,8 @@ single machine. Divers ride it out: the server warns every live connection on sh
 + close code `1012`), the dive page shows a "quick restart" banner instead of the connection-lost
 alarm, and the client keeps retrying for about three minutes before giving up (see
 [server architecture → Restarts](./server-architecture.md)). A truly zero-gap deploy needs a
-second machine, which needs Redis for room storage, the room lock and the peer directory first. Create the volume once before the first deploy that declares the
-mount: `fly volumes create griffdive_data --region ams --size 1`.
+second machine, which needs Redis for room storage, the room lock and the peer directory first.
+
+**Region.** Production and staging are configured for `ams`, which Fly lists among the
+[regions scheduled to close in 2027](https://docs.fly.io/reference/regions), with `fra` as the
+destination. New apps and volumes go in `fra`; moving the two live apps is still to be planned.
