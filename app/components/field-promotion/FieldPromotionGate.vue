@@ -360,8 +360,8 @@ function tileLabel(item: Item): string {
     'memorial name claim'
     'memorial tiles claim';
   align-content: center;
-  gap: 0.5rem 0.9rem;
-  padding: 0.4rem 0.75rem 0.4rem 0.6rem;
+  gap: 0.5rem;
+  padding-right: 0.75rem;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line-2);
@@ -373,14 +373,16 @@ function tileLabel(item: Item): string {
 .kit:focus-within { border-color: color-mix(in srgb, currentColor 55%, var(--line-2)); border-left-color: currentColor; }
 
 /* The memorial stands beside its diver's name, always on show: the fallen are
-   named, never revealed on hover. Reaching for the kit raises its light. */
-.kit-memorial { grid-area: memorial; width: 6.25rem; height: 6rem; }
+   named, never revealed on hover. Reaching for the kit raises its light.
+   It fills the row's left end edge to edge and fades into the panel. */
+.kit-memorial { grid-area: memorial; align-self: stretch; width: 9rem; height: 100%; min-height: 7.25rem; }
 .kit:hover,
 .kit:focus-within { --memorial-light: 1; }
 .kit-name {
   grid-area: name;
   align-self: end;
   min-width: 0;
+  padding-top: 0.6rem;
   overflow-wrap: anywhere;
   font-size: 0.95rem;
   line-height: 1.2;
@@ -394,7 +396,7 @@ function tileLabel(item: Item): string {
   gap: 6px;
   align-self: start;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0.6rem;
   list-style: none;
 }
 .tile {
@@ -498,10 +500,10 @@ function tileLabel(item: Item): string {
       'memorial name'
       'memorial tiles'
       'memorial claim';
-    padding-block: 0.6rem;
   }
-  .kit-memorial { align-self: center; }
-  .kit-claim { justify-content: center; height: 38px; }
+  .kit-memorial { width: 7.5rem; }
+  .tiles { padding: 0; }
+  .kit-claim { justify-content: center; height: 38px; margin-bottom: 0.6rem; }
   .kit-list { max-height: none; }
 }
 </style>
