@@ -37,6 +37,9 @@ Clearing site data in your browser deletes all of it.
   written, the fingerprint cannot be compared across rooms, and it never reaches logs or metrics.
 - If any diver pins the dive as saved: the save's name and who pinned it.
 - If the host pastes a Steam lobby link: that link, so the squad can jump into the in-game lobby.
+- If hostship moves automatically because the host went offline: the demoted host's seat id and
+  when the migration happened, so they can reclaim host on reconnect within one hour. Cleared on
+  reclaim, explicit host change, kick/leave, or expiry; kept with the room across a server restart.
 - If a diver continues a save as a new session: the uploaded save, which seats that diver as host.
 - If you file feedback in the app: the note, its category, an optional reply-to, the screen and
   engine build you were on, and a short reference id. No IP address, no diver name, no room code.
@@ -71,6 +74,7 @@ The only address-derived data on disk is the keyed per-room fingerprint above.
 | Crusades in progress | Pruned 30 days after the last activity |
 | Pinned (saved) dives | Kept until the host unpins them; past 500 saved dives the oldest are unpinned and age out |
 | Seat fingerprints and kick bars | With the room: 12 hours (unlaunched), 30 days (in progress), or while pinned |
+| Host reclaim markers | 1 hour after the automatic migration, or until cleared by host change/kick/leave; the containing room's retention still applies |
 | Feedback notes | 180 days, or the 500 newest notes, whichever bites first |
 | Aggregate metrics | Fly.io's managed Prometheus retention |
 | Logs | Fly.io's log retention |

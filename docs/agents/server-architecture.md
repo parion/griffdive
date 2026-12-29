@@ -338,6 +338,17 @@ returning guest does not take the crown before the host's grace ends. A diver wh
 stays down past their grace is marked away (`SET_AWAY`, issued by the server; also re-checked on
 every `hello` so divers dropped across a server restart are caught) — see Mid-crusade joining.
 Reconnect = re-`hello` with stored playerId → server replays snapshot.
+
+Automatic offline migrations record the demoted host in `StoredRoom.hostReclaims`
+(`{ playerId, at }` entries alongside saved/steam/bans; sanitized on load, bounded to
+`SQUAD_SIZE_MAX` seats and a 60-minute `HOST_RECLAIM_WINDOW_MS`). A `hello` carrying that stored
+playerId while their seat is still seated restores host through `TRANSFER_HOST` — even if the
+replacement is still online — and clears the claims. The claim survives a server restart. Explicit
+`TRANSFER_HOST`, any other action that reassigns host (host leave/step-away), a kick/leave of a
+claimed diver, or expiry clears it; unrelated joiners and fresh cache-reclaim ids never match. A
+second automatic migration appends its former host instead of overwriting the first (`A → B → C`
+leaves both A and B eligible); whichever returns first reclaims host and clears the list. A host
+with another live socket never migrates in the first place (`processClose` checks remaining sockets).
 `KICK_DIVER` (host, any phase, lobby included) removes a diver who left or is blocking the
 squad: their pending pact lock or reward pick stops gating progress, their personal inventory
 leaves with them, and the host can never be kicked. It always bars the removed seat id for the

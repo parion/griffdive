@@ -34,6 +34,15 @@ export const AWAY_GRACE_MS = 30 * 1000
 // the room hands the crown to another diver.
 export const HOST_RECONNECT_GRACE_MS = 90 * 1000
 
+// After an automatic offline host migration the demoted host can reclaim the
+// crown on reconnect. Bounded so that an old migration does not unexpectedly
+// flip the room much later in a long session, while covering a phone that went
+// quiet for a whole mission.
+export const HOST_RECLAIM_WINDOW_MS = 60 * 60 * 1000
+
+// At most one claim per squad seat; a room can only seat SQUAD_SIZE_MAX divers.
+const MAX_HOST_RECLAIMS = SQUAD_SIZE_MAX
+
 function roomExpired(room: StoredRoom, now: number): boolean {
   if (room.saved) {
     return false
@@ -92,6 +101,13 @@ export interface RoomBan {
   at: number
 }
 
+// An automatically demoted host keeps a short claim on the crown, so a phone
+// whose socket went quiet during a mission can take host back on return.
+export interface HostReclaim {
+  playerId: string
+  at: number
+}
+
 export class RoomLimitError extends Error {}
 
 export class InvalidSaveError extends Error {}
@@ -125,6 +141,9 @@ export interface StoredRoom {
   // Seats the host removed. A hello presenting one of these ids, or arriving
   // from one of these networks while taking a fresh seat, is refused.
   bans?: RoomBan[]
+  // Former hosts demoted by automatic offline migration, within the bounded
+  // reclaim window. Cleared by explicit host changes, kicks/leaves, or a reclaim.
+  hostReclaims?: HostReclaim[]
 }
 
 // One room's scrape-time shape for the metrics census: no state, no payloads.
@@ -285,6 +304,60 @@ function roomBansOf(room: StoredRoom): RoomBan[] {
     : []
 }
 
+function isHostReclaim(raw: unknown): raw is HostReclaim {
+  if (!raw || typeof raw !== 'object') {
+    return false
+  }
+  const claim = raw as Partial<HostReclaim>
+  return typeof claim.playerId === 'string'
+    && claim.playerId.length > 0
+    && claim.playerId.length <= 64
+    && typeof claim.at === 'number'
+    && Number.isFinite(claim.at)
+}
+
+function hostReclaimsOf(raw: unknown, state: DiveState, now: number = Date.now()): HostReclaim[] | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined
+  }
+  const seated = new Set(state.divers.map(diver => diver.id))
+  const byPlayer = new Map<string, HostReclaim>()
+  for (const entry of raw) {
+    if (!isHostReclaim(entry) || !seated.has(entry.playerId)) {
+      continue
+    }
+    if (now - entry.at > HOST_RECLAIM_WINDOW_MS) {
+      continue
+    }
+    const existing = byPlayer.get(entry.playerId)
+    if (!existing || entry.at > existing.at) {
+      byPlayer.set(entry.playerId, { playerId: entry.playerId, at: entry.at })
+    }
+  }
+  const claims = [...byPlayer.values()].slice(-MAX_HOST_RECLAIMS)
+  return claims.length > 0 ? claims : undefined
+}
+
+function recordHostReclaim(room: StoredRoom, formerHostId: string | null): void {
+  if (!formerHostId) {
+    return
+  }
+  const now = Date.now()
+  const claims = hostReclaimsOf(room.hostReclaims, room.state, now) ?? []
+  const existing = claims.find(claim => claim.playerId === formerHostId)
+  if (existing) {
+    existing.at = now
+  }
+  else {
+    claims.push({ playerId: formerHostId, at: now })
+  }
+  room.hostReclaims = claims.slice(-MAX_HOST_RECLAIMS)
+}
+
+function clearHostReclaims(room: StoredRoom): void {
+  room.hostReclaims = undefined
+}
+
 function seatIpsOf(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {}
@@ -431,6 +504,7 @@ export async function loadRoom(kv: RoomKV, code: string): Promise<StoredRoom | n
   }
   raw.bans = roomBansOf(raw)
   raw.seatIps = seatIpsOf(raw.seatIps)
+  raw.hostReclaims = hostReclaimsOf(raw.hostReclaims, raw.state)
   if (typeof raw.ipSalt !== 'string' || raw.ipSalt.length === 0) {
     raw.ipSalt = undefined
   }
@@ -461,7 +535,9 @@ export async function loadRoom(kv: RoomKV, code: string): Promise<StoredRoom | n
 }
 
 async function saveRoom(kv: RoomKV, room: StoredRoom): Promise<void> {
-  room.updatedAt = Date.now()
+  const now = Date.now()
+  room.updatedAt = now
+  room.hostReclaims = hostReclaimsOf(room.hostReclaims, room.state, now)
   await kv.setItem(room.code, room)
   // Every state write passes through here, so this is the one place that sees
   // each phase transition exactly once (pins and Steam links keep the phase).
@@ -717,16 +793,32 @@ export async function processHello(
       }
     }
 
-    // Whoever comes back to a room whose host is gone takes the helm — a
-    // crusade never waits on one particular diver. A host who is merely
-    // offline (a server restart dropped everyone at once) keeps the crown for
-    // the away grace; markAwayIfOffline hands it on if they don't return.
-    const host = room.state.divers.find(diver => diver.id === room.state.hostId)
-    if (room.state.hostId !== playerId && !hostOnline && (!host || host.away)
-      && !hasHostReconnectTimer(peers, requested, room.state.hostId)) {
-      room.state = reduce(room.state, { type: 'TRANSFER_HOST', playerId })
-      roomMetrics.recordHostTransfer('offline_host')
+    // A host who was automatically demoted by an offline migration gets the
+    // crown back on reconnect, even if the replacement is still online.
+    const reclaimingHost = known
+      && (room.hostReclaims ?? []).some(claim => claim.playerId === playerId)
+    if (reclaimingHost) {
+      if (room.state.hostId !== playerId) {
+        room.state = reduce(room.state, { type: 'TRANSFER_HOST', playerId })
+        roomMetrics.recordHostTransfer('offline_host')
+      }
+      clearHostReclaims(room)
       changed = true
+    }
+    else {
+      // Whoever comes back to a room whose host is gone takes the helm — a
+      // crusade never waits on one particular diver. A host who is merely
+      // offline (a server restart dropped everyone at once) keeps the crown for
+      // the away grace; markAwayIfOffline hands it on if they don't return.
+      const formerHostId = room.state.hostId
+      const host = room.state.divers.find(diver => diver.id === formerHostId)
+      if (formerHostId !== playerId && !hostOnline && (!host || host.away)
+        && !hasHostReconnectTimer(peers, requested, formerHostId)) {
+        room.state = reduce(room.state, { type: 'TRANSFER_HOST', playerId })
+        recordHostReclaim(room, formerHostId)
+        roomMetrics.recordHostTransfer('offline_host')
+        changed = true
+      }
     }
 
     peer.context.roomCode = requested
@@ -838,6 +930,23 @@ function liveFingerprint(
     }
   }
   return null
+}
+
+function updateHostReclaims(
+  room: StoredRoom,
+  action: EngineAction,
+  before: DiveState,
+  after: DiveState,
+): void {
+  if (action.type === 'TRANSFER_HOST' || before.hostId !== after.hostId) {
+    clearHostReclaims(room)
+    return
+  }
+  if (action.type !== 'KICK_DIVER' && action.type !== 'LEAVE_DIVE') {
+    return
+  }
+  const claims = room.hostReclaims?.filter(claim => claim.playerId !== action.playerId)
+  room.hostReclaims = claims && claims.length > 0 ? claims : undefined
 }
 
 // A kick always bars the seat id; its keyed address fingerprint is retained
@@ -967,6 +1076,7 @@ export async function processAction(
 
     const before = room.state
     room.state = next
+    updateHostReclaims(room, enforced, before, next)
     updateSeatPolicy(room, peers, roomCode, enforced, before)
     await saveRoom(kv, room)
     roomMetrics.recordAction(before, next, enforced)
@@ -1147,6 +1257,7 @@ export async function processClose(kv: RoomKV, peers: PeerDirectory, peer: PeerL
         if (earliest) {
           const action: EngineAction = { type: 'TRANSFER_HOST', playerId: earliest.id }
           room.state = reduce(room.state, action)
+          recordHostReclaim(room, playerId)
           roomMetrics.recordHostTransfer('disconnect')
           await saveRoom(kv, room)
           broadcastState(peers, roomCode, room.state, action, room.saved ?? null, room.steam ?? null)
@@ -1197,6 +1308,7 @@ export async function markAwayIfOffline(kv: RoomKV, peers: PeerDirectory, roomCo
         room.state = reduce(room.state, action)
       }
       if (nextHostId !== playerId) {
+        recordHostReclaim(room, playerId)
         roomMetrics.recordHostTransfer('offline_host')
       }
     }
