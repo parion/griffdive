@@ -10,19 +10,27 @@ import {
 } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: DiveState
   selfId: string | null
   self: DiverState | null
   canControl: boolean
   isHost: boolean
-}>()
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
+}>(), {
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
+})
 
 const emit = defineEmits<{
   extracted: []
   missionFailed: []
   fail: [playerId: string, pactId: string]
   failDirective: []
+  takeHost: []
 }>()
 
 const misfortune = computed(() => activeMisfortune(props.state))
@@ -171,6 +179,18 @@ function toggleFail(): void {
       class="waiting"
     >
       <span class="cap">The host calls the result</span>
+      <template v-if="canTakeHost">
+        <span class="waiting-why">
+          {{ upperName(hostName) || 'The host' }} is {{ takeHostReason }} — take the helm to call it.
+        </span>
+        <button
+          class="take-host-btn"
+          type="button"
+          @click="emit('takeHost')"
+        >
+          Take host
+        </button>
+      </template>
     </div>
   </section>
 </template>
@@ -326,7 +346,28 @@ function toggleFail(): void {
 }
 .cta:hover { filter: brightness(1.06); }
 
-.waiting { display: flex; align-items: center; min-height: 48px; width: min(100%, 680px); margin-inline: auto; }
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+  width: min(100%, 680px);
+  margin-inline: auto;
+}
+.waiting-why { color: var(--khaki); font-size: var(--fs-sm); }
+.take-host-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--gold);
+  color: var(--on-gold);
+  font: 800 12px var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.take-host-btn:hover { filter: brightness(1.08); }
 
 @media (max-width: 860px) {
   .field-title { font-size: 38px; }

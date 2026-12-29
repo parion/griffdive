@@ -379,6 +379,29 @@ test('when the whole squad leaves, the room waits and Continue puts everyone bac
   await contextB.close()
 })
 
+test('a present squadmate can explicitly take host when the host drops', async ({ browser }) => {
+  const { contextA, contextB, pageA, pageB } = await squadAtTheWheel(browser)
+
+  // While the host is online and present there is no takeover control.
+  await expect(pageB.getByRole('button', { name: /^Take host/ })).toHaveCount(0)
+
+  // Closing the host socket refreshes presence immediately; the reconnect
+  // grace has not elapsed, but the squadmate can explicitly take the helm.
+  await pageA.close()
+  const bar = pageB.locator('.take-host-bar')
+  await expect(bar).toContainText('HOST is offline')
+  const take = pageB.getByRole('button', { name: /^Take host/ })
+  await expect(take).toBeVisible()
+  await take.click()
+
+  await expect(pageB.getByText('You are now host.', { exact: true })).toBeVisible()
+  await expect(bar).toHaveCount(0)
+  await expect(pageB.getByRole('button', { name: 'Spin', exact: true })).toBeEnabled()
+
+  await contextA.close()
+  await contextB.close()
+})
+
 test('the squad never waits on a diver who left', async ({ browser }) => {
   const { contextA, contextB, pageA, pageB } = await squadAtTheWheel(browser)
   await leaveDive(pageB)

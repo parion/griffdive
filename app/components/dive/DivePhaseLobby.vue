@@ -9,13 +9,18 @@ import type { CrusadeMode, CrusadeSettings, CrusadeVariant, DiveState, MajorOrde
 // since there is no crusade to report on yet — on phone and desktop alike:
 // a slim hangar bar, the four bays, the shared crusade setup for the host (a
 // stand-by card for everyone else) and one pinned launch bar.
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: DiveState
   selfId: string | null
   canControl: boolean
+  canTakeHost?: boolean
+  takeHostReason?: 'away' | 'offline'
   roomCode: string
   lastError: string | null
-}>()
+}>(), {
+  canTakeHost: false,
+  takeHostReason: 'offline',
+})
 
 const emit = defineEmits<{
   start: [settings: CrusadeSettings, majorOrder: MajorOrderSelection | null]
@@ -23,6 +28,7 @@ const emit = defineEmits<{
   copyInvite: []
   openMenu: []
   transferHost: [playerId: string]
+  takeHost: []
   kick: [playerId: string]
   dismissError: []
 }>()
@@ -398,6 +404,22 @@ function launch(): void {
             The host picks where the squad fights and where it starts, then launches everyone together.
             Rewards only come from warbonds you own, so set yours before launch.
           </p>
+          <div
+            v-if="canTakeHost"
+            class="standby-take"
+          >
+            <p>
+              <b>{{ hostName }} is {{ takeHostReason }}.</b>
+              Take the helm to set up and launch the run — they keep their seat.
+            </p>
+            <button
+              class="btn primary cut-sm"
+              type="button"
+              @click="emit('takeHost')"
+            >
+              Take host
+            </button>
+          </div>
           <p class="standby-tiers">
             <span class="lbl">Tier list</span>
             <TierListTag
@@ -703,6 +725,24 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 }
 .standby-title { margin: 0; font-size: clamp(1.2rem, 4cqi, 1.9rem); color: var(--text); }
 .standby-copy { margin: 0; max-width: 56ch; color: var(--khaki); line-height: 1.45; }
+.standby-take {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--gold) 8%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--line-4);
+}
+.standby-take p {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--khaki);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.standby-take b { color: var(--gold); }
 .standby-tiers { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; }
 .standby-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
 .standby-cta svg { width: 18px; height: 18px; }

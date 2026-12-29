@@ -5,13 +5,21 @@ import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/type
 // HD2's stats screen is up: the host copies its numbers in, names Squad Honors
 // and marks broken rules, while the squad watches the same screen fill in.
 // Everything here can change until the roll, which is what pays the mission.
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: DiveState
   self: DiverState | null
   selfId: string | null
   canControl: boolean
   phone?: boolean
-}>()
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
+}>(), {
+  phone: false,
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
+})
 
 const emit = defineEmits<{
   setReport: [report: MissionReport]
@@ -21,6 +29,7 @@ const emit = defineEmits<{
   awardBonus: [playerIds: string[]]
   deal: []
   back: []
+  takeHost: []
 }>()
 
 const SEND_AFTER = 300
@@ -121,8 +130,12 @@ function back(): void {
         :waiting="canControl ? '' : waitingLine(state, selfId)"
         :alt="canControl ? 'Back' : ''"
         :phone="phone"
+        :take-host="canTakeHost"
+        :host-name="hostName"
+        :take-host-reason="takeHostReason"
         @go="deal"
         @alt="back"
+        @take-host="emit('takeHost')"
       />
     </template>
   </DiveStage>

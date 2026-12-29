@@ -1685,6 +1685,220 @@ describe('host reclaim after automatic offline migration', () => {
   })
 })
 
+describe('taking host when the host is away or offline', () => {
+  async function seatedRoom() {
+    const kv = fakeKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const host = fakePeer('ws-a')
+    host.context.roomCode = code
+    await processHello(kv, peers, host, { name: 'Host' })
+    const guest = fakePeer('ws-b')
+    guest.context.roomCode = code
+    await processHello(kv, peers, guest, { name: 'Guest' })
+    const third = fakePeer('ws-c')
+    third.context.roomCode = code
+    await processHello(kv, peers, third, { name: 'Third' })
+    return {
+      kv,
+      peers,
+      code,
+      host,
+      guest,
+      third,
+      hostId: welcomeOf(host).selfId,
+      guestId: welcomeOf(guest).selfId,
+      thirdId: welcomeOf(third).selfId,
+    }
+  }
+
+  it('lets a present seated diver take host while the host has no live socket', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, guest, hostId, guestId } = await seatedRoom()
+      await processClose(kv, peers, host)
+      sent(guest).length = 0
+
+      // The automatic reconnect grace has not elapsed, but the squad can
+      // explicitly take the helm.
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(hostId)
+      await processAction(kv, peers, guest, {
+        action: { type: 'TRANSFER_HOST', playerId: guestId },
+      })
+      const state = await lastSnapshot(guest)
+      expect(state.hostId).toBe(guestId)
+      expect(state.divers.find(diver => diver.id === guestId)?.isHost).toBe(true)
+      expect(state.divers.find(diver => diver.id === hostId)?.isHost).toBe(false)
+      expect(sent(guest).at(-1)).toMatchObject({
+        type: 'state',
+        applied: { type: 'TRANSFER_HOST', playerId: guestId },
+      })
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(guestId)
+
+      // The new host can immediately make the host-only calls.
+      await processAction(kv, peers, guest, {
+        action: { type: 'START_DIVE', settings: { variant: 'medium' } },
+      })
+      expect((await loadRoom(kv, code))?.state.phase).toBe('spin')
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('lets a present diver take host when the current host is marked away', async () => {
+    const kv = fakeKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const host = fakePeer('ws-a')
+    host.context.roomCode = code
+    await processHello(kv, peers, host, { name: 'Host' })
+    const hostId = welcomeOf(host).selfId
+    // The host steps away while still connected; the guest then joins, so
+    // processHello's offline migration does not move the crown on its own.
+    await processAction(kv, peers, host, {
+      action: { type: 'SET_AWAY', playerId: hostId, away: true },
+    })
+    const joiner = fakePeer('ws-b')
+    joiner.context.roomCode = code
+    await processHello(kv, peers, joiner, { name: 'Guest' })
+    const joinerId = welcomeOf(joiner).selfId
+    expect(welcomeOf(joiner).snapshot.hostId).toBe(hostId)
+    expect(welcomeOf(joiner).snapshot.divers.find(diver => diver.id === hostId)?.away).toBe(true)
+
+    await processAction(kv, peers, joiner, {
+      action: { type: 'TRANSFER_HOST', playerId: joinerId },
+    })
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(joinerId)
+  })
+
+  it('refuses a takeover while the current host is online and present', async () => {
+    const { kv, peers, code, host, guest, hostId, guestId } = await seatedRoom()
+    sent(host).length = 0
+    sent(guest).length = 0
+    await processAction(kv, peers, guest, {
+      action: { type: 'TRANSFER_HOST', playerId: guestId },
+    })
+    expect(sent(guest)).toContainEqual(expect.objectContaining({
+      type: 'error',
+      code: 'not-host',
+    }))
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(hostId)
+    expect(sent(host)).toHaveLength(0)
+
+    // The host's own Make host control still works.
+    await processAction(kv, peers, host, {
+      action: { type: 'TRANSFER_HOST', playerId: guestId },
+    })
+    expect((await lastSnapshot(host)).hostId).toBe(guestId)
+  })
+
+  it('coerces a non-host claim to the sender instead of honoring a spoofed target', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, guest, guestId, thirdId } = await seatedRoom()
+      await processClose(kv, peers, host)
+      await processAction(kv, peers, guest, {
+        action: { type: 'TRANSFER_HOST', playerId: thirdId },
+      })
+      const state = (await loadRoom(kv, code))?.state
+      expect(state?.hostId).toBe(guestId)
+      expect(state?.hostId).not.toBe(thirdId)
+      expect(state?.divers.find(diver => diver.id === thirdId)?.isHost).toBe(false)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('denies kicked, away, and non-seated requesters', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, guest, guestId, hostId } = await seatedRoom()
+
+      // A kicked diver cannot take host even once the host drops.
+      await processAction(kv, peers, host, {
+        action: { type: 'KICK_DIVER', playerId: guestId },
+      })
+      await processClose(kv, peers, host)
+      await processAction(kv, peers, guest, {
+        action: { type: 'TRANSFER_HOST', playerId: guestId },
+      })
+      expect(sent(guest)).toContainEqual(expect.objectContaining({
+        type: 'error',
+        code: 'not-in-room',
+      }))
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(hostId)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, guest, guestId, hostId } = await seatedRoom()
+      // A diver who stepped away is seated but not present.
+      await processAction(kv, peers, guest, {
+        action: { type: 'SET_AWAY', playerId: guestId, away: true },
+      })
+      await processClose(kv, peers, host)
+      sent(guest).length = 0
+      await processAction(kv, peers, guest, {
+        action: { type: 'TRANSFER_HOST', playerId: guestId },
+      })
+      expect(sent(guest)).toContainEqual(expect.objectContaining({
+        type: 'error',
+        code: 'not-host',
+      }))
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(hostId)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('requires every host socket to be gone and lets the first racer win under the room lock', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, guest, third, hostId, guestId, thirdId } = await seatedRoom()
+      const secondTab = fakePeer('ws-a2')
+      secondTab.context.roomCode = code
+      await processHello(kv, peers, secondTab, { name: 'Host', playerId: hostId })
+
+      await processClose(kv, peers, host)
+      await processAction(kv, peers, guest, {
+        action: { type: 'TRANSFER_HOST', playerId: guestId },
+      })
+      expect(sent(guest)).toContainEqual(expect.objectContaining({
+        type: 'error',
+        code: 'not-host',
+      }))
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(hostId)
+
+      await processClose(kv, peers, secondTab)
+      await Promise.all([
+        processAction(kv, peers, guest, {
+          action: { type: 'TRANSFER_HOST', playerId: guestId },
+        }),
+        processAction(kv, peers, third, {
+          action: { type: 'TRANSFER_HOST', playerId: thirdId },
+        }),
+      ])
+      const state = (await loadRoom(kv, code))?.state
+      expect([guestId, thirdId]).toContain(state?.hostId)
+      const loser = state?.hostId === guestId ? third : guest
+      expect(sent(loser)).toContainEqual(expect.objectContaining({
+        type: 'error',
+        code: 'not-host',
+      }))
+      expect(state?.divers.filter(diver => diver.isHost)).toHaveLength(1)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('stored room metadata', () => {
   it('normalizes legacy whole-channel acquisition declarations on read', async () => {
     const kv = fakeKV()

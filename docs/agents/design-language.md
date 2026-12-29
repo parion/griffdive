@@ -166,6 +166,12 @@ merge with them.
   land under the modal overlay). Every kick entry point opens an `AppDialog` naming the diver;
   blocking their network is an unchecked opt-in with a warning that friends on the same Wi-Fi/LAN
   may be refused. On phones, close the Squad dialog before opening this confirmation.
+- **Take host** appears for a present non-host only while the current host is `away` or offline:
+  a gold-accented strip at the top of `SquadDock` (and the phone Squad dialog) names the host and
+  why ("HOST is offline."), with the same entry in `DiveMenu`, the lobby's standby card, the
+  diving waiting gate and the loot/debrief foot. It disappears when the host is present; the old
+  host keeps their seat, `Make host` stays a host-only control, and the existing host-transfer
+  toast announces the crown moving.
 - **`PhaseTabs`** replaced the old "whose move?" cue. The current beat is the lead; host-only
   controls are visibly absent for squadmates rather than disabled chrome. A non-host sees "Stand by"
   and the host's name on the call, but still swears their own pacts and banks their own loot.
