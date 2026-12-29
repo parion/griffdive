@@ -44,43 +44,49 @@ function toggle(rule: StatsRule): void {
 </script>
 
 <template>
-  <ul
-    v-if="rows.length > 0"
-    class="stats"
-    :class="{ phone }"
-    aria-label="Rules the stats screen proves"
+  <DebriefPanel
+    title="Rule check"
+    :hint="rows.length > 0 ? 'Every rule counts as kept unless it is marked Broke.' : 'No rules to check on the stats screen this time.'"
+    :phone="phone"
   >
-    <li
-      v-for="row in rows"
-      :key="row.key"
-      class="stat-row"
-      :class="{ broke: row.broke }"
+    <ul
+      v-if="rows.length > 0"
+      class="stats"
+      :class="{ phone }"
+      aria-label="Rules the stats screen proves"
     >
-      <span class="who">{{ row.who }}</span>
-      <span class="text"><ConditionRule :condition="row.condition" /></span>
-      <button
-        v-if="row.canMark || row.broke"
-        class="mark"
-        type="button"
-        :aria-label="`${row.who} broke ${row.condition.name}`"
-        :aria-pressed="row.broke"
-        :disabled="!row.canMark"
-        @click="toggle(row)"
+      <li
+        v-for="row in rows"
+        :key="row.key"
+        class="stat-row"
+        :class="{ broke: row.broke }"
       >
-        Broke
-      </button>
-    </li>
-  </ul>
+        <span class="who">{{ row.who }}</span>
+        <span class="text"><ConditionRule :condition="row.condition" /></span>
+        <button
+          v-if="row.canMark || row.broke"
+          class="mark"
+          type="button"
+          :aria-label="`${row.who} broke ${row.condition.name}`"
+          :aria-pressed="row.broke"
+          :disabled="!row.canMark"
+          @click="toggle(row)"
+        >
+          Broke
+        </button>
+      </li>
+    </ul>
+  </DebriefPanel>
 </template>
 
 <style scoped>
-.stats { display: grid; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; }
+.stats { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .stat-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) 96px;
+  grid-template-columns: 76px minmax(0, 1fr) 84px;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  min-height: 40px;
 }
 .who {
   overflow: hidden;
@@ -91,9 +97,9 @@ function toggle(rule: StatsRule): void {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.text { color: var(--text); font-size: 16px; line-height: 1.25; }
+.text { color: var(--text); font-size: 15px; line-height: 1.25; }
 .mark {
-  height: 44px;
+  height: 38px;
   border: 0;
   background: var(--raised);
   color: var(--khaki);
@@ -109,7 +115,7 @@ function toggle(rule: StatsRule): void {
 .broke .text { color: var(--red); text-decoration: line-through; }
 .broke .mark { background: var(--red); color: var(--ground); box-shadow: none; }
 
-.stats.phone { gap: 1px; margin: 4px 0 0; }
+.stats.phone { gap: 4px; }
 .phone .stat-row {
   grid-template: 'who mark' auto 'text mark' auto / minmax(0, 1fr) 76px;
   align-content: center;
@@ -118,8 +124,5 @@ function toggle(rule: StatsRule): void {
 }
 .phone .who { grid-area: who; font-size: 11px; }
 .phone .text { grid-area: text; font-size: 13px; line-height: 1.2; }
-.phone .mark { grid-area: mark; }
-@media (min-height: 740px) {
-  .stats.phone { gap: 4px; margin-top: 8px; }
-}
+.phone .mark { grid-area: mark; height: 44px; }
 </style>

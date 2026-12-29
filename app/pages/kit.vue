@@ -1127,14 +1127,21 @@ onBeforeUnmount(() => {
           <span class="cap"><b>Focus</b> · 2px gold ring · 3px offset</span>
         </div>
         <div class="cell">
-          <DebriefSample
+          <DebriefSlider
             v-model="samples"
             label="Common samples"
-            icon="/images/svgs/Common_Sample_Icon.svg"
             tone="var(--sample-common)"
+            :full="40"
             :max="80"
             editable
-          /><span class="cap"><b>Slider</b> · drag, or tap the number to type · {{ samples }}/80</span>
+          >
+            <template #icon>
+              <img
+                src="/images/svgs/Common_Sample_Icon.svg"
+                alt=""
+              >
+            </template>
+          </DebriefSlider><span class="cap"><b>Slider</b> · drag, or tap the number to type · {{ samples }}/40, typed up to 80</span>
         </div>
       </div>
     </section>

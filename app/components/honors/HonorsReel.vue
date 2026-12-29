@@ -206,6 +206,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .tri.left { left: 10px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .tri.right { right: 10px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 
+@media (max-height: 760px) {
+  .reel:not(.phone) { --row-h: 32px; }
+}
+
 .phone .row { padding: 0 30px 0 34px; }
 /* A short phone has no height for the neighbours. */
 @media (max-height: 739px) {

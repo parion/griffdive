@@ -1,29 +1,50 @@
 <script setup lang="ts">
 import { SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 
-// One sample canister: drag or tap along it to fill it, or type the count. It
-// stands upright, and lies on its side on a phone. Everyone else in the squad
-// sees the same canister without the handle.
-const props = defineProps<{
+// One number off HD2's stats screen: drag or tap along the tube to fill it, or
+// type the count. It stands upright, and lies on its side on a phone. Everyone
+// else in the squad sees the same tube without the handle.
+const props = withDefaults(defineProps<{
   label: string
-  icon: string
-  max: number
+  // Where the tube is full. Zero means this mission has none to report.
+  full: number
+  // The most that can be typed, when that is more than the tube shows.
+  max?: number
+  unit?: string
   tone: string
   editable: boolean
   phone?: boolean
-}>()
+}>(), { max: undefined, unit: '', phone: false })
 
 const model = defineModel<number>({ required: true })
 
-// This difficulty never spawns it: the slot keeps its place, dimmed.
-const absent = computed(() => props.max === 0)
+const absent = computed(() => props.full === 0)
 const live = computed(() => props.editable && !absent.value)
-const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props.max)))
+const over = computed(() => model.value > props.full)
+const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props.full)))
+
+const STEPS: Readonly<Record<string, number>> = {
+  ArrowDown: -1, ArrowLeft: -1, PageDown: -10, ArrowUp: 1, ArrowRight: 1, PageUp: 10,
+}
+
+// A count typed past the full tube steps down from the real number. The slider
+// only knows its own range, so it would drop straight to the full mark.
+function stepDown(event: KeyboardEvent): void {
+  const step = STEPS[event.key]
+  if (!over.value || step === undefined) {
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  if (step < 0) {
+    model.value += event.shiftKey ? -10 : step
+  }
+}
 </script>
 
 <template>
   <div
-    class="sample"
+    class="slider"
     :class="{ phone, absent }"
     :style="{ '--c': tone, '--level': level }"
   >
@@ -37,16 +58,18 @@ const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props
       <SliderRoot
         v-if="live"
         class="slide"
-        :model-value="[model]"
-        :max="max"
+        :model-value="[Math.min(model, full)]"
+        :max="full"
         thumb-alignment="overflow"
         :orientation="phone ? 'horizontal' : 'vertical'"
+        @keydown.capture="stepDown"
         @update:model-value="model = $event?.[0] ?? 0"
       >
         <SliderTrack class="track" />
         <SliderThumb
           class="collar"
           :aria-label="`${label} slider`"
+          :aria-valuetext="`${model}${unit}`"
         />
       </SliderRoot>
     </div>
@@ -54,44 +77,50 @@ const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props
       v-if="live"
       class="num disp"
     >
-      <img
+      <span
         class="mark"
-        :src="icon"
-        alt=""
-        draggable="false"
-      >
+        aria-hidden="true"
+      ><slot name="icon" /></span>
       <DebriefField
         v-model="model"
         :label="label"
-        :max="max"
+        :max="max ?? full"
       />
+      <small
+        v-if="unit"
+        aria-hidden="true"
+      >{{ unit }}</small>
     </label>
     <span
       v-else
       class="num disp"
       role="img"
-      :aria-label="`${label}: ${model}`"
+      :aria-label="`${label}: ${absent ? 'none on this difficulty' : `${model}${unit}`}`"
     >
-      <img
+      <span
         class="mark"
-        :src="icon"
-        alt=""
-        draggable="false"
-      >
-      <span>{{ model }}</span>
+        aria-hidden="true"
+      ><slot name="icon" /></span>
+      <span
+        v-if="absent"
+        class="none"
+      >None</span>
+      <span v-else>{{ model }}<small v-if="unit">{{ unit }}</small></span>
     </span>
   </div>
 </template>
 
 <style scoped>
-.sample {
+.slider {
   display: grid;
   grid-template-rows: minmax(0, 1fr) 48px;
   min-width: 0;
-  height: 196px;
+  /* As tall as the stage can show whole, so the number is never under the foot. */
+  height: clamp(196px, 100cqh - 384px, 260px);
   background: color-mix(in srgb, var(--c) 9%, var(--panel));
 }
-.sample.absent { opacity: 0.3; }
+.absent .tube, .absent .mark { opacity: 0.3; }
+.none { color: var(--dim); font: 600 14px var(--font-body); }
 .tube { position: relative; min-width: 0; }
 .liquid {
   position: absolute;
@@ -105,8 +134,11 @@ const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props
   flex: none;
   width: 20px;
   height: 20px;
-  object-fit: contain;
+  color: var(--khaki);
 }
+.mark :deep(img), .mark :deep(svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+small { font-size: 0.5em; }
+.field + small { margin-left: -6px; }
 .slide {
   position: absolute;
   inset: 7px 0;
@@ -124,6 +156,9 @@ const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props
   background: var(--c);
   box-shadow: 0 0 0 3px var(--ground);
 }
+/* Also what makes the tube a tap target: without a pressed state, mobile Chrome
+   hands a tap near its end to the number field next door. */
+.slide:active .collar { filter: brightness(1.25); }
 .collar:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .num {
   display: flex;
@@ -137,7 +172,7 @@ const level = computed(() => (absent.value ? 0 : Math.min(1, model.value / props
 }
 label.num { cursor: text; }
 
-.sample.phone { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 70px; height: 52px; }
+.slider.phone { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 88px; height: 44px; }
 .phone .liquid { inset: 0 auto 0 0; width: calc(6px + (100% - 12px) * var(--level)); height: 100%; box-shadow: inset -2px 0 0 var(--c); }
 .phone .mark { width: 16px; height: 16px; }
 /* The page still scrolls under a thumb that moves up or down. */
@@ -146,7 +181,4 @@ label.num { cursor: text; }
 .phone .track { inset: 0 -6px; }
 .phone .collar { width: 12px; height: 32px; }
 .phone .num { gap: 4px; font-size: 20px; }
-@media (min-height: 740px) {
-  .sample.phone { height: 44px; }
-}
 </style>

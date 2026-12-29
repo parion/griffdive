@@ -374,11 +374,18 @@ panel never opens by itself.
 One live page for the whole squad. The host's controls are real; a squadmate sees the same page
 without them and a foot that reads "Waiting for" the host.
 
-- **The report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
-  four fixed slots. Each sample is a **canister** (`DebriefSample`, a Reka `Slider`): drag or tap along
-  the tube to fill it, use the arrow keys, or type the count next to its icon (`DebriefField`). It tops
-  out at the Sample Scanner ceiling. Time left keeps its stepper (`DebriefCount`). A squadmate sees
-  the same canisters without the handle. A sample the difficulty never spawns is dimmed.
+Its three jobs each sit in a `DebriefPanel`: a hairline box with a short title and **one plain line**
+saying what to do there, worded for whoever is reading (the host is told to match the stats screen, a
+squadmate that the host fills it in). The boxes never disappear; one with nothing to do says so.
+
+- **Mission report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
+  four fixed tubes, one `DebriefSlider` (Reka `Slider`) each for the samples and the time left. Drag or
+  tap along the tube, use the arrow keys, or type the count next to its icon (`DebriefField`). A sample
+  tube is full at what the difficulty spawns (`sampleAvailability`), so a small drag is a small change;
+  only typing goes higher, up to the Sample Scanner ceiling (`sampleReportCeiling`). Past full the tube
+  stays full beside the real number, focus or a tap at the top never lowers it, and the down key steps
+  from the real number. A squadmate sees the same tubes without the handle. A sample the difficulty
+  never spawns reads **None**, its tube dimmed.
 - **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
   then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
   on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick
@@ -387,15 +394,17 @@ without them and a foot that reads "Waiting for" the host.
   stat. The squad's names sit under it as toggles, dim until the reel lands. A lone diver is lit
   already. When nothing is due the slot holds one line instead: the stars it needs or when honors
   return.
-- **Stats check** (`DebriefStats`): one line per rule with its owner and a **Broke** toggle. Nothing is
-  written for a rule that held. A squad with no such rule has no list.
+- **Rule check** (`DebriefStats`): one line per rule with its owner and a **Broke** toggle. Nothing is
+  written for a rule that held; the panel's line says rules count as kept unless marked. A squad with
+  no such rule keeps the box with "No rules to check on the stats screen this time."
 - **The foot**: Back, and one button that says what it does, **Roll 4 items**. While something is
   missing the same box names it ("Name the honors winner"), dashed and quiet, never a dimmed primary.
 
-On phones the canisters lie on their side: full-width rows on a tall phone, a 2×2 grid below 740px of
-height. Every target is at least 44px, a vertical swipe over a slider still scrolls the page
-(`touch-action: pan-y`), and four divers with four rules fit 360×640 unscrolled. Below 740px the title
-is kept for screen readers only and the reel shows a single row.
+On phones the panels stack in that order and the tubes lie on their side, each a full-width row. Every
+target is at least 44px and a vertical swipe over a slider still scrolls the page (`touch-action:
+pan-y`). Report and honors, names included, fit 360×640 together, so the reel spins in view; the rule
+check may need a short scroll inside the stage there, and with four or more rules at 1280×720. Below
+740px the title is kept for screen readers only and the reel shows a single row.
 
 #### Mission failed — `DivePhaseForfeit`
 
