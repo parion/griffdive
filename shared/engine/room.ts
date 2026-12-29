@@ -6,6 +6,7 @@ import {
   ACTION_LOG_CAP,
   BARGAIN_SLOTS,
   CATCHUP_CAP,
+  CREDIT_SANITIZE_CAP,
   MAX_DIFFICULTY,
   MAX_NAME_LENGTH,
   MIN_DIFFICULTY,
@@ -202,7 +203,7 @@ function sanitizeDiver(raw: unknown): DiverState | null {
     catchUpGranted: clampInt(diver.catchUpGranted, 0, CATCHUP_CAP, 0),
     catchUpOwed: clampInt(diver.catchUpOwed, 0, CATCHUP_CAP, 0),
     rewardTokens: clampInt(diver.rewardTokens, 0, REWARD_TOKEN_CAP, 0),
-    credits: clampInt(diver.credits, 0, 1_000_000, 0),
+    credits: clampInt(diver.credits, 0, CREDIT_SANITIZE_CAP, 0),
     bargain: sanitizeBargain(diver.bargain),
     bannedItemIds: stringArray(diver.bannedItemIds),
     rewardRerollSeed: typeof diver.rewardRerollSeed === 'number' && Number.isFinite(diver.rewardRerollSeed)
@@ -462,14 +463,13 @@ export function forkCrusade(
     }
   }
 
-  // Credits and reward tokens belong to the session they were earned in: a new
-  // session continues the crusade and the kit, never the purse.
+  // The continuing diver brings their sanitized/clamped purse and reward tokens
+  // along. Other divers' purses are not parked on their caches — a cache remains
+  // name + earned item ids — so those credits and tokens leave with the seat.
   const ownerDiver: DiverState = {
     ...owner,
     name: typeof name === 'string' && name.trim() ? name.trim().slice(0, MAX_NAME_LENGTH) : owner.name,
     isHost: true,
-    credits: 0,
-    rewardTokens: 0,
   }
 
   const forked: DiveState = {

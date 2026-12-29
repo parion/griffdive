@@ -428,14 +428,19 @@ accepts an optional `{ save, name }` body, runs `normalizeSaveDoc` (so alpha and
 the pure `forkCrusade(state, ownerId, name)` in `shared/engine/room.ts`. The rules:
 
 - **The continuing diver keeps their seat as host**, exactly where the crusade stopped — same
-  difficulty, mission, front/strain, wheel, rerolls, Major Order and personal inventory. The purse
-  and reward tokens belong to the session they were earned in, so the new session starts them at
-  zero. The client
-  pre-stores the returned `selfId` as the new room's seat before navigating, so the first `hello`
-  reattaches that seat.
+  difficulty, mission, front/strain, wheel, rerolls, Major Order, personal inventory, credits and
+  reward tokens. The fork sanitizes the carried purse/tokens (credits clamped to
+  `CREDIT_SANITIZE_CAP`, tokens to `REWARD_TOKEN_CAP`) like every other client-supplied field. The
+  client pre-stores the returned `selfId` as the new room's seat before navigating, so the first
+  `hello` reattaches that seat.
 - **Every other diver leaves the squad and their earned gear parks as an ordinary legacy cache**
   (a diver who earned nothing parks nothing) — a new joiner claims a fallen diver's kit instead of
-  their Field Promotion (or joins at the start difficulty with the variant's kit). **Only the latest
+  their Field Promotion (or joins at the start difficulty with the variant's kit). Caches remain
+  `{ name, itemIds }` earned gear only: leaving divers' purses and reward tokens are **not** part of
+  a cache and drop with their seat, so a returning diver who reclaims a cache starts empty. The
+  continuing diver does not inherit them either. **Follow-up:** making fallen divers' purses/tokens
+  claimable with their kits would extend `LegacyCache` and define claim semantics for another joiner;
+  left out here deliberately. **Only the latest
   session's departures park:** caches the save inherited from an earlier session are dropped, so
   forks never pile up stale kits.
 - **Returning divers are recognized by the seats their browser remembers.** Caches keep the

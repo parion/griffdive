@@ -1222,14 +1222,23 @@ describe('createRoomFromSave (personal session saves)', () => {
     expect(welcomeOf(stranger).selfId).not.toBe('p2')
   })
 
-  it('starts the new session with an empty purse and no reward tokens', async () => {
+  it('carries the saver\'s purse and reward tokens into the new session, off the other divers\' caches', async () => {
     const kv = fakeKV()
-    const state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
-    const rich = { ...state, divers: state.divers.map(diver => ({ ...diver, credits: 9, rewardTokens: 2 })) }
-    const { code } = await createRoomFromSave(kv, createSaveDoc(rich, 'Session', new Date().toISOString()), 'Griffin')
+    let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    state = joinDiver(state, 'p2', 'Two')!
+    state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
+    state = {
+      ...state,
+      divers: state.divers.map(diver => diver.id === 'p1'
+        ? { ...diver, credits: 9, rewardTokens: 2 }
+        : { ...diver, credits: 50, rewardTokens: 3 }),
+      personalInventories: { ...state.personalInventories, p2: [...state.personalInventories.p2!, 'uavrecon'] },
+    }
+    const { code } = await createRoomFromSave(kv, createSaveDoc(state, 'Session', new Date().toISOString()), 'Griffin')
     const room = await loadRoom(kv, code)
-    expect(room?.state.divers[0]).toMatchObject({ credits: 0, rewardTokens: 0 })
+    expect(room?.state.divers[0]).toMatchObject({ id: 'p1', credits: 9, rewardTokens: 2 })
     expect(room?.state.personalInventories.p1).toEqual(state.personalInventories.p1)
+    expect(room?.state.legacyCaches.p2).toEqual({ name: 'Two', itemIds: ['uavrecon'] })
   })
 
   it('refuses malformed saves and complete crusades', async () => {
