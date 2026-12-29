@@ -4,7 +4,7 @@ import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 // Loot is banked, so the purse is the next thing to spend. The shop's own sign
 // on a button: lettering, purse and brass rail. Shut, it is the same sign unlit
-// behind a shutter, with the reason on it.
+// behind a shutter, with the reason on it, and still opens the read-only counter.
 const props = defineProps<{ state: DiveState, self: DiverState | null }>()
 
 const { openBargains } = useDrawers()
@@ -13,12 +13,11 @@ const closed = computed(() => bargainsClosedReason(props.state))
 </script>
 
 <template>
-  <component
-    :is="closed ? 'div' : 'button'"
+  <button
     class="counter"
     :class="{ shut: closed }"
-    :type="closed ? undefined : 'button'"
-    @click="!closed && openBargains()"
+    type="button"
+    @click="openBargains()"
   >
     <span class="words">
       <BraschSign
@@ -34,7 +33,7 @@ const closed = computed(() => bargainsClosedReason(props.state))
       class="purse disp"
       :value="self?.credits ?? 0"
     />
-  </component>
+  </button>
 </template>
 
 <style scoped>
@@ -72,9 +71,9 @@ const closed = computed(() => bargainsClosedReason(props.state))
   content: '';
   transition: background-color var(--dur-fast);
 }
-.counter:hover:not(.shut) { border-color: var(--gold); box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 18%, transparent); }
+.counter:hover { border-color: var(--gold); box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 18%, transparent); }
 .counter:hover:not(.shut)::after { background-color: var(--gold); }
-.counter:active:not(.shut) { transform: translateY(1px); }
+.counter:active { transform: translateY(1px); }
 .words { display: grid; gap: 6px; min-width: 0; }
 .title { font-size: min(21px, (100cqi - 100px) / 13.6); white-space: nowrap; }
 .purse {
@@ -93,7 +92,6 @@ const closed = computed(() => bargainsClosedReason(props.state))
 .shut {
   border-color: var(--line-2);
   background: repeating-linear-gradient(180deg, #14160f 0 7px, #0d0e0a 7px 8px);
-  cursor: default;
 }
 .shut::after { background-color: var(--line-3); }
 .shut .title { font-size: min(17px, (100cqi - 100px) / 13.6); }

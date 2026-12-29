@@ -89,8 +89,20 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(kitRegion).toBeHidden()
   await kitTab.click()
   await expect(kitRegion).toBeVisible()
-  // Brasch's Bargains shuts while the squad is in the field.
-  await expect(page.getByRole('button', { name: /Brasch's Bargains.*Closed during the mission/ })).toBeDisabled()
+  // Brasch's Bargains stays openable in the field, read-only: the reason
+  // banner shows and every card is disabled with its reason.
+  const bargainsTab = page.getByRole('button', { name: /Brasch's Bargains.*Closed during the mission/ })
+  await expect(bargainsTab).toBeEnabled()
+  await bargainsTab.click()
+  const fieldShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
+  await expect(fieldShop.getByRole('status')).toContainText('Closed during the mission')
+  await expect(fieldShop.locator('.shelf .slot')).toHaveCount(3)
+  const fieldBuy = fieldShop.locator('.shelf .slot .card-hit').first()
+  await expect(fieldBuy).toBeDisabled()
+  await expect(fieldBuy).toHaveAttribute('title', 'Closed during the mission')
+  await expect(fieldBuy).toHaveAttribute('aria-label', /Closed during the mission/)
+  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
+  await expect(fieldShop).toBeHidden()
 
   await page.getByRole('button', { name: 'Extracted' }).click()
   // The debrief opens on the difficulty's best result: 3 stars at Medium.
@@ -146,12 +158,26 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(page.locator('.roll-pins .pin')).toHaveCount(3)
   // Armor passives are Brasch exclusives now: the draft never deals one.
   await expect(page.locator('.loot')).not.toContainText('Armor Passive')
-  // The deal paid the haul the debrief ended on.
-  await expect(side.getByRole('button', { name: /Brasch's Bargains, 9 credits — Opens after your first operation/ })).toBeDisabled()
+  // The deal paid the haul the debrief ended on. The rail stays clickable even
+  // before the first operation closes buying.
+  const earlyTab = side.getByRole('button', { name: /Brasch's Bargains, 9 credits — Opens after your first operation/ })
+  await expect(earlyTab).toBeEnabled()
   await bankFirst(page)
   // The same screen settles around the pick and leads straight on.
   await expect(page.getByRole('heading', { name: 'Banked' })).toBeVisible()
   await expect(page.locator('.loot-card.banked')).toHaveCount(1)
+  // The loot screen's Brasch sign opens the read-only counter, and closing it
+  // leaves the next-mission path intact.
+  await page.locator('.loot').getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ }).click()
+  const earlyShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
+  await expect(earlyShop.getByRole('status')).toContainText('Opens after your first operation')
+  await expect(earlyShop.locator('.shelf .slot')).toHaveCount(3)
+  const earlyBuy = earlyShop.locator('.shelf .slot .card-hit').first()
+  await expect(earlyBuy).toBeDisabled()
+  await expect(earlyBuy).toHaveAttribute('title', 'Opens after your first operation')
+  await expect(earlyShop.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
+  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
+  await expect(earlyShop).toBeHidden()
   await page.getByRole('button', { name: 'Next mission' }).click()
   // Medium runs 2-mission operations. The tracker advances to the second
   // segment; the overall mission count lives in its accessible label.
@@ -377,6 +403,19 @@ test('a failed mission labels the operation failed and removes an earned item', 
   await expect(page.locator('.ff-kicker')).toContainText('Forfeit')
   await expect(page.locator('.sur-tile').first()).toContainText('At stake')
   await expect(page.locator('.sur-tile').first()).not.toContainText('Select')
+
+  // The counter opens read-only while losses are being settled.
+  const forfeitTab = page.getByRole('button', { name: /Brasch's Bargains.*Closed while the squad settles its losses/ })
+  await expect(forfeitTab).toBeEnabled()
+  await forfeitTab.click()
+  const forfeitShop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
+  await expect(forfeitShop.getByRole('status')).toContainText('Closed while the squad settles its losses')
+  await expect(forfeitShop.locator('.shelf .slot').first()).toBeVisible()
+  const forfeitBuy = forfeitShop.locator('.shelf .slot .card-hit').first()
+  await expect(forfeitBuy).toBeDisabled()
+  await expect(forfeitBuy).toHaveAttribute('title', 'Closed while the squad settles its losses')
+  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
+  await expect(forfeitShop).toBeHidden()
 
   // Pick one item from the dealt offer, then remove it — once every diver
   // has chosen the forfeit restarts the operation at mission 1.

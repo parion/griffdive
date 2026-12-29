@@ -787,15 +787,17 @@ would make those hauls unreportable. The filed count remains honor-system: the e
 to a non-negative integer. The debrief's sliders run only to the spawn count, for finer control; a
 higher haul is typed.
 
-**Brasch's Bargains opens once the squad has completed an operation**, then stays open between
-missions in every phase from `spin` to `rewards`. Credits bank from the first mission, so the first
-purchase is a real saving. Until then it is shut (`'Opens after your first operation'`); the
-clearing mission's `rewards` screen counts as complete, since that screen is the operation's last
-call at the shop (`operationCompleted`: the difficulty is past the variant's start, or the last
-mission of the operation is in `rewards`). It also closes in the `lobby`, while `diving`, while a failure's `forfeit` settles (a buy would
-reshuffle the forfeit offers, which derive from the live kit) and once the crusade is `complete`
-(`bargainsClosedReason`). It is the one deliberate exception to design principle 4 (it names
-items):
+**Brasch's Bargains opens for buying once the squad has completed an operation**, then stays open
+between missions in every phase from `spin` to `rewards`. Credits bank from the first mission, so
+the first purchase is a real saving. Until then buying is shut (`'Opens after your first operation'`);
+the clearing mission's `rewards` screen counts as complete, since that screen is the operation's
+last call at the shop (`operationCompleted`: the difficulty is past the variant's start, or the
+last mission of the operation is in `rewards`). Buying also closes in the `lobby`, while `diving`,
+while a failure's `forfeit` settles (a buy would reshuffle the forfeit offers, which derive from the
+live kit) and once the crusade is `complete` (`bargainsClosedReason`). The counter itself stays
+openable in every dive phase: a dealt shelf shows read-only with the reason banner and disabled
+cards (each card explains its reason through the engine verdict), while phases with no deal show no
+shelf. It is the one deliberate exception to design principle 4 (it names items):
 
 - **Slots:** one item each for **primary**, **secondary** and **throwable** (`BARGAIN_SLOTS`).
   Difficulties where a mission can award a 4th star (diff 5+) add one random **stratagem** slot,
