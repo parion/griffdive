@@ -78,7 +78,7 @@ app/
                    (WarbondBrowser, WarbondDrawer), item/ (ItemCard,
                    ItemTierBadge), icon/ (Icon* glyphs),
                    app/ (themed Reka primitives and app chrome: AppDialog — the modal shell,
-                   `size` plus a `fullscreen` mode for phone takeovers, AppDrawer — the
+                   AppDrawer — the
                    slide-over shell (right or bottom, optional `#head`/`#foot`) that keeps the dive mounted,
                    AppTooltip, AppToastStack, AppHoldButton — press-and-hold confirm (early releases shake and nudge; keyboard/AT confirm directly),
                    AppStarRating, AppBrandMark — the griffin mark rendered from
