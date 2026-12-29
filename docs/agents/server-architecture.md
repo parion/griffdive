@@ -322,11 +322,12 @@ earliest connected diver gets `TRANSFER_HOST`; if nobody is online, the room hib
 with a TTL and the first diver back takes host once the seat is away. Other divers still use the
 ordinary `AWAY_GRACE_MS` (30s). An extra live tab prevents either timer from starting. These timers
 are not stored: during a server restart,
-`peers.draining` keeps the room record unchanged and the existing away-grace path hands over only
-after a returning peer marks the absent host away. A diver whose last connection stays down for
-`AWAY_GRACE_MS` is marked away (`SET_AWAY`, issued by the server; also re-checked on every `hello`
-so divers dropped across a server restart are caught) — see Mid-crusade joining. Reconnect =
-re-`hello` with stored playerId → server replays snapshot.
+`peers.draining` keeps the room record unchanged; the next `hello` re-arms the absent host with a
+fresh `HOST_RECONNECT_GRACE_MS` (90s) and any other absent divers with `AWAY_GRACE_MS` (30s), so a
+returning guest does not take the crown before the host's grace ends. A diver whose last connection
+stays down past their grace is marked away (`SET_AWAY`, issued by the server; also re-checked on
+every `hello` so divers dropped across a server restart are caught) — see Mid-crusade joining.
+Reconnect = re-`hello` with stored playerId → server replays snapshot.
 `KICK_DIVER` (host, any phase, lobby included) removes a diver who left or is blocking the
 squad: their pending pact lock or reward pick stops gating progress, their personal inventory
 leaves with them, and the host can never be kicked. It always bars the removed seat id for the
