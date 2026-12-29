@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ALL_WARBOND_CODES } from '~~/shared/data/catalog'
+import { DEFAULT_OWNED_WARBOND_CODES } from '~~/shared/data/catalog'
 import { missionsPerOperation } from '~~/shared/engine/config'
 import {
   allDiversPicked,
@@ -31,8 +31,12 @@ const pool = computed(() => {
     return []
   }
   const banned = new Set(props.self.bannedItemIds)
-  return catalogPoolFor(props.self.warbondCodes ?? ALL_WARBOND_CODES, props.state.tierList, props.state.difficulty)
-    .filter(item => !banned.has(item.id))
+  return catalogPoolFor(
+    props.self.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+    props.state.tierList,
+    props.state.difficulty,
+    props.self.specialItemIds ?? [],
+  ).filter(item => !banned.has(item.id))
 })
 const squadmates = computed(() => props.state.divers.filter(diver => diver.id !== props.selfId))
 const waiting = computed(() =>

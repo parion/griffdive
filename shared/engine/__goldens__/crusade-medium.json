@@ -224,7 +224,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "mg43machinegun",
+      "optionId": "mg206heavymachinegun",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -288,7 +288,7 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "mg43machinegun"
+      "forfeitedItemId": "mg206heavymachinegun"
     },
     {
       "mission": 19,
@@ -331,7 +331,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "ms11solosilo",
+      "optionId": "m1000maxigun",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -376,7 +376,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 4,
-      "optionId": "ag16gatlingsentry",
+      "optionId": "aac8autocannonsentry",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -391,7 +391,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "axar23guarddog",
+      "optionId": "axarc3k9",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -468,7 +468,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 3,
-      "optionId": "aac8autocannonsentry",
+      "optionId": "ag16gatlingsentry",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -498,7 +498,7 @@
       "pactIds": [],
       "outcome": "success",
       "stars": 5,
-      "optionId": "eat17expendableantitank",
+      "optionId": "mls4xcommando",
       "choiceItemId": null,
       "forfeitedItemId": null
     },
@@ -515,7 +515,7 @@
       "stars": 0,
       "optionId": null,
       "choiceItemId": null,
-      "forfeitedItemId": "axar23guarddog"
+      "forfeitedItemId": "axarc3k9"
     },
     {
       "mission": 34,
@@ -626,7 +626,6 @@
       "eagle110mmrocketpods",
       "eaglegasairstrike",
       "eaglesmokestrike",
-      "eat17expendableantitank",
       "extrapadding",
       "fx12shieldgeneratorrelay",
       "g12highexplosivegrenade",
@@ -634,9 +633,10 @@
       "g89smokescreen",
       "hellpodspaceoptimization",
       "k2throwingknife",
+      "m1000maxigun",
       "m102gunnerfrv",
       "mgx42bulletstorm",
-      "ms11solosilo",
+      "mls4xcommando",
       "orbital120mmhebarrage",
       "orbitalemsstrike",
       "orbitalrailcannonstrike",

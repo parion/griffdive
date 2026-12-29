@@ -31,13 +31,19 @@ export function rollSupportKit(
   diverId: string,
   warbondCodes: readonly string[],
   tierList?: TierList | null,
+  specialItemIds: readonly string[] = [],
 ): string[] {
   const rolls = supportRollsFor(settings.variant, settings.mode)
   if (!rolls) {
     return []
   }
   const owned = new Set(startingItemIds(settings.variant))
-  const pool = catalogPoolFor(warbondCodes, tierList, STARTING_KITS[settings.variant].startDifficulty).filter(item => item.tier === SEAF_SUPPORT_TIER)
+  const pool = catalogPoolFor(
+    warbondCodes,
+    tierList,
+    STARTING_KITS[settings.variant].startDifficulty,
+    specialItemIds,
+  ).filter(item => item.tier === SEAF_SUPPORT_TIER)
   const base = hashString(`${diverId}:seaf`)
   const dealt: string[] = []
   KINDS.forEach(({ kind, matches }, index) => {

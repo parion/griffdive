@@ -880,9 +880,12 @@ describe('FAIL_MISFORTUNE (broken team directives in the field)', () => {
 })
 
 describe('SET_WARBONDS (personal ownership)', () => {
-  it('defaults every diver to the full warbond catalog', () => {
+  it('defaults every diver to the progression warbonds and no acquisition items', () => {
     const state = freshState()
     expect(state.divers[0]?.warbondCodes.length).toBeGreaterThan(0)
+    expect(state.divers[0]?.warbondCodes).not.toContain('warbond0')
+    expect(state.divers[0]?.warbondCodes).not.toContain('warbond1')
+    expect(state.divers[0]?.specialItemIds).toEqual([])
   })
 
   it('sets a diver\'s codes and filters unknown ones', () => {
@@ -892,6 +895,35 @@ describe('SET_WARBONDS (personal ownership)', () => {
       warbondCodes: ['warbond3', 'ghostBond', 'warbond3'],
     })
     expect(state.divers[0]?.warbondCodes).toEqual(['warbond3'])
+  })
+
+  it('keeps special channels out of whole warbond codes and filters item ids', () => {
+    const state = reduce(freshState(), {
+      type: 'SET_WARBONDS',
+      playerId: 'p1',
+      warbondCodes: ['warbond3', 'warbond0', 'warbond1', 'ghostBond'],
+      specialItemIds: ['doublefreedom', 'doublefreedom', 'ghostItem', 'sg8punisher', 'warbond3'],
+    })
+    expect(state.divers[0]?.warbondCodes).toEqual(['warbond3'])
+    expect(state.divers[0]?.specialItemIds).toEqual(['doublefreedom'])
+  })
+
+  it('preserves special items when a declaration omits them, and clears on an explicit empty list', () => {
+    let state = reduce(freshState(), {
+      type: 'SET_WARBONDS',
+      playerId: 'p1',
+      warbondCodes: ['warbond3'],
+      specialItemIds: ['doublefreedom'],
+    })
+    state = reduce(state, { type: 'SET_WARBONDS', playerId: 'p1', warbondCodes: ['warbond4'] })
+    expect(state.divers[0]?.specialItemIds).toEqual(['doublefreedom'])
+    state = reduce(state, {
+      type: 'SET_WARBONDS',
+      playerId: 'p1',
+      warbondCodes: ['warbond4'],
+      specialItemIds: [],
+    })
+    expect(state.divers[0]?.specialItemIds).toEqual([])
   })
 
   it('works in the lobby phase and in any mission phase', () => {
@@ -1778,7 +1810,12 @@ describe('PICK_REWARD — Diver\'s Choice (S+)', () => {
   function claimableId(state: DiveState): string {
     const diver = requireDiver(state)
     const owned = new Set(state.personalInventories[diver.id] ?? [])
-    const item = catalogPoolFor(diver.warbondCodes, undefined, state.difficulty).find(entry => !owned.has(entry.id))
+    const item = catalogPoolFor(
+      diver.warbondCodes ?? [],
+      undefined,
+      state.difficulty,
+      diver.specialItemIds ?? [],
+    ).find(entry => !owned.has(entry.id))
     if (!item) {
       throw new Error('expected a claimable item')
     }
@@ -1819,6 +1856,42 @@ describe('PICK_REWARD — Diver\'s Choice (S+)', () => {
       optionId: DIVERS_CHOICE_OPTION_ID,
       choiceItemId: foreign.id,
     })).toBe(state)
+  })
+
+  it('refuses acquisition items unless they are individually declared', () => {
+    const state = choiceState()
+    const base = reduce(state, {
+      type: 'SET_WARBONDS',
+      playerId: 'p1',
+      warbondCodes: [],
+      specialItemIds: [],
+    })
+    expect(reduce(base, {
+      type: 'PICK_REWARD',
+      playerId: 'p1',
+      optionId: DIVERS_CHOICE_OPTION_ID,
+      choiceItemId: 'doublefreedom',
+    })).toBe(base)
+    const owned = reduce(base, {
+      type: 'SET_WARBONDS',
+      playerId: 'p1',
+      warbondCodes: [],
+      specialItemIds: ['doublefreedom'],
+    })
+    const picked = reduce(owned, {
+      type: 'PICK_REWARD',
+      playerId: 'p1',
+      optionId: DIVERS_CHOICE_OPTION_ID,
+      choiceItemId: 'doublefreedom',
+    })
+    expect(picked.personalInventories.p1).toContain('doublefreedom')
+    // A different Superstore item stays outside the pool.
+    expect(reduce(owned, {
+      type: 'PICK_REWARD',
+      playerId: 'p1',
+      optionId: DIVERS_CHOICE_OPTION_ID,
+      choiceItemId: 'las12sai',
+    })).toBe(owned)
   })
 
   it('refuses items the diver already owns', () => {

@@ -144,8 +144,12 @@ function playCrusade(): { state: DiveState, records: MissionRecord[], firstOptio
         // Liberty's Cross banks a deterministic free pick: the first item in
         // the diver's own pool they don't own (stable catalog order).
         const owned = new Set(state.personalInventories.host ?? [])
-        const itemId = catalogPoolFor(diver.warbondCodes ?? ALL_WARBOND_CODES, undefined, state.difficulty)
-          .find(item => !owned.has(item.id))?.id ?? null
+        const itemId = catalogPoolFor(
+          diver.warbondCodes ?? ALL_WARBOND_CODES,
+          undefined,
+          state.difficulty,
+          diver.specialItemIds ?? [],
+        ).find(item => !owned.has(item.id))?.id ?? null
         record.choiceItemId = itemId
         if (itemId) {
           state = reduce(state, {

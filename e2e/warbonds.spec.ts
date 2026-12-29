@@ -16,11 +16,31 @@ test('the Warbonds panel toggles ownership and persists it', async ({ page }) =>
   const row = side.getByRole('button', { name: /Helldivers Mobilize/ })
   await expect(row).toHaveAttribute('aria-pressed', 'true')
   // Acquisition specials sort last and start unowned; the pre-order bonus is gone.
-  await expect(side.getByRole('button', { name: /Super Citizen/ })).toHaveAttribute('aria-pressed', 'false')
-  await expect(side.getByRole('button', { name: /Superstore/ })).toHaveAttribute('aria-pressed', 'false')
+  const citizen = side.getByRole('button', { name: /Super Citizen/ })
+  const store = side.getByRole('button', { name: /Superstore/ })
+  await expect(citizen).toHaveAttribute('aria-expanded', 'false')
+  await expect(store).toHaveAttribute('aria-expanded', 'false')
   await expect(side.getByRole('button', { name: /Pre-Order/ })).toHaveCount(0)
   await row.click()
   await expect(row).toHaveAttribute('aria-pressed', 'false')
+
+  // Special rows expand to item toggles instead of owning the whole channel.
+  await store.click()
+  await expect(store).toHaveAttribute('aria-expanded', 'true')
+  const doubleFreedom = side.getByRole('button', { name: /Double Freedom/ })
+  const sweeper = side.getByRole('button', { name: /Sweeper/ })
+  await expect(doubleFreedom).toHaveAttribute('aria-pressed', 'false')
+  await expect(sweeper).toHaveAttribute('aria-pressed', 'false')
+  await doubleFreedom.click()
+  await expect(doubleFreedom).toHaveAttribute('aria-pressed', 'true')
+  await expect(sweeper).toHaveAttribute('aria-pressed', 'false')
+
+  await citizen.click()
+  await expect(citizen).toHaveAttribute('aria-expanded', 'true')
+  const knight = side.getByRole('button', { name: /^Knight/ })
+  await expect(knight).toHaveAttribute('aria-pressed', 'false')
+  await knight.click()
+  await expect(knight).toHaveAttribute('aria-pressed', 'true')
 
   await toggle.click()
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
@@ -31,6 +51,11 @@ test('the Warbonds panel toggles ownership and persists it', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Spin', exact: true })).toBeVisible()
   await toggle.click()
   await expect(side.getByRole('button', { name: /Helldivers Mobilize/ })).toHaveAttribute('aria-pressed', 'false')
+  await side.getByRole('button', { name: /Superstore/ }).click()
+  await expect(side.getByRole('button', { name: /Double Freedom/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(side.getByRole('button', { name: /Sweeper/ })).toHaveAttribute('aria-pressed', 'false')
+  await side.getByRole('button', { name: /Super Citizen/ }).click()
+  await expect(side.getByRole('button', { name: /^Knight/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('the tutorial opens at dive start once, without chaining the Warbonds panel', async ({ page }) => {
