@@ -44,6 +44,8 @@ export const STRATAGEM_CODES: Readonly<Record<string, string>> = {
   'm1000maxigun': 'DLRDUU',
   'las44nova': 'DLRDD',
   '40kmeltagun': 'DLULLD',
+  'di2shieldpiercer': 'DULRDU',
+  'bom30stoneburner': 'DRUDD',
 
   // Supply: backpacks
   'b1supplypack': 'DLDUUD',
@@ -63,6 +65,7 @@ export const STRATAGEM_CODES: Readonly<Record<string, string>> = {
   // Supply: vehicles
   'm102gunnerfrv': 'LDRDRDU',
   'm103supplyfrv': 'LDLLDUR',
+  'm104incineratorfrv': 'LDRLDUU',
   'td110maelstrom': 'LDRDLDULR',
   'td220bastion': 'LDRDLDUDU',
   'exo45patriotexosuit': 'LDRULDD',

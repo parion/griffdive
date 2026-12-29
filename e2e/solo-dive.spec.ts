@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign, lockMisfortune, settleClimb } from './helpers'
+import { bankFirst, dismissWarbondIntro, fileCallsign, lockMisfortune, settleDebrief, swearFirst } from './helpers'
 
 test('call: the CTA, odds line and front pin hold one layout across the draw', async ({ page }) => {
   await page.goto('/')
@@ -69,7 +69,7 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   // before it is sworn.
   const strip = page.locator('.roll-strip')
   const before = await strip.getAttribute('aria-label')
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await expect(page.getByText(/^With /)).toBeVisible()
   expect(await strip.getAttribute('aria-label')).not.toBe(before)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
@@ -93,49 +93,66 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(page.getByRole('button', { name: /Brasch's Bargains.*Closed during the mission/ })).toBeDisabled()
 
   await page.getByRole('button', { name: 'Extracted' }).click()
-  // The report form opens at the difficulty's best result — 3 stars at Medium.
-  await expect(page.getByRole('heading', { name: 'Mission report' })).toBeVisible()
+  // The debrief opens on the difficulty's best result: 3 stars at Medium.
+  await expect(page.getByRole('heading', { name: 'Debrief' })).toBeVisible()
   await expect(page.getByRole('radio', { name: '3 stars' })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText('Full-star clear', { exact: true })).toBeVisible()
-  const commonSamples = page.getByRole('slider', { name: 'Common samples' })
-  await expect(commonSamples).toHaveAttribute('aria-valuenow', '0')
-  // Medium spawns at most 18 commons; the Sample Scanner can double pickups,
-  // so the report ceiling is 36.
-  await page.getByLabel('Common sample count').fill('30')
-  await expect(commonSamples).toHaveAttribute('aria-valuenow', '30')
-  await page.getByLabel('Common sample count').fill('12')
-  await expect(commonSamples).toHaveAttribute('aria-valuenow', '12')
-  await page.getByRole('button', { name: 'Set time remaining to 60 percent' }).click()
-  await expect(page.locator('.time-value')).toContainText('60')
+  await expect(page.getByRole('button', { name: 'Roll 3 items' })).toBeVisible()
+  await page.getByRole('radio', { name: '2 stars' }).click()
+  await expect(page.getByRole('button', { name: 'Roll 2 items' })).toBeEnabled()
+  await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Squad Honors need 3 stars')
+  await page.getByRole('radio', { name: '3 stars' }).click()
 
-  // Honors are due on this mission: filing the report is the only spin trigger.
-  await page.getByRole('button', { name: 'File report' }).click()
+  // Samples slide or type. Medium spawns 18 commons, which fills the tube; the
+  // Sample Scanner can double pickups, so a typed count tops out at 36.
+  const common = page.getByLabel('Common samples', { exact: true })
+  await common.fill('90')
+  await common.press('Enter')
+  await expect(common).toHaveValue('36')
+  // Past the full tube the slider leaves the real count alone, then steps down from it.
+  const slider = page.getByRole('slider', { name: 'Common samples slider' })
+  await expect(slider).toHaveAttribute('aria-valuetext', '36')
+  await expect(slider).toHaveAttribute('aria-valuemax', '18')
+  await slider.click()
+  await slider.press('ArrowUp')
+  await expect(common).toHaveValue('36')
+  await slider.press('ArrowDown')
+  await expect(common).toHaveValue('35')
+  await common.fill('11')
+  await slider.press('ArrowUp')
+  await expect(common).toHaveValue('12')
+  // Dragged to the top it holds what the map spawns, and to the bottom nothing.
+  const tube = (await page.locator('.debrief .tube').first().boundingBox())!
+  await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(tube.x + tube.width / 2, tube.y - 10, { steps: 4 })
+  await expect(common).toHaveValue('18')
+  await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height + 10, { steps: 4 })
+  await page.mouse.up()
+  await expect(common).toHaveValue('0')
+  await common.fill('12')
+  // Medium has no rares: the slot says so instead of offering a slider.
+  await expect(page.getByRole('img', { name: 'Rare samples: none on this difficulty' })).toBeVisible()
+  const time = page.getByLabel('Time remaining, percent', { exact: true })
+  await time.fill('59')
+  await page.getByRole('slider', { name: 'Time remaining, percent slider' }).press('ArrowUp')
+  await expect(time).toHaveValue('60')
+  await expect(page.getByRole('region', { name: 'Rule check' })).toContainText(/No rules to check|counts as kept/)
+  await expect(page.locator('.debrief').getByRole('img', { name: 'plus 9 credits' })).toBeVisible()
+  await settleDebrief(page)
 
-  await expect(page.getByRole('heading', { name: 'Bank one item' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bank one' })).toBeVisible()
   // Every option carries its own d100 roll on the same odds line.
   await expect(page.locator('.loot-card')).toHaveCount(3)
   await expect(page.locator('.roll-pins .pin')).toHaveCount(3)
   // Armor passives are Brasch exclusives now: the draft never deals one.
-  await expect(page.locator('.loot-grid')).not.toContainText('Armor Passive')
-  await page.locator('.loot-card').first().click()
-  await page.getByRole('button', { name: /^Bank / }).click()
-  // With the whole squad banked, the dive regroups on the climbs page: the
-  // report, the banked haul, the stats check and Squad Honors, then the host's
-  // call to drop again.
-  await expect(page.getByRole('heading', { name: 'Mission secured' })).toBeVisible()
-  await expect(page.getByRole('article', { name: 'Your haul' }).locator('img')).toBeVisible()
-  await expect(page.getByLabel('Mission report')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Squad Honors' })).toBeVisible()
-  await expect(page.locator('.dock .honors')).toHaveCount(0)
-  await expect(page.locator('.climb .honors .roll')).toHaveCount(0)
-
-  // Brasch's Bargains stays shut until the first operation is complete, so the
-  // page hides the shelf entirely; credits keep banking toward the first buy.
-  await expect(page.locator('.climb .shop')).toHaveCount(0)
+  await expect(page.locator('.loot')).not.toContainText('Armor Passive')
+  // The deal paid the haul the debrief ended on.
   await expect(side.getByRole('button', { name: /Brasch's Bargains, 9 credits — Opens after your first operation/ })).toBeDisabled()
-
-  await settleClimb(page)
-  await page.getByRole('button', { name: /Next mission/ }).click()
+  await bankFirst(page)
+  // The same screen settles around the pick and leads straight on.
+  await expect(page.getByRole('heading', { name: 'Banked' })).toBeVisible()
+  await expect(page.locator('.loot-card.banked')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Next mission' }).click()
   // Medium runs 2-mission operations. The tracker advances to the second
   // segment; the overall mission count lives in its accessible label.
   await expect(page.getByRole('img', { name: /Operation mission 2 of 2/i })).toBeVisible()
@@ -148,43 +165,36 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
   await expect(page.locator('.pact-screen .directive-strip')).toContainText('Directive skipped')
   await expect(page.locator('.pact-screen .directive-strip')).toContainText('No squad directive this mission.')
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(page.locator('.field .directive-card .status')).toHaveText('Skipped')
   await expect(page.locator('.field .directive-card')).toContainText('Directive skipped')
   await expect(page.locator('.field .directive-card')).toContainText('No squad directive this mission.')
   await page.getByRole('button', { name: 'Extracted' }).click()
 
-  // Honors aren't due on mission 2 (the solo cadence is every third mission),
-  // so the card says when the next spin lands instead of showing the reel.
-  await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Next Squad Honors in 2 missions')
-  await page.getByRole('radio', { name: '3 stars' }).click()
-  await page.getByRole('button', { name: 'File report' }).click()
+  // Honors aren't due on mission 2 (the solo cadence is every third mission).
+  await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Squad Honors in 2 missions')
+  await settleDebrief(page)
 
-  // The honors token banked on mission 1's climbs page buys a reroll of the whole draft.
+  // The honors token paid at mission 1's deal buys a reroll of the whole draft.
   await expect(page.locator('.roll-pins .pin')).toHaveCount(3)
-  await page.getByRole('button', { name: /^Reroll · 1 token/ }).click()
-  await expect(page.getByRole('button', { name: /^Reroll · 0 tokens/ })).toBeDisabled()
+  await page.getByRole('button', { name: 'Reroll (1)' }).click()
+  await expect(page.getByRole('button', { name: /^Reroll/ })).toHaveCount(0)
+  await bankFirst(page)
 
-  await page.locator('.loot-card').first().click()
-  await page.getByRole('button', { name: /^Bank / }).click()
-
-  // The climb regroups too: the operation's last haul and a last call at Brasch.
-  await expect(page.getByRole('heading', { name: 'The squad climbs' })).toBeVisible()
-  await expect(page.getByRole('article', { name: 'Your haul' }).locator('img')).toBeVisible()
-  await expect(page.locator('.climb .door')).toBeEnabled()
-  await expect(page.locator('.climb .door')).toContainText('Shop')
+  // A cleared operation is the one moment with its own screen.
+  await expect(page.getByRole('heading', { name: 'Difficulty 4' })).toBeVisible()
   // The operation is complete, so the counter opens: one slot each for primary,
-  // secondary and throwable at Medium, plus the Armor Pack card.
-  await page.locator('.climb .door').click()
+  // secondary and throwable at Medium, plus the Armor Pack card. The page's own
+  // sign leads there, as the rail does.
+  await page.locator('.climb').getByRole('button', { name: /^Brasch's Bargains \d+ credits$/ }).click()
   const bargains = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
   await expect(bargains.locator('.shelf .slot')).toHaveCount(3)
   await expect(bargains.locator('.pack-card')).toBeVisible()
   await expect(bargains.locator('.pack-card').getByRole('button', { name: /Open Armor Pack 1/ })).toBeDisabled()
   await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
   await expect(bargains).toBeHidden()
-  await settleClimb(page)
-  await page.getByRole('button', { name: /Start operation 2/ }).click()
+  await page.getByRole('button', { name: 'Start the operation' }).click()
   await expect(page.getByRole('button', { name: 'Spin', exact: true })).toBeVisible()
 })
 
@@ -211,8 +221,8 @@ test('a live Major Order chosen at setup pins the front for the run', async ({ p
   await page.goto('/')
 
   // The front plan is part of the crusade setup, not the call screen.
-  await page.getByRole('button', { name: /^Set warbonds/ }).click()
-  const setup = page.getByRole('dialog', { name: 'Variant & warbonds' })
+  await page.getByRole('button', { name: /^Solo setup/ }).click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
   // A live order is the default plan, featured with its fronts.
   const orderPlan = setup.getByRole('radio', { name: /Major Order/ })
   await expect(orderPlan).toHaveAttribute('aria-checked', 'true')
@@ -220,7 +230,7 @@ test('a live Major Order chosen at setup pins the front for the run', async ({ p
   // The gated planet does not pin its front until it opens.
   await expect(orderPlan).not.toContainText('Illuminate')
   await setup.getByRole('button', { name: /^Close/ }).first().click()
-  // Its name contains "warbonds": let it close before the dive's intro check.
+  // Let it close before the dive's intro check.
   await expect(setup).toBeHidden()
   await page.getByRole('button', { name: 'Solo drop' }).click()
   await fileCallsign(page, 'Griffon')
@@ -277,8 +287,8 @@ test('a faction locked at setup pins the front without a Major Order tag', async
 
   await page.goto('/')
 
-  await page.getByRole('button', { name: /^Set warbonds/ }).click()
-  const setup = page.getByRole('dialog', { name: 'Variant & warbonds' })
+  await page.getByRole('button', { name: /^Solo setup/ }).click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
   // With no order running, the Major Order plan can't be chosen.
   await expect(setup.getByText('No active Major Order')).toBeVisible()
   await expect(setup.getByRole('radio', { name: /Major Order/ })).toBeDisabled()
@@ -286,7 +296,7 @@ test('a faction locked at setup pins the front without a Major Order tag', async
   await setup.getByRole('group', { name: 'Enemy' })
     .getByRole('button', { name: 'Automatons', exact: true }).click()
   await setup.getByRole('button', { name: /^Close/ }).first().click()
-  // Its name contains "warbonds": let it close before the dive's intro check.
+  // Let it close before the dive's intro check.
   await expect(setup).toBeHidden()
   await page.getByRole('button', { name: 'Solo drop' }).click()
   await fileCallsign(page, 'Griffon')
@@ -300,6 +310,43 @@ test('a faction locked at setup pins the front without a Major Order tag', async
   await expect(page.locator('.front-pin')).toContainText('Automatons')
 })
 
+test('Set warbonds opens only the warbond slide-over', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Set warbonds' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Warbonds' })
+  await expect(drawer).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(drawer.getByRole('radio')).toHaveCount(0)
+})
+
+test('Paste fills the join code from an invite link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  await page.evaluate(() => navigator.clipboard.writeText('https://griffdive.com/dive/ABC234'))
+  await page.getByRole('button', { name: 'Paste invite code' }).click()
+  await expect(page.getByLabel('Room code')).toHaveValue('ABC234')
+  await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeEnabled()
+})
+
+test('the Solo setup line reads back what Solo drop will launch', async ({ page }) => {
+  await page.route('**/api/war/major-order', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ status: 'none', order: null }),
+  }))
+  await page.goto('/')
+  const line = page.getByRole('button', { name: /^Solo setup/ })
+  await expect(line).toContainText('Medium · Random front')
+  await line.click()
+  const setup = page.getByRole('dialog', { name: 'Solo setup' })
+  await setup.getByRole('radio', { name: /^Suicide Mission/ }).click()
+  await setup.getByRole('radio', { name: /Pick one enemy/ }).click()
+  await setup.getByRole('group', { name: 'Enemy' })
+    .getByRole('button', { name: 'Automatons', exact: true }).click()
+  await setup.getByRole('button', { name: /^Close/ }).first().click()
+  await expect(line).toContainText('Suicide Mission · SEAF Support · Automatons')
+})
+
 test('a failed mission labels the operation failed and removes an earned item', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Solo drop' }).click()
@@ -310,23 +357,20 @@ test('a failed mission labels the operation failed and removes an earned item', 
   await lockMisfortune(page)
   await page.locator('.strain-card').getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
 
   // Failure only takes earned gear, so clear mission 1 and bank a reward first.
   await page.getByRole('button', { name: 'Extracted' }).click()
-  await page.getByRole('button', { name: 'File report' }).click()
-  await page.locator('.loot-card').first().click()
-  await page.getByRole('button', { name: /^Bank / }).click()
-  await settleClimb(page)
+  await settleDebrief(page)
+  await bankFirst(page)
   await page.getByRole('button', { name: /Next mission/ }).click()
 
   await page.getByRole('button', { name: 'Spin', exact: true }).click()
   await page.locator('.directive-card').getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
   await page.getByRole('button', { name: 'Dive with no pacts' }).click()
-  await page.getByRole('button', { name: 'Mission failed' }).click()
-  await page.getByRole('button', { name: 'File failure' }).click()
+  await page.getByRole('button', { name: 'Mission failed' }).click({ delay: 900 })
 
   await expect(page.getByRole('heading', { name: 'Mission failed' })).toBeVisible()
   await expect(page.locator('.beats .current')).toContainText('Forfeit')

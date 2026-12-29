@@ -198,15 +198,10 @@ function launch(): void {
         class="bar-back"
         aria-label="Back to the Bridge"
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          aria-hidden="true"
-        ><path d="M15 6l-6 6 6 6" /></svg>
+        <Icon
+          name="lucide:chevron-left"
+          size="18"
+        />
       </NuxtLink>
       <div class="bar-id">
         <span class="lbl">Destroyer hangar</span>
@@ -221,7 +216,10 @@ function launch(): void {
         @click="emit('copyInvite')"
       >
         <span class="bar-room-code">{{ roomCode }}</span>
-        <IconCopy aria-hidden="true" />
+        <Icon
+          name="lucide:copy"
+          aria-hidden="true"
+        />
       </button>
       <button
         class="bar-icon"
@@ -230,25 +228,10 @@ function launch(): void {
         aria-haspopup="dialog"
         @click="emit('openMenu')"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        ><circle
-          cx="5"
-          cy="12"
-          r="1.8"
-        /><circle
-          cx="12"
-          cy="12"
-          r="1.8"
-        /><circle
-          cx="19"
-          cy="12"
-          r="1.8"
-        /></svg>
+        <Icon
+          name="lucide:ellipsis"
+          size="20"
+        />
       </button>
     </header>
 

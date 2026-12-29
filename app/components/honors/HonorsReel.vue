@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { BONUS_STATS } from '~~/shared/engine/config'
 import type { BonusStat } from '~~/shared/engine/config'
-import { HONORS_REEL_MS } from '~/utils/motion'
+import { HONORS_REEL_MS, HONORS_TITLE_MS } from '~/utils/motion'
 
 // The Squad Honors slot reel. Presentation only: the stat is the engine's
 // seeded result; this strip just winds down onto it when it arrives.
-const props = defineProps<{ stat: BonusStat | null }>()
+const props = defineProps<{
+  stat: BonusStat | null
+  phone?: boolean
+}>()
 const emit = defineEmits<{ landed: [] }>()
 
 // Presentation-only glyph per end-of-mission stat; `BONUS_STATS` stays the
@@ -25,53 +28,53 @@ const STAT_ICONS: Readonly<Record<string, string>> = {
   friendlyFireDamage: 'M12 3l9 16H3zM12 10v4M12 17h.01',
 }
 
-// The strip is the stat pool repeated so it can wind down onto the winner
-// from well above it.
-const COPIES = 4
-const ROW_H = 36
-const rows = Array.from({ length: COPIES }, () => BONUS_STATS).flat()
+// The strip opens on its own title, so the band never rests on a stat it has
+// not drawn, then runs the pool past often enough to read as a spin.
+const LAPS = 4
+const TITLE = 'Squad Honors'
+const rows = [
+  { id: 'title', label: TITLE },
+  ...Array.from({ length: LAPS + 1 }, () => BONUS_STATS).flat(),
+]
 
-function offsetFor(row: number): number {
-  return ROW_H - row * ROW_H
-}
-
-// The strip parks a copy down so a stat shows above and below the band.
-const IDLE_OFFSET = offsetFor(BONUS_STATS.length)
-
+const position = ref(0)
 const landed = ref(false)
 const spinning = ref(false)
-const offset = ref(IDLE_OFFSET)
 
 const reduced = import.meta.client
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let timer: ReturnType<typeof setTimeout> | undefined
-watch(() => props.stat, (stat) => {
+
+function settle(): void {
+  spinning.value = false
+  landed.value = true
+  emit('landed')
+}
+
+function spinTo(row: number): void {
+  position.value = row
+  if (reduced) {
+    settle()
+    return
+  }
+  spinning.value = true
+  timer = setTimeout(settle, HONORS_REEL_MS)
+}
+
+watch(() => props.stat, (stat, before) => {
   clearTimeout(timer)
+  landed.value = false
+  spinning.value = false
+  position.value = 0
   if (!stat) {
-    landed.value = false
-    spinning.value = false
-    offset.value = IDLE_OFFSET
     return
   }
   const win = Math.max(0, BONUS_STATS.findIndex(entry => entry.id === stat.id))
-  const target = offsetFor(BONUS_STATS.length * 2 + win)
-  if (reduced) {
-    offset.value = target
-    landed.value = true
-    emit('landed')
-    return
-  }
-  landed.value = false
-  spinning.value = true
-  offset.value = IDLE_OFFSET
-  requestAnimationFrame(() => {
-    offset.value = target
-  })
-  timer = setTimeout(() => {
-    spinning.value = false
-    landed.value = true
-    emit('landed')
-  }, HONORS_REEL_MS)
+  const row = 1 + BONUS_STATS.length * LAPS + win
+  // Already drawn when the page opens (a reload, a late screen, Back): the title
+  // still gets its beat, or the spin would be spent under the page's entrance.
+  // Reduced motion keeps the beat too, so the stat is seen to arrive.
+  timer = setTimeout(() => spinTo(row), before === undefined || reduced ? HONORS_TITLE_MS : 0)
 }, { immediate: true })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
@@ -79,8 +82,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div
     class="reel"
-    :class="{ landed, spinning }"
-    :style="{ '--row-h': `${ROW_H}px` }"
+    :class="{ landed, spinning, phone }"
   >
     <div
       class="view"
@@ -88,15 +90,17 @@ onBeforeUnmount(() => clearTimeout(timer))
     >
       <div
         class="strip"
-        :style="{ transform: `translateY(${offset}px)`, transitionDuration: spinning ? `${HONORS_REEL_MS}ms` : '0ms' }"
+        :style="{ '--at': position, 'transitionDuration': spinning ? `${HONORS_REEL_MS}ms` : '0ms' }"
       >
         <div
           v-for="(entry, index) in rows"
           :key="`${entry.id}-${index}`"
           class="row"
-          :class="{ win: landed && stat?.id === entry.id }"
+          :class="{ title: index === 0, win: landed && index === position }"
+          :style="{ '--len': entry.label.length }"
         >
           <svg
+            v-if="index > 0"
             width="22"
             height="22"
             viewBox="0 0 24 24"
@@ -106,19 +110,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             stroke-linecap="round"
             stroke-linejoin="round"
           ><path :d="STAT_ICONS[entry.id] ?? ''" /></svg>
-          <span
-            class="disp label"
-            :style="fitWord(entry.label)"
-          >{{ entry.label }}</span>
-          <svg
-            class="dir"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-          ><path
-            fill="currentColor"
-            :d="entry.direction === 'most' ? 'M12 5l7 13H5z' : 'M12 19L5 6h14z'"
-          /></svg>
+          <span class="disp label">{{ entry.label }}</span>
         </div>
       </div>
     </div>
@@ -143,25 +135,27 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 .reel {
+  --row-h: 36px;
+  /* Rows showing above and below the band. */
+  --peek: 1;
   position: relative;
   overflow: hidden;
-  flex: 1 1 340px;
   min-width: 0;
   container-type: inline-size;
-  height: calc(var(--row-h) * 3);
+  height: calc(var(--row-h) * (1 + 2 * var(--peek)));
   background: rgba(0, 0, 0, 0.32);
-  box-shadow: inset 1px 0 0 var(--line-3);
 }
 .view {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%);
 }
 .strip {
+  transform: translateY(calc(var(--row-h) * (var(--peek) - var(--at))));
   transition-property: transform;
-  transition-timing-function: cubic-bezier(0.12, 0.64, 0.14, 1);
+  /* Full speed at once, then the last few stats tick by one at a time. */
+  transition-timing-function: cubic-bezier(0.2, 0.45, 0.4, 1);
 }
 .row {
   display: flex;
@@ -172,22 +166,28 @@ onBeforeUnmount(() => clearTimeout(timer))
   padding: 0 36px 0 40px;
   color: var(--khaki);
   opacity: 0.5;
+  transition: opacity var(--dur-med);
 }
+.spinning .row { color: var(--text); opacity: 1; }
+.row.title,
 .row.win { color: var(--gold); opacity: 1; }
+.row.win .label,
+.row.win svg { animation: reel-land 0.45s var(--ease-snap); }
+@keyframes reel-land { from { scale: 1.22; filter: brightness(1.8); } }
 .row svg { flex: none; }
-.row .dir { margin-left: auto; opacity: 0.7; }
 .label {
-  flex: 1 1 auto;
   min-width: 0;
-  font-size: min(1.1rem, 100cqi / var(--fit-len, 1));
+  /* One line whatever the stat: the longest runs to 26 wide capitals. */
+  font-size: min(1.1rem, (100cqi - 116px) / (var(--len) * 0.85));
   line-height: 1;
-  white-space: normal;
+  white-space: nowrap;
+  transform-origin: left center;
 }
 .band {
   position: absolute;
   left: 0;
   right: 0;
-  top: var(--row-h);
+  top: calc(var(--row-h) * var(--peek));
   height: var(--row-h);
   border-top: 1px solid var(--line-4);
   border-bottom: 1px solid var(--line-4);
@@ -198,7 +198,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .reel.landed .band { animation: bandFlash 0.5s ease-out both; }
 .tri {
   position: absolute;
-  top: calc(var(--row-h) * 1.5 - 8px);
+  top: calc(var(--row-h) * (var(--peek) + 0.5) - 8px);
   width: 11px;
   height: 16px;
   background: var(--gold);
@@ -206,12 +206,20 @@ onBeforeUnmount(() => clearTimeout(timer))
 .tri.left { left: 10px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .tri.right { right: 10px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 
-@media (max-width: 800px) {
-  .label { font-size: 0.95rem; }
-  .row { padding: 0 30px 0 34px; }
-  .reel {
-    flex-basis: 100%;
-    box-shadow: inset 0 1px 0 var(--line-3);
-  }
+@media (max-height: 760px) {
+  .reel:not(.phone) { --row-h: 32px; }
+}
+
+.phone .row { padding: 0 30px 0 34px; }
+/* A short phone has no height for the neighbours. */
+@media (max-height: 739px) {
+  .phone { --row-h: 38px; --peek: 0; }
+  .phone .view { mask-image: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.win .label,
+  .row.win svg,
+  .reel.landed .band { animation: none; }
 }
 </style>

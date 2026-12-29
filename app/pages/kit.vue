@@ -342,11 +342,13 @@ const seats = computed(() => {
   return base
 })
 
-// Liberty's Cross specimen: bumping the key remounts the band so the unfurl replays.
+// Liberty's Cross specimen: bumping the key remounts the slot so the unfurl replays.
 const crossRun = ref(0)
 const crossClaimed = ref<string | null>(null)
+const crossChoosing = ref(false)
+const crossOption = computed(() => lootOptions.value.find(option => option.choice))
 
-// Reward reveal specimen: one pull per tier, dealt out of order, each pinned
+// Reward reveal specimen: a full offer, dealt out of order, each pinned
 // mid-zone on a difficulty 10 line so the whole ladder lands in one replay.
 const lootRun = ref(0)
 const LOOT_DIFFICULTY = 10
@@ -357,7 +359,7 @@ const lootOptions = computed<RewardOption[]>(() => {
     const zone = zones.find(entry => entry.tier === tier)!
     return Math.round((zone.start + zone.end) / 2)
   }
-  const deal: RewardTier[] = ['B', 'S', 'C', 'A', 'S+']
+  const deal: RewardTier[] = ['B', 'S', 'A', 'S+']
   return deal.map((tier, index) => ({
     optionId: `kit-loot-${index}`,
     item: ALL_ITEMS.find(item => item.tier === (tier === 'S+' ? 's' : tier.toLowerCase()))!,
@@ -1006,15 +1008,10 @@ onBeforeUnmount(() => {
               class="disp"
               style="font-size: 14px"
             >File report</span>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              aria-hidden="true"
-            ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <Icon
+              name="lucide:arrow-right"
+              size="18"
+            />
           </button><span class="cap"><b>Primary</b> · cut</span>
         </div>
         <div class="cell">
@@ -1032,15 +1029,10 @@ onBeforeUnmount(() => {
             style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-color: #FF4B3E; color: #FF4B3E"
             type="button"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            ><path d="M6 3h12v14l-6 4-6-4zM3 3l18 18" /></svg><span style="font-size: 12px; font-weight: 700; letter-spacing: .14em">MARK BROKEN</span>
+            <Icon
+              name="lucide:bookmark-x"
+              size="18"
+            /><span style="font-size: 12px; font-weight: 700; letter-spacing: .14em">MARK BROKEN</span>
           </button><span class="cap"><b>Danger</b> · outline</span>
         </div>
         <div class="cell">
@@ -1064,20 +1056,10 @@ onBeforeUnmount(() => {
               style="width: 44px; height: 44px; display: grid; place-items: center; border-color: #2C3022"
               type="button"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              ><rect
-                x="8"
-                y="8"
-                width="12"
-                height="12"
-              /><path d="M16 8V4H4v12h4" /></svg>
+              <Icon
+                name="lucide:copy"
+                size="18"
+              />
             </button>
             <span
               aria-hidden="true"
@@ -1125,13 +1107,21 @@ onBeforeUnmount(() => {
           <span class="cap"><b>Focus</b> · 2px gold ring · 3px offset</span>
         </div>
         <div class="cell">
-          <MissionSampleCanister
+          <DebriefSlider
             v-model="samples"
-            :max="40"
-            tone="common"
-            label="Common"
-            icon="/images/svgs/Common_Sample_Icon.svg"
-          /><span class="cap"><b>Tube slider</b> · {{ samples }}/40</span>
+            label="Common samples"
+            tone="var(--sample-common)"
+            :full="40"
+            :max="80"
+            editable
+          >
+            <template #icon>
+              <img
+                src="/images/svgs/Common_Sample_Icon.svg"
+                alt=""
+              >
+            </template>
+          </DebriefSlider><span class="cap"><b>Slider</b> · drag, or tap the number to type · {{ samples }}/40, typed up to 80</span>
         </div>
       </div>
     </section>
@@ -1363,15 +1353,14 @@ onBeforeUnmount(() => {
                     style="font-size: 15px; white-space: nowrap"
                     :style="{ color: t.nameC }"
                   >{{ t.name }}</span>
-                  <svg
+                  <Icon
                     v-if="t.host"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="#FFD642"
-                    role="img"
+                    name="lucide:crown"
+                    size="13"
+                    style="color: #FFD642"
+                    :aria-hidden="false"
                     aria-label="host"
-                  ><path d="M3 18h18v2H3zM4 16l2-9 4 4 2-6 2 6 4-4 2 9z" /></svg>
+                  />
                   <span
                     v-if="t.you"
                     style="margin-left: auto; padding: 1px 5px; border: 1px solid #FFD642; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #FFD642"
@@ -1414,17 +1403,13 @@ onBeforeUnmount(() => {
                 <span
                   class="disp"
                   style="font-size: 22px"
-                >6</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em">EXTREME</span><svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#B8B08D"
-                  stroke-width="3"
-                  role="img"
+                >6</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em">EXTREME</span><Icon
+                  name="lucide:check"
+                  size="14"
+                  :aria-hidden="false"
                   aria-label="cleared"
-                  style="margin-left: auto; align-self: center"
-                ><path d="M5 12l5 5 9-10" /></svg>
+                  style="margin-left: auto; align-self: center; color: #B8B08D"
+                />
               </div>
               <span style="display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; color: #6FBF73; border: 1px solid #6FBF73">B</span>
             </div>
@@ -1464,17 +1449,13 @@ onBeforeUnmount(() => {
                 <span
                   class="disp"
                   style="font-size: 22px"
-                >10</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; white-space: nowrap">SUPER HELLDIVE</span><svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#9A9B82"
-                  stroke-width="2"
-                  role="img"
+                >10</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; white-space: nowrap">SUPER HELLDIVE</span><Icon
+                  name="lucide:flag"
+                  size="14"
+                  :aria-hidden="false"
                   aria-label="goal"
-                  style="margin-left: auto; align-self: center"
-                ><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+                  style="margin-left: auto; align-self: center; color: #9A9B82"
+                />
               </div>
               <span style="display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; color: #4AD7C8; border: 1px solid #4AD7C8; opacity: .55">A</span>
             </div>
@@ -1798,15 +1779,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><path d="M3 7l9-4 9 4v10l-9 4-9-4z" /><path d="M3 7l9 4 9-4M12 11v10" /></svg>
+                <Icon
+                  name="lucide:box"
+                  size="20"
+                />
               </button>
               <button
                 class="icon-btn"
@@ -1814,15 +1790,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></svg>
+                <Icon
+                  name="lucide:book-open"
+                  size="20"
+                />
               </button>
               <button
                 class="icon-btn"
@@ -1830,19 +1801,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14" /><path d="M12 17.5v.01" /></svg>
+                <Icon
+                  name="lucide:circle-question-mark"
+                  size="20"
+                />
               </button>
             </div>
           </div>
@@ -2240,16 +2202,11 @@ onBeforeUnmount(() => {
                 style="position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; display: grid; place-items: center; color: #141410"
                 :style="{ background: warbonds[warbond.code] ? '#FFD642' : 'rgba(11,12,9,.82)', border: `1px solid ${warbonds[warbond.code] ? '#FFD642' : '#85876F'}` }"
               >
-                <svg
+                <Icon
                   v-if="warbonds[warbond.code]"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.4"
-                  aria-hidden="true"
-                ><path d="M5 12l5 5 9-10" /></svg>
+                  name="lucide:check"
+                  size="12"
+                />
               </span>
               <span class="wb-kit">
                 <span
@@ -2451,7 +2408,7 @@ onBeforeUnmount(() => {
       <div class="sh">
         <span class="disp sn">11</span><h2 class="lbl">
           Liberty’s Cross
-        </h2><span class="dash" /><span class="sub">S+ bonus band · unfurl · crest</span>
+        </h2><span class="dash" /><span class="sub">S+ slot · unfurl · crest</span>
       </div>
 
       <div class="surface-actions">
@@ -2463,13 +2420,26 @@ onBeforeUnmount(() => {
         >
           Replay unfurl
         </button>
-        <span class="sub">{{ crossClaimed ? `Claimed ${ITEMS_BY_ID.get(crossClaimed)?.displayName}` : 'Claim opens the armory; nothing is banked here' }}</span>
+        <span class="sub">{{ crossClaimed ? `Claimed ${ITEMS_BY_ID.get(crossClaimed)?.displayName}` : 'The card opens the armory; nothing is banked here' }}</span>
       </div>
-      <LibertyCrossBand
+      <RewardReveal
         :key="crossRun"
+        class="cross-demo"
+        :cue="{ tier: 'S+', start: 0, impact: 0 }"
+      >
+        <RewardCard
+          :option="crossOption"
+          :chosen="crossClaimed ? ITEMS_BY_ID.get(crossClaimed) : null"
+          :selected="crossClaimed !== null"
+          @choose="crossChoosing = true"
+        />
+      </RewardReveal>
+      <RewardDiversChoicePicker
+        :open="crossChoosing"
         :pool="[...ALL_ITEMS]"
         :owned-ids="[]"
-        @choose="itemId => crossClaimed = itemId"
+        @close="crossChoosing = false"
+        @choose="itemId => { crossClaimed = itemId; crossChoosing = false }"
       />
     </section>
 
@@ -2500,9 +2470,8 @@ onBeforeUnmount(() => {
         :picked-id="null"
         :pool="[...ALL_ITEMS]"
         :owned-ids="[]"
-        :stars="5"
         :difficulty="LOOT_DIFFICULTY"
-        :team-risk="LOOT_VALOR"
+        :valor="LOOT_VALOR"
       />
     </section>
 
@@ -2955,11 +2924,7 @@ onBeforeUnmount(() => {
 .draw-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .live-note { margin: 0; color: var(--dim); font-size: 11px; line-height: 1.45; }
 
-/* The band's mobile layout assumes a wider column than this specimen's mobile
-   card; shrink its type so the unfurl stays inside the cut. */
-#liberty :deep(.cross-title) { font-size: clamp(16px, 4cqi, 2.1rem); }
-#liberty :deep(.cross-sub) { font-size: clamp(12px, 2.2cqi, 17px); }
-#liberty :deep(.cross-copy) { min-width: 0; }
+.cross-demo { width: 258px; height: 368px; }
 
 /* ---- Briefing ------------------------------------------------------------ */
 .briefing-rail-demo { min-width: 0; }

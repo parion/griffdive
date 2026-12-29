@@ -114,7 +114,10 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
             to="/tiers"
             aria-label="Tier Maker"
           >
-            <IconTiers class="nav-icon" />
+            <Icon
+              name="lucide:list"
+              class="nav-icon"
+            />
             <span class="wide-label">Tier Maker</span>
             <span
               class="phone-label"
@@ -140,7 +143,10 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
             target="_blank"
             rel="noopener noreferrer"
           >
-            <IconKofi class="nav-icon" />
+            <Icon
+              name="simple-icons:kofi"
+              class="nav-icon"
+            />
             <span>Ko-fi</span>
           </a>
           <a
@@ -150,7 +156,10 @@ const inMaker = computed(() => standalone || route.name === 'tiers')
             rel="noopener noreferrer"
             aria-label="Star Griffdive on GitHub"
           >
-            <IconStar class="nav-icon star" />
+            <Icon
+              name="lucide:star"
+              class="nav-icon star"
+            />
             <span>Star<span class="wide-label"> repo</span></span>
           </a>
         </nav>

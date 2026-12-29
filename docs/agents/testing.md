@@ -41,7 +41,7 @@
    (`phone-rewards.spec.ts`: a non-host phone diver banks their own pick), phone layout
   (`phone-layout.spec.ts`: no sideways overflow at 360px with a multi-front live Major Order, the
   hangar's four bays in one row with the live order as the default plan and the launch in reach, the
-  live spin CTA, tapping the report's larger time cells), the phone action bar
+  live spin CTA, every debrief target at least 44px), the phone action bar
   (`phone-action-bar.spec.ts`: a tap on Launch crusade only nudges and a held press launches; the bar is pinned to the bottom edge with a live primary action on every
   dive screen from the wheel to loot (the standalone hangar pins its own launch CTA), plus confirm-failure and the surrender bar), tablet layout (`tablet-layout.spec.ts`: at
   1024×768 every phase fits the centre stage without the page scrolling vertically, and the drawn
@@ -66,10 +66,15 @@
   Suit up link returns focus to the drop console; a saved run replaces the hero's wheel with the
   service record; a three-front Major Order docks in the header at 1024px and pins to the bottom
   at 360px without overflow). Solo drop asks for no name, so specs file one on the host tutorial
-  with the `fileCallsign` helper (`e2e/helpers.ts`); once every draft is banked the squad lands on
-  the climbs page, which `settleClimb` clears (rules held, honors winner named) before a spec clicks
-  the next drop (`e2e/climb.spec.ts` covers Held, Broke and Penance); the Armor Pack and
-  achievement specs cover escalation/reveal bounds, the compact recap and its Pardon gate.
+  with the `fileCallsign` helper (`e2e/helpers.ts`);
+  Extracted opens the debrief, which `settleDebrief` clears (honors winner named, host rolls the loot)
+  before a spec reads the draft, `bankFirst` banks a diver's first card, and `swearFirst` swears the
+  first pact by its name (never click a pact card's centre: a glossary word can sit there, and it opens
+  its definition instead) (`e2e/climb.spec.ts` covers
+  Held by default, a Broke that costs the draft an option and can be taken back, and Back;
+  `e2e/loot-stage.spec.ts` covers the forward button staying in view for a squad of four at 1280×720
+  and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate);
+  the Armor Pack and achievement specs cover escalation/reveal bounds and the compact recap.
   The stratagem arcade is played for real: `e2e/arcade.ts` reads `data-code` off the board and
   types each arrow at a human pace (the replay refuses a machine-fast median gap).
   `drill.spec.ts` clears a round, keeps a personal best across a reload, restarts a code on a wrong

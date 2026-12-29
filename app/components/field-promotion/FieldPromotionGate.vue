@@ -205,15 +205,10 @@ function tileLabel(item: Item): string {
                 @click="emit('claimCache', cache.ownerId)"
               >
                 Claim kit
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  aria-hidden="true"
-                ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                <Icon
+                  name="lucide:arrow-right"
+                  size="16"
+                />
               </button>
             </li>
           </ul>
@@ -273,21 +268,14 @@ function tileLabel(item: Item): string {
       </div>
     </div>
 
-    <RewardDraft
+    <FieldPromotionPicks
       v-else
-      variant="promotion"
-      kicker=""
-      title="Promotion Picks"
       :options="options"
-      :picked-id="null"
-      :pool="[]"
-      :owned-ids="[]"
-      :base-tier="baseTier"
-      :picks-left="diver.catchUpOwed"
-      :picks-total="diver.catchUpGranted"
-      @pick="optionId => emit('claimOption', optionId)"
+      :left="diver.catchUpOwed"
+      :total="diver.catchUpGranted"
+      @claim="emit('claimOption', $event)"
     >
-      <template #head-actions>
+      <template #actions>
         <button
           class="btn tiny ghost warbonds-btn"
           type="button"
@@ -297,7 +285,7 @@ function tileLabel(item: Item): string {
           Warbonds
         </button>
       </template>
-    </RewardDraft>
+    </FieldPromotionPicks>
   </AppDialog>
 </template>
 

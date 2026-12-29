@@ -129,12 +129,7 @@ const reached = computed(() => hero.run.value?.round ?? 1)
         class="redemption-close"
         aria-label="Close"
       >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path d="M5 5l14 14M19 5 5 19" />
-        </svg>
+        <Icon name="lucide:x" />
       </DialogClose>
 
       <StratagemHeroCabinet
@@ -211,17 +206,12 @@ const reached = computed(() => hero.run.value?.round ?? 1)
   padding: 0;
   border: 0;
   background: none;
+  color: var(--muted);
   cursor: pointer;
 }
 
-.redemption-close svg {
-  width: 20px;
-  height: 20px;
-  stroke: var(--muted);
-  stroke-width: 2.5;
-}
-
-.redemption-close:hover svg { stroke: var(--text); }
+.redemption-close :deep(svg) { width: 24px; height: 24px; }
+.redemption-close:hover { color: var(--text); }
 </style>
 
 <style>

@@ -58,7 +58,10 @@ function copy(): void {
     aria-labelledby="steam-h"
   >
     <div class="steam-h">
-      <IconSteam class="steam-glyph" />
+      <Icon
+        name="simple-icons:steam"
+        class="steam-glyph"
+      />
       <h2
         id="steam-h"
         class="lbl steam-lbl"
@@ -74,19 +77,18 @@ function copy(): void {
         :href="steam.link"
         rel="noopener"
       >
-        <IconSteam class="join-glyph" />
+        <Icon
+          name="simple-icons:steam"
+          class="join-glyph"
+        />
         <span class="join-text">
           <span class="join-label">Join Lobby</span>
           <span class="join-sub">Steam link</span>
         </span>
-        <svg
+        <Icon
+          name="lucide:arrow-up-right"
           class="join-arrow"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          aria-hidden="true"
-        ><path d="M7 17L17 7M9 7h8v8" /></svg>
+        />
       </a>
       <div class="steam-actions">
         <button

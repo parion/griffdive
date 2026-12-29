@@ -15,18 +15,26 @@
   internalName?, imageURL? }` — they carry no overall tier; only individual items are ranked.
   **Armor passives are a Brasch-exclusive reward channel:** the catalog still carries them (the
   Armory lists them, and the starting kit and SEAF Support Package issue them), but
-  `rewardPoolFor` excludes `armorPassive`, so drafts, Liberty's Cross and Field Promotions never
-  draw one. They are earned through Brasch's Armor Pack (see game-rules.md).
+  `rewardPoolFor` excludes `armorPassive`, so drafts and Field Promotions never draw one (Liberty's
+  Cross claims from the full `catalogPoolFor`). Both pools take the difficulty and drop `Vehicles`-tagged
+  items below `VEHICLE_UNLOCK_DIFFICULTY`. They are earned through Brasch's Armor Pack (see game-rules.md).
 - **Seed source:** constants from [Selenestica/hd2-random-strat](https://github.com/Selenestica/hd2-random-strat)
   (MIT) — vendored at `scripts/upstream/` (snapshot commit recorded there), converted to our
   schema by `node scripts/import-catalog.mjs` (re-run after every upstream refresh), attributed in
   `shared/data/` headers and CREDITS. The vendored snapshot spans every released warbond through
-  **Scope of Authority** (`warbond28`). A catalog refresh that grows a reward or catch-up pool is
+  **Helldrivers** (`warbond29`) and **Dune** (`warbond30`, the wiki's Desert Legionnaires). The
+  wiki (helldivers.wiki.gg) is the check on upstream: released items it lacks go in the importer's
+  `WIKI_ITEMS` (today the Hazmat and Reinforced Concussive Padding passives). Left out on purpose:
+  stratagems only lent for an event or a running campaign (Orbital Confetti, Eagle Fly By, the two
+  Buzzard strikes), ground-only weapons (SG-88, CQC-72) and the Liberator Legacy (only accounts
+  from before 2026-10-27 have it). The three FRV Support boosters grant an
+  FRV, so the importer tags them `Vehicles` to hold them back with vehicles; nothing reads that
+  tag until the vehicle difficulty gate (PR #135) lands. A catalog refresh that grows a reward or catch-up pool is
   expected to move the seeded golden replay — regenerate goldens (`GRIFFDIVE_UPDATE_GOLDENS=1 pnpm
   test`) instead of treating it as an engine regression.
   The importer regenerates raw JSON, so the committed `shared/data/*.ts` are the output of
   `node scripts/import-catalog.mjs` **followed by `eslint --fix`** (quote/format normalisation).
-  Local corrections to a game-truth field (e.g. a wrong `antitank` flag) go in the importer's
+  Local corrections to a game-truth field (a wrong `antitank` flag, tag or name) go in the importer's
   `ITEM_OVERRIDES`, keyed by item id, so a refresh re-applies them instead of reverting the
   generated data — never hand-edit `shared/data/equipment.ts`. Upstream sometimes corrects an item's
   `internalName`; because catalog ids are upstream names, such a rename is save-breaking and must

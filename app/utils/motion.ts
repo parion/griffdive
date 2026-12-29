@@ -58,7 +58,9 @@ export const REGISTRY_AUTOFILE = 800
 /** Wheel rotation (ms): the rotor transition and the result reveal share this clock. */
 export const WHEEL_SPIN_MS = 2800
 
-/** Squad Honors reel (ms): the strip's wind-down onto the seeded stat. */
-export const HONORS_REEL_MS = 2000
-/** The debrief rolls Squad Honors by itself this long after it opens (ms), so the squad sees the screen land first. */
-export const HONORS_AUTO_ROLL_MS = 1600
+/** Squad Honors reel (ms): the strip's spin onto the seeded stat. */
+export const HONORS_REEL_MS = 2800
+/** The debrief rolls Squad Honors by itself this long after it opens (ms), so the page and the reel's title land first. */
+export const HONORS_AUTO_ROLL_MS = 1100
+/** The reel's title holds this long (ms) when the stat was drawn before the page opened, or motion is reduced. */
+export const HONORS_TITLE_MS = 700

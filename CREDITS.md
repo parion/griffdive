@@ -7,7 +7,7 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 - Source: [Selenestica/hd2-random-strat](https://github.com/Selenestica/hd2-random-strat) by
   Selenestica — MIT license.
 - Vendored snapshot: `scripts/upstream/`, upstream commit
-  `a9c580acef6ce99a920b9375f1e6252c82e8b1c8`.
+  `f84e870200dc0e174bddd6da89f8ecac9eac58bf`.
 - Converted to the Griffdive schema by `scripts/import-catalog.mjs` into `shared/data/`.
   Regenerate with: `node scripts/import-catalog.mjs`.
 
@@ -21,12 +21,19 @@ Griffdive stands on the work of the Helldivers community. Thank you.
   order doesn't decode, setup falls back to the manual front picker. Griffdive is not affiliated
   with either project.
 
+## Interface icons
+
+- [Lucide](https://lucide.dev/) — ISC License, via `@iconify-json/lucide` and `@nuxt/icon`; only the
+  glyphs the app uses are bundled into the client.
+
 ## Stratagem icons
 
 - [Nvigneux/Helldivers-2-Stratagems-icons-svg](https://github.com/nvigneux/Helldivers-2-Stratagems-icons-svg).
 - Bundled in `public/images/svgs/` (imported via the Penitent Crusade asset bundle); resolved to
   URLs by `shared/data/images.ts`. The stratagem art has since been replaced with an updated set of
   `.webp` renders (the directory name is historical); the sample icons remain SVG.
+- The DI-2 Shield Piercer and BOM-30 Stone Burner icons, which upstream lacks, are `.webp` renders of
+  the [helldivers.wiki.gg](https://helldivers.wiki.gg) SVGs.
 
 ## Stratagem input codes + the arcade
 
@@ -56,8 +63,10 @@ Griffdive stands on the work of the Helldivers community. Thank you.
 
 ## Platform marks
 
-- Steam logo mark (`IconSteam.vue`): [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a
-  trademark of Valve Corporation; the mark labels the host's Steam lobby link only.
+- Steam and Ko-fi logo marks (`simple-icons:steam`, `simple-icons:kofi`):
+  [Simple Icons](https://simpleicons.org/) — CC0 1.0. Steam is a trademark of Valve Corporation; the
+  mark labels the host's Steam lobby link only. Ko-fi is a trademark of Ko-fi Labs; the mark labels
+  the tip link only.
 
 ## Fonts
 

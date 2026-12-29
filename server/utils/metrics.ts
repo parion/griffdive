@@ -4,7 +4,7 @@ import { activeDivers, diverOptions, diverRolledCeiling, diverValor, squadSize }
 import { topTierOf } from '~~/shared/engine/rewards'
 import { tieredItem } from '~~/shared/engine/tierList'
 import { DIVE_PHASES } from '~~/shared/engine/types'
-import type { DivePhase, DiveState, EngineAction } from '~~/shared/engine/types'
+import type { DivePhase, DiveState, EngineAction, MissionReport } from '~~/shared/engine/types'
 import type { FeedbackCategory } from '~~/shared/types/feedback'
 import { isPeerSilent } from './peer-presence'
 import type { PeerDirectory, RoomCensusEntry } from './room-sync'
@@ -376,14 +376,14 @@ export function createRoomMetrics(): RoomMetrics {
 
   const pactFailures = new Counter({
     name: 'griffdive_pacts_failed_total',
-    help: 'Pacts marked failed in the field, by rule',
+    help: 'Pacts broken over a finished mission, by rule',
     labelNames: ['condition'],
     registers: [registry],
   })
 
   const directiveFailures = new Counter({
     name: 'griffdive_directives_failed_total',
-    help: 'Squad directives marked failed in the field, by rule',
+    help: 'Squad directives broken over a finished mission, by rule',
     labelNames: ['condition'],
     registers: [registry],
   })
@@ -688,6 +688,44 @@ export function createRoomMetrics(): RoomMetrics {
   // Every gameplay counter is derived from a (before, after) pair the server
   // already holds: the reducer is the single source of truth for the rules, so
   // the observability layer only reads the two states it produced.
+  // Everything a mission's final report says, read once it can no longer change:
+  // the debrief's numbers and break marks stay editable until the deal. Takes
+  // the state before the closing action, because a failure that owes no forfeit
+  // restarts the operation at once and clears the marks.
+  function observeMission(state: DiveState, report: MissionReport): void {
+    const difficulty = String(state.difficulty)
+    reports.inc({ outcome: report.outcome, difficulty })
+    if (report.outcome === 'success') {
+      missionStars.observe({ difficulty }, report.stars)
+    }
+    if (report.samples) {
+      samplesHaul.observe({ rarity: 'common' }, report.samples.common)
+      samplesHaul.observe({ rarity: 'rare' }, report.samples.rare)
+      samplesHaul.observe({ rarity: 'super' }, report.samples.super)
+    }
+    if (typeof report.timePct === 'number') {
+      reportTimePct.observe(report.timePct)
+    }
+    for (const diver of state.divers) {
+      for (const condition of diver.failedPactIds) {
+        pactFailures.inc({ condition })
+      }
+    }
+    if (state.misfortuneFailed) {
+      directiveFailures.inc({ condition: state.wheel?.misfortuneId ?? 'unknown' })
+    }
+  }
+
+  function observeRisk(state: DiveState): void {
+    for (const diver of activeDivers(state)) {
+      valorAtReport.observe(diverValor(state, diver))
+      // A failure has no loot offer; its forfeit still rolls the same
+      // Valor-capped ceiling, so keep the risk signal comparable.
+      const top = topTierOf(diverOptions(state, diver)) ?? diverRolledCeiling(state, diver)
+      ceilingRolled.inc({ tier: top.toLowerCase() })
+    }
+  }
+
   function recordAction(before: DiveState, after: DiveState, action: EngineAction): void {
     if (before.phase === 'pacts' && after.phase !== 'pacts') {
       for (const diver of activeDivers(after)) {
@@ -748,37 +786,22 @@ export function createRoomMetrics(): RoomMetrics {
         }
         break
       }
-      case 'FAIL_PACT': {
-        pactFailures.inc({ condition: action.pactId })
-        break
-      }
-      case 'FAIL_MISFORTUNE': {
-        directiveFailures.inc({ condition })
-        break
-      }
       case 'REPORT_RESULT': {
-        const difficulty = String(before.difficulty)
-        reports.inc({ outcome: action.outcome, difficulty })
-        if (action.outcome === 'success') {
-          missionStars.observe({ difficulty }, action.stars)
+        // A clear is still being written up at this point; it counts when the
+        // host deals the draft.
+        if (action.outcome === 'failure') {
+          observeMission(before, after.lastReport ?? { outcome: 'failure', stars: 0 })
+          observeRisk(after)
         }
-        if (action.samples) {
-          samplesHaul.observe({ rarity: 'common' }, action.samples.common)
-          samplesHaul.observe({ rarity: 'rare' }, action.samples.rare)
-          samplesHaul.observe({ rarity: 'super' }, action.samples.super)
+        break
+      }
+      case 'DEAL_REWARDS': {
+        if (before.lastReport) {
+          observeMission(before, before.lastReport)
         }
-        if (typeof action.timePct === 'number') {
-          reportTimePct.observe(Math.min(Math.max(action.timePct, 0), 100))
-        }
-        // Valor and the top rolled loot tier are read at the report: offerSeed
-        // lands there, no pact can change anymore, and this is the risk the
-        // mission actually ran on.
-        for (const diver of activeDivers(after)) {
-          valorAtReport.observe(diverValor(after, diver))
-          // A failure has no loot offer; its forfeit still rolls the same
-          // Valor-capped ceiling, so keep the risk signal comparable.
-          const top = topTierOf(diverOptions(after, diver)) ?? diverRolledCeiling(after, diver)
-          ceilingRolled.inc({ tier: top.toLowerCase() })
+        observeRisk(after)
+        if (after.bonusWinnerIds.length > 0) {
+          honorsAwarded.inc()
         }
         break
       }
@@ -828,10 +851,6 @@ export function createRoomMetrics(): RoomMetrics {
       }
       case 'SPIN_BONUS': {
         honorsSpun.inc()
-        break
-      }
-      case 'AWARD_BONUS': {
-        honorsAwarded.inc()
         break
       }
       case 'SET_WARBONDS': {

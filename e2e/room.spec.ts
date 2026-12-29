@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
-import { dismissWarbondIntro, expectJoinerLanded, lockMisfortune } from './helpers'
+import { bankFirst, dismissWarbondIntro, expectJoinerLanded, lockMisfortune, settleDebrief, swearFirst } from './helpers'
 
 async function leaveDive(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Session menu' }).click()
@@ -117,9 +117,9 @@ test('two divers sync one dive; late joiner gets the snapshot', async ({ browser
 
   // Both swear a pact — the dive only starts once the whole squad is in. A hand
   // is local: a teammate locking in syncs the room but must not clear yours.
-  await pageA.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageA)
   await expect(pageA.locator('.condition[aria-pressed="true"]')).toHaveCount(1)
-  await pageB.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageB)
   await pageB.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(pageB.locator('.locked-row')).toBeVisible()
   await expect(pageA.locator('.condition[aria-pressed="true"]')).toHaveCount(1)
@@ -131,25 +131,21 @@ test('two divers sync one dive; late joiner gets the snapshot', async ({ browser
   // Presence: both divers show online dots on the host page.
   await expect(pageA.locator('.dock .seat .lamp.teal')).toHaveCount(2)
 
-  // Rewards: the host reports success, then the squad board shows the other
-  // diver's whole offer with their banked pick lit — and it stays up after
-  // the host banks their own.
+  // Loot: the squad debriefs together, then every dock seat shows what its
+  // diver banked.
   await pageA.getByRole('button', { name: 'Extracted' }).click()
-  await pageA.getByRole('button', { name: 'File report' }).click()
-  await expect(pageB.getByRole('heading', { name: 'Bank one item' })).toBeVisible()
-  await expect(pageB.locator('.squad-pick[aria-label*=": Choosing"]')).toHaveCount(1)
+  await expect(pageB.getByRole('heading', { name: 'Debrief' })).toBeVisible()
+  await settleDebrief(pageA)
+  await expect(pageB.getByRole('heading', { name: 'Bank one' })).toBeVisible()
 
   // A pick is local: a teammate banking syncs the room but must not clear it.
   await pageA.locator('.loot-card').first().click()
   await expect(pageA.locator('.loot-card.selected')).toHaveCount(1)
-  await pageB.locator('.loot-card').first().click()
-  await pageB.getByRole('button', { name: /^Bank / }).click()
+  await bankFirst(pageB)
+  await expect(pageA.locator('.dock').getByRole('img', { name: /^\w+ banked / })).toHaveCount(1)
   await expect(pageA.locator('.loot-card.selected')).toHaveCount(1)
-  await expect(pageA.locator('.squad-pick.done')).toHaveCount(1)
-  await expect(pageA.locator('.squad-pick.done .tile.banked img')).toBeVisible()
-  await pageA.getByRole('button', { name: /^Bank / }).click()
-  await expect(pageA.locator('.squad-pick.done .tile.banked')).toHaveCount(1)
-  await expect(pageB.locator('.squad-pick.done .tile.banked')).toHaveCount(1)
+  await pageA.getByRole('button', { name: 'Bank it' }).click()
+  await expect(pageB.locator('.dock').getByRole('img', { name: /^\w+ banked / })).toHaveCount(2)
 
   // The joiner's home page lists the live dive under Continue → Online.
   const roomCode = pageA.url().slice(-6)
@@ -209,7 +205,7 @@ test('host kicks a stuck diver and the dive continues', async ({ browser }) => {
   await expect(pageB.getByText('You were removed from this dive by the host.')).toBeVisible()
 
   // …and the dive no longer waits on them: the host locks pacts alone.
-  await pageA.locator('.condition:not([disabled])').first().click()
+  await swearFirst(pageA)
   await pageA.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await expect(pageA.getByRole('heading', { name: 'Hold the line' })).toBeVisible()
 

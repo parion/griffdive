@@ -51,7 +51,7 @@ watch(() => props.run, (next, previous) => sound.react(next, previous))
       :aria-pressed="sound.enabled.value"
       @click="toggleSound"
     >
-      <IconSound :on="sound.enabled.value" />
+      <Icon :name="sound.enabled.value ? 'lucide:volume-2' : 'lucide:volume-x'" />
     </button>
     <slot v-if="over" />
     <template v-else>
@@ -112,7 +112,7 @@ watch(() => props.run, (next, previous) => sound.react(next, previous))
   cursor: pointer;
 }
 
-.cabinet-sound svg { width: 22px; height: 22px; }
+.cabinet-sound :deep(svg) { width: 22px; height: 22px; }
 .cabinet-sound:hover { color: var(--text); }
 .cabinet-sound[aria-pressed='true'] { color: var(--gold); }
 

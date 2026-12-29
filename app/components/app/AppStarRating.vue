@@ -97,14 +97,19 @@ function select(value: unknown): void {
 
 .star:hover:not(:disabled) { border-color: var(--khaki); }
 
-.size-lg { gap: 0.5rem; }
+.size-lg { gap: 0; }
 .size-lg .star {
-  width: 4.1rem;
-  height: 4.1rem;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 96px;
+  height: 100%;
+  border: 0;
+  background: none;
 }
+.size-lg .star.filled { filter: drop-shadow(0 0 10px rgba(255, 214, 66, 0.35)); }
 .size-lg .star-glyph {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 100%;
+  height: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -116,7 +121,5 @@ function select(value: unknown): void {
   outline-offset: 2px;
 }
 
-.disabled .star {
-  cursor: not-allowed;
-}
+.disabled .star { cursor: default; }
 </style>

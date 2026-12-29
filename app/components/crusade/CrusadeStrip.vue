@@ -68,13 +68,7 @@ const rows = computed(() => Array.from({ length: 8 }, (_, i) => {
           role="img"
           aria-label="Operation failed — repeat difficulty"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-            aria-hidden="true"
-          ><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <Icon name="lucide:x" />
         </span>
         <span
           v-else
@@ -88,30 +82,20 @@ const rows = computed(() => Array.from({ length: 8 }, (_, i) => {
           />
         </span>
       </template>
-      <svg
+      <Icon
         v-if="r.state === 'cleared'"
+        name="lucide:check"
         class="mark"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="3"
+        :aria-hidden="false"
         aria-label="cleared"
-        role="img"
-      >
-        <path d="M5 12l5 5 9-10" />
-      </svg>
-      <svg
+      />
+      <Icon
         v-else-if="r.state === 'goal'"
+        name="lucide:flag"
         class="mark"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
+        :aria-hidden="false"
         aria-label="goal"
-        role="img"
-      >
-        <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
-      </svg>
+      />
     </div>
   </nav>
 </template>

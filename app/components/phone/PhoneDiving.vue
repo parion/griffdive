@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { missionsPerOperation } from '~~/shared/engine/config'
 import {
   activeMisfortune,
   activeStrain,
   currentMisfortune,
 } from '~~/shared/engine/selectors'
 import type { HeroTranscript } from '~~/shared/engine/hero'
-import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
+import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const props = defineProps<{
   state: DiveState
@@ -17,10 +16,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  report: [payload: MissionReport]
+  extracted: []
+  missionFailed: []
   fail: [playerId: string, pactId: string]
   failDirective: []
-  reporting: [open: boolean]
   beginRedemption: [playerId: string]
   submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
 }>()
@@ -29,7 +28,6 @@ const misfortune = computed(() => activeMisfortune(props.state))
 const directiveSkipped = computed(() =>
   Boolean(currentMisfortune(props.state) && !props.state.misfortuneAccepted))
 const strain = computed(() => activeStrain(props.state))
-const opLength = computed(() => missionsPerOperation(props.state.difficulty))
 const directiveFailed = computed(() => props.state.misfortuneFailed)
 const confirmFail = ref(false)
 
@@ -63,27 +61,10 @@ function toggleFail(): void {
   confirmFail.value = false
   emit('failDirective')
 }
-
-const reportMode = ref<'none' | 'success' | 'failure'>('none')
-
-// The report stays on screen after filing: the phase change unmounts it. Closing
-// it here first would flash the field screen for a frame before the next beat.
-function submit(payload: MissionReport): void {
-  emit('report', payload)
-}
-
-function cancelReport(): void {
-  reportMode.value = 'none'
-}
-
-watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true })
 </script>
 
 <template>
-  <section
-    v-if="reportMode === 'none'"
-    class="phone-field"
-  >
+  <section class="phone-field">
     <header class="head">
       <span class="kick">On mission</span>
       <h1 class="disp title">
@@ -158,40 +139,28 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
       @fail="(diverId, pactId) => emit('fail', diverId, pactId)"
     />
 
-    <div
-      v-if="isHost"
-      class="host-note"
-    >
-      <span class="cap">Host calls the result</span>
-      <p>Extracted or failed, then file the report.</p>
-    </div>
-
     <PhoneActionBar v-if="canControl">
       <template #secondary>
-        <button
-          class="bar-alt red"
-          type="button"
-          @click="reportMode = 'failure'"
-        >
-          Mission failed
-        </button>
+        <AppHoldButton
+          class="fail"
+          tone="red"
+          label="Failed"
+          hint="HOLD"
+          aria-label="Mission failed"
+          @confirm="emit('missionFailed')"
+        />
       </template>
       <template #primary>
         <button
           class="bar-cta cta-sweep"
           type="button"
-          @click="reportMode = 'success'"
+          @click="emit('extracted')"
         >
           <span class="disp">Extracted</span>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            aria-hidden="true"
-          ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          <Icon
+            name="lucide:arrow-right"
+            size="20"
+          />
         </button>
       </template>
     </PhoneActionBar>
@@ -212,18 +181,6 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
       </template>
     </PhoneActionBar>
   </section>
-
-  <MissionReport
-    v-else
-    :state="state"
-    :self-id="selfId"
-    :self="self"
-    :outcome="reportMode"
-    :op-length="opLength"
-    phone
-    @submit="submit"
-    @cancel="cancelReport"
-  />
 </template>
 
 <style scoped>
@@ -288,6 +245,7 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
 .strain-line { display: flex; align-items: center; gap: 7px; color: var(--orange); font-size: var(--fs-sm); }
 .strain-line span { color: var(--muted); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; }
 .sworn { --ledger-pad: 12px; }
-.host-note { display: flex; flex-direction: column; gap: 3px; }
-.host-note p { margin: 0; color: var(--muted); font-size: var(--fs-body); }
+.fail { width: 100%; min-height: 56px; padding: 0 4px; }
+.fail :deep(.hold-label) { font-size: 14px; letter-spacing: 0; }
+.fail :deep(.hold-hint) { letter-spacing: 0; white-space: nowrap; }
 </style>

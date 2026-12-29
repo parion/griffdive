@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { ALL_WARBOND_CODES } from '~~/shared/data/catalog'
-import { MAX_DIFFICULTY } from '~~/shared/engine/config'
+import { missionsPerOperation } from '~~/shared/engine/config'
 import {
   allDiversPicked,
   canRerollRewards,
+  catalogPoolFor,
   diverOptions,
-  draftSummaryFor,
-  optionsLostFor,
-  pactRiskOf,
-  rewardPoolFor,
-  teamRiskOf,
+  diverValor,
+  optionsLostTo,
 } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
@@ -18,7 +16,7 @@ const props = defineProps<{
   selfId: string | null
   self: DiverState | null
   canControl: boolean
-  opLength: number
+  phone?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,59 +26,59 @@ const emit = defineEmits<{
 }>()
 
 const options = computed(() => (props.self ? diverOptions(props.state, props.self) : []))
-
-const rewardPool = computed(() => {
+const pool = computed(() => {
   if (!props.self) {
     return []
   }
   const banned = new Set(props.self.bannedItemIds)
-  return rewardPoolFor(props.self.warbondCodes ?? ALL_WARBOND_CODES, props.state.tierList)
+  return catalogPoolFor(props.self.warbondCodes ?? ALL_WARBOND_CODES, props.state.tierList, props.state.difficulty)
     .filter(item => !banned.has(item.id))
 })
-const ownedIds = computed(() => props.state.personalInventories[props.selfId ?? ''] ?? [])
-
-const squadDrafts = computed(() =>
-  props.state.divers
-    .filter(diver => diver.id !== props.selfId)
-    .map(diver => ({ id: diver.id, name: upperName(diver.name), summary: draftSummaryFor(props.state, diver) })),
-)
-
-const rewardTokens = computed(() => props.self?.rewardTokens ?? 0)
-const canReroll = computed(() =>
-  props.self ? canRerollRewards(props.state, props.self).allowed : false)
-const ready = computed(() => allDiversPicked(props.state))
-const draftResolved = computed(() =>
-  props.self !== null && (props.self.pickedOptionId !== null || props.self.rewardBanned))
-
+const squadmates = computed(() => props.state.divers.filter(diver => diver.id !== props.selfId))
+const waiting = computed(() =>
+  allDiversPicked(props.state) && props.canControl ? '' : waitingLine(props.state, props.selfId))
+// A cleared operation gets its own screen, so the only operation end that
+// settles here is the crusade's last.
 const advanceLabel = computed(() =>
-  props.state.missionInOperation >= props.opLength
-    ? `Complete operation → difficulty ${Math.min(props.state.difficulty + 1, MAX_DIFFICULTY)}`
+  props.state.missionInOperation >= missionsPerOperation(props.state.difficulty)
+    ? 'Finish the crusade'
     : 'Next mission')
-
-const teamRisk = computed(() => teamRiskOf(props.state))
-const pactRisk = computed(() => (props.self ? pactRiskOf(props.self, props.state.difficulty) : 0))
 </script>
 
 <template>
   <RewardDraft
     :options="options"
     :picked-id="self?.pickedOptionId ?? null"
-    :pool="rewardPool"
-    :owned-ids="ownedIds"
-    :options-lost="self ? optionsLostFor(state, self) : 0"
-    :squad-drafts="squadDrafts"
-    :token-count="rewardTokens"
-    :can-reroll="canReroll"
-    :resolved="draftResolved"
-    :stars="state.lastReport?.stars ?? 0"
+    :banned="self?.rewardBanned ?? false"
+    :lost-to="self ? optionsLostTo(state, self) : []"
+    :pool="pool"
+    :owned-ids="state.personalInventories[selfId ?? ''] ?? []"
     :difficulty="state.difficulty"
-    :team-risk="teamRisk"
-    :pact-risk="pactRisk"
-    :ready="ready"
-    :can-control="canControl"
+    :valor="self ? diverValor(state, self) : 0"
+    :token-count="self?.rewardTokens ?? 0"
+    :can-reroll="self ? canRerollRewards(state, self).allowed : false"
+    :waiting="waiting"
     :advance-label="advanceLabel"
+    :phone="phone"
     @pick="(optionId, choiceItemId) => emit('pick', optionId, choiceItemId)"
     @reroll="emit('reroll')"
     @advance="emit('advance')"
-  />
+  >
+    <template #banked>
+      <BraschNote
+        :state="state"
+        :self="self"
+      />
+    </template>
+    <template
+      v-if="squadmates.length"
+      #squad
+    >
+      <SquadOffers
+        :state="state"
+        :divers="squadmates"
+        :phone="phone"
+      />
+    </template>
+  </RewardDraft>
 </template>

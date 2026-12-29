@@ -3,12 +3,11 @@ import type { RevealCue } from '~/utils/rewardReveal'
 
 // Presentation only: the card inside is live from the first frame; this
 // wrapper just stages its entrance. `instant` skips it (a reload onto a
-// resolved draft); `muted` stops the ambient glow once the card is passed over.
+// resolved draft).
 const props = withDefaults(defineProps<{
   cue: RevealCue
   instant?: boolean
-  muted?: boolean
-}>(), { instant: false, muted: false })
+}>(), { instant: false })
 
 const style = computed(() => ({
   '--delay': `${props.cue.start}ms`,
@@ -19,11 +18,16 @@ const style = computed(() => ({
 <template>
   <div
     class="reveal"
-    :class="{ instant, muted }"
+    :class="{ instant }"
     :data-tier="cue.tier"
     :style="style"
   >
     <slot />
+    <span
+      v-if="!instant && cue.tier === 'S+'"
+      class="reveal-beam"
+      aria-hidden="true"
+    />
     <span
       v-if="!instant"
       class="reveal-fx"
@@ -64,6 +68,7 @@ const style = computed(() => ({
 .reveal[data-tier='B'] { --tier: var(--tier-b); }
 .reveal[data-tier='A'] { --tier: var(--tier-a); }
 .reveal[data-tier='S'] { --tier: var(--tier-s); }
+.reveal[data-tier='S+'] { --tier: var(--tier-splus); }
 
 /* Entrances fill backwards only, so once a card lands its own hover, selected
    and faded states own transform, filter and opacity again. */
@@ -76,8 +81,26 @@ const style = computed(() => ({
     jolt 0.36s ease-out var(--impact) backwards,
     glow 3.6s ease-in-out calc(var(--impact) + 1.2s) infinite;
 }
-.reveal.muted[data-tier='S'] { animation: slam 1s var(--delay) backwards, jolt 0.36s ease-out var(--impact) backwards; }
-.reveal.instant[data-tier] { animation: none; }
+/* S+ unfurls: a line of light draws across the slot, the card opens out of it,
+   then Liberty's Cross assembles its own crest off the inherited --delay. */
+.reveal[data-tier='S+'] { animation: glow 5s ease-in-out calc(var(--delay) + 2.6s) infinite; }
+.reveal[data-tier='S+'] :slotted(.loot-card) { animation: unfurl 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--delay) + 0.5s) backwards; }
+.reveal.instant[data-tier],
+.reveal.instant[data-tier] :slotted(.loot-card) { animation: none; }
+.reveal-beam {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 4;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent, var(--tier-s) 18%, var(--tier-splus) 82%, transparent);
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--tier-splus) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: beam 1.4s cubic-bezier(0.65, 0, 0.35, 1) var(--delay) backwards;
+}
 
 /* Overlay layers follow the card's cut so light never spills past a corner. */
 .reveal-fx {
@@ -136,6 +159,16 @@ const style = computed(() => ({
   animation: charge 0.72s linear var(--delay);
 }
 
+@keyframes unfurl {
+  from { clip-path: inset(50% 0); opacity: 0.4; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes beam {
+  0% { scale: 0 1; opacity: 0; }
+  25% { opacity: 1; }
+  55% { scale: 1 1; opacity: 1; }
+  100% { opacity: 0; }
+}
 @keyframes deal {
   from { opacity: 0; translate: 0 24px; }
 }
@@ -189,6 +222,7 @@ const style = computed(() => ({
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-fx,
+  .reveal-beam,
   .reveal-ring,
   .reveal-charge { display: none; }
 }
