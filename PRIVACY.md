@@ -5,7 +5,7 @@ cookies, no analytics and no advertising. This page is a plain-language descript
 the code stores, where, for how long, and how to get rid of it. It is mirrored in the app at
 [`/privacy`](./app/pages/privacy.vue).
 
-_Last updated: 29 October 2026._
+_Last updated: 29 December 2026._
 
 ## What is stored
 
@@ -138,9 +138,9 @@ reposts it by hand.
 
 ## Where it runs
 
-The server runs on **Fly.io** (region `ams`, Amsterdam), which also stores room state and feedback
-notes on its volume and provides the metrics and log store. The feedback board is a second Fly app
-in the same region with its own Postgres database. Fly.io is a sub-processor for that hosting; its
+The server runs on **Fly.io** (region `iad`, Virginia, USA), which also stores room state and
+feedback notes on its volume and provides the metrics and log store. The feedback board is a second
+Fly app in Amsterdam (region `ams`) with its own Postgres database. Fly.io is a sub-processor for that hosting; its
 data processing agreement covers it. **Resend** is the board's only other sub-processor: it sends
 the board's emails and never receives anything from the game. Nothing is served from anywhere else.
 
