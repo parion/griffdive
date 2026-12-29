@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_OWNED_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
+import { CREDIT_SANITIZE_CAP, REWARD_TOKEN_CAP } from './config'
 import { startingItemIds } from './progression'
 import { awaySeatToFree, createLobbyState, forkCrusade, joinDiver, seatingBlocked } from './room'
 import { createDiveState, reduce } from './reducer'
@@ -222,6 +223,44 @@ describe('forkCrusade (personal session saves)', () => {
     expect(forked.frontId).toBe(state.frontId)
   })
 
+  it('carries the owner\'s credits and reward tokens across; leaving divers\' purses stay off caches', () => {
+    let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    state = joinDiver(state, 'p2', 'Two')!
+    state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
+    state = {
+      ...state,
+      divers: state.divers.map(diver => diver.id === 'p1'
+        ? { ...diver, credits: 137, rewardTokens: 2 }
+        : { ...diver, credits: 500, rewardTokens: 3 }),
+      personalInventories: { ...state.personalInventories, p2: [...state.personalInventories.p2!, 'uavrecon'] },
+    }
+
+    const forked = forkCrusade(state, 'p1', 'Griffin')!
+    expect(forked.divers[0]).toMatchObject({ id: 'p1', credits: 137, rewardTokens: 2 })
+    expect(forked.legacyCaches.p2).toEqual({ name: 'Two', itemIds: ['uavrecon'] })
+    expect(forked.personalInventories.p2).toBeUndefined()
+
+    // A returning diver reclaims only their gear, not a purse.
+    const rejoined = joinDiver(forked, 'p2', 'Two')!
+    expect(rejoined.divers.find(diver => diver.id === 'p2')).toMatchObject({ credits: 0, rewardTokens: 0 })
+  })
+
+  it('clamps hostile credits and reward tokens while carrying them across', () => {
+    let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
+    const clamped = forkCrusade({
+      ...state,
+      divers: [{ ...state.divers[0]!, credits: 9_999_999, rewardTokens: 99 }],
+    }, 'p1')!
+    expect(clamped.divers[0]).toMatchObject({ credits: CREDIT_SANITIZE_CAP, rewardTokens: REWARD_TOKEN_CAP })
+
+    const floored = forkCrusade({
+      ...state,
+      divers: [{ ...state.divers[0]!, credits: -500, rewardTokens: Number.NaN }],
+    }, 'p1')!
+    expect(floored.divers[0]).toMatchObject({ credits: 0, rewardTokens: 0 })
+  })
+
   it('carries the setup front plan and its pin into the new session', () => {
     const live = createDiveState({ variant: 'medium', front: 'majorOrder' }, 'p1', 'Griffin', undefined, undefined, { fronts: ['automatons'], live: true })
     const forkedLive = forkCrusade(live, 'p1')!
@@ -270,10 +309,33 @@ describe('forkCrusade (personal session saves)', () => {
     expect(forkCrusade(state, 'p2')!.phase).toBe('pacts')
   })
 
-  it('refuses a complete crusade and malformed wheel states', () => {
+  it('continues an ended crusade where it stopped, keeps the purse, and refuses an achieved one', () => {
+    let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
+    state = {
+      ...state,
+      divers: state.divers.map(diver => ({ ...diver, credits: 137, rewardTokens: 2 })),
+    }
+    const live = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
+    const ended = reduce(live, { type: 'END_DIVE' })
+    expect(ended.phase).toBe('complete')
+    expect(ended.resumePhase).toBe(live.phase)
+
+    const forked = forkCrusade(ended, 'p1')!
+    expect(forked.phase).toBe(live.phase)
+    expect(forked.wheel).toEqual(live.wheel)
+    expect(forked.divers[0]).toMatchObject({ credits: 137, rewardTokens: 2 })
+    expect(forked.resumePhase).toBeUndefined()
+
+    // An older ended save carries no resumePhase: derive a safe phase.
+    const legacy = forkCrusade({ ...live, phase: 'complete' }, 'p1')!
+    expect(legacy.phase).toBe(live.phase)
+
+    expect(forkCrusade({ ...ended, achieved: true }, 'p1')).toBeNull()
+  })
+
+  it('refuses malformed wheel states', () => {
     let state = createDiveState({ variant: 'medium' }, 'p1', 'Griffin')
     state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
-    expect(forkCrusade({ ...state, phase: 'complete' })).toBeNull()
     expect(forkCrusade({ ...state, wheel: null })).toBeNull()
     expect(forkCrusade({ ...state, frontId: null })).toBeNull()
     expect(forkCrusade({ ...state, divers: [] })!.phase).toBe('lobby')

@@ -12,9 +12,10 @@ const props = defineProps<{
   crusadeLabel: string
   mode: 'local' | 'room'
   slotName: string
+  canContinue?: boolean
 }>()
 
-const emit = defineEmits<{ abandonSlot: [] }>()
+const emit = defineEmits<{ continue: [], abandonSlot: [] }>()
 
 const BEST_GEAR_SHOWN = 4
 
@@ -197,12 +198,26 @@ onMounted(() => {
             class="fin-actions rise"
             aria-label="Next"
           >
+            <button
+              v-if="canContinue"
+              type="button"
+              class="btn primary cut cta-sweep fin-next"
+              @click="emit('continue')"
+            >
+              <span class="disp">Continue crusade</span>
+              <Icon
+                name="lucide:arrow-right"
+                size="22"
+              />
+            </button>
             <NuxtLink
               to="/"
-              class="btn primary cut cta-sweep fin-next"
+              class="btn"
+              :class="canContinue ? 'fin-back' : 'primary cut cta-sweep fin-next'"
             >
-              <span class="disp">Back to bridge</span>
+              <span :class="{ disp: !canContinue }">Back to bridge</span>
               <Icon
+                v-if="!canContinue"
                 name="lucide:arrow-right"
                 size="22"
               />
@@ -652,6 +667,7 @@ onMounted(() => {
 }
 .fin-next:hover { text-decoration: none; }
 .fin-next .disp { font-size: 18px; }
+.fin-back,
 .fin-delete,
 .fin-endless {
   display: inline-flex;
@@ -664,6 +680,7 @@ onMounted(() => {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+.fin-back:hover { text-decoration: none; }
 .fin-delete:hover { color: var(--red); border-color: var(--red); }
 .fin-endless { border-style: dashed; }
 .fin-endless:disabled { opacity: 0.5; cursor: not-allowed; }

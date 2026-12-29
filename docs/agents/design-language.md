@@ -543,8 +543,9 @@ slanted or marqueed, and "Griffdive achieved" appears once, as the kicker.
   **"Freedom / was / earned."** for an achieved run, **"Service / is / recorded."** for an ended one
   (khaki, not gold). A one-line lede names the squad and the climb ("… climbed from Medium to Super
   Helldive in 24 missions"). The Ministry notice sits under it as an edged note: **File closed**
-  on an ended run; an achieved run carries no notice. Actions: Back to bridge (primary), Delete save (local saves), the locked
-  Endless teaser (achieved only).
+  on an ended run; an achieved run carries no notice. Actions: on an ended run **Continue crusade**
+  (primary — reopens the session where it stopped) with Back to bridge beside it; on an achieved run
+  Back to bridge (primary). Delete save on local saves, the locked Endless teaser (achieved only).
 - **Summit** — where the Bridge shows its wheel: the in-game emblem of the last difficulty slams in
   over two counter-rotating ray fields and a breathing halo, with embers rising on an achieved run.
   Under the number and name, the climb is a 3→10 **staircase**: steps fill in turn, each underlined

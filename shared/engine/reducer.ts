@@ -4,7 +4,7 @@ import { heroReplay } from './hero'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
 import { pactConflictsWith, pactSubsumedBy } from './pacts'
-import { createLobbyState, joinDiver, resolveFrontPlan } from './room'
+import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
 import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
@@ -680,6 +680,17 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       return commit(state, { phase: 'diving', lastReport: null }, action)
     }
 
+    case 'RESUME_CRUSADE': {
+      // Ending a crusade closes the session, not the run: any seated diver can
+      // reopen the ended state where END_DIVE stopped it. Achieved runs stay
+      // complete (endless mode is post-v1).
+      if (state.phase !== 'complete' || state.achieved) {
+        return state
+      }
+      const { resumePhase: _resumePhase, ...resumed } = state
+      return settleForfeit(commit(resumed, { phase: resumablePhase(state) }, action))
+    }
+
     case 'FORFEIT_ITEM': {
       if (state.phase !== 'forfeit') {
         return state
@@ -936,7 +947,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (state.phase === 'complete') {
         return state
       }
-      return commit(state, { phase: 'complete' }, action)
+      return commit(state, { phase: 'complete', resumePhase: state.phase }, action)
     }
 
     case 'KICK_DIVER': {
