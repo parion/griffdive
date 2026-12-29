@@ -48,6 +48,10 @@ const landed = ref(false)
 const present = computed(() => props.state.divers.filter(diver => !diver.away))
 const namable = computed(() => props.isHost && landed.value && present.value.length > 1)
 
+const hint = computed(() => props.isHost && due.value && present.value.length > 1
+  ? 'Tap whoever leads this stat for a reward token.'
+  : 'Whoever leads the stat earns a reward token.')
+
 function named(diverId: string): boolean {
   return landed.value && props.state.bonusWinnerIds.includes(diverId)
 }
@@ -61,10 +65,12 @@ function toggle(diverId: string): void {
 </script>
 
 <template>
-  <section
+  <DebriefPanel
     class="honors"
     :class="{ phone }"
-    aria-label="Squad Honors"
+    title="Squad Honors"
+    :hint="hint"
+    :phone="phone"
   >
     <!-- Kept mounted while hidden: dropping a star and putting it back must
            not replay a reel that already landed. -->
@@ -105,28 +111,28 @@ function toggle(diverId: string): void {
         >+1</span>
       </button>
     </div>
-  </section>
+  </DebriefPanel>
 </template>
 
 <style scoped>
 .off {
   display: grid;
   align-items: center;
-  height: 108px;
+  flex: 1 0 44px;
   margin: 0;
-  padding: 0 20px;
+  padding: 0 16px;
   background: rgba(0, 0, 0, 0.32);
   color: var(--dim);
   font-size: 18px;
 }
-.names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .name {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  height: 52px;
+  height: 44px;
   padding: 0 6px;
   border: 0;
   background: var(--raised);
@@ -157,9 +163,9 @@ function toggle(diverId: string): void {
 }
 @keyframes token-in { from { scale: 0.3; opacity: 0; } }
 
-.phone .off { height: 44px; padding: 0 12px; font-size: 13px; }
-.phone .names { gap: 4px; margin-top: 4px; }
-.phone .name { height: 44px; font-size: 12px; }
+.phone .off { padding: 0 12px; font-size: 13px; }
+.phone .names { gap: 4px; }
+.phone .name { font-size: 12px; }
 /* Four names on a phone leave no room for the token; the gold key says it. */
 .phone .token { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .phone .name { position: relative; }

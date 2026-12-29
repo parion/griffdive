@@ -95,7 +95,7 @@ function back(): void {
         :phone="phone"
         @edit="edit"
       />
-      <div>
+      <div class="side">
         <DebriefHonors
           :state="view"
           :is-host="canControl"
@@ -132,11 +132,13 @@ function back(): void {
 .cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(28px, 5cqi, 64px);
-  margin: clamp(12px, 3.4vh, 40px) 0 16px;
+  gap: 12px;
+  align-items: start;
+  margin: clamp(10px, 2.4vh, 32px) 0 14px;
 }
-.cols.phone { grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
-@media (min-height: 740px) {
-  .cols.phone { gap: 10px; margin-top: 6px; }
-}
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 100%; }
+/* With little to check, honors takes the slack so both columns end level. */
+.side > :first-child { flex: 1; }
+.cols.phone { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.phone .side { gap: 8px; }
 </style>

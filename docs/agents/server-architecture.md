@@ -56,9 +56,10 @@ app/
                    and the lobby, CrusadeLadder — the 3→10 ladder, CrusadeStrip),
                    kit/ (KitPanel — the lean Kit, KitStarting — the issued starting kit,
                    KitSection/KitTile/KitSnapshot/KitReveal),
-                   debrief/ (DebriefStage — the live, squad-wide debrief; DebriefReport,
-                   DebriefSample, DebriefCount and DebriefField — stars, sample sliders, time, the
-                   typed number; DebriefHonors, DebriefStats),
+                   debrief/ (DebriefStage — the live, squad-wide debrief; DebriefPanel — the
+                   titled box around each job; DebriefReport, DebriefSlider and DebriefField —
+                   stars, the sample and time sliders, the typed number; DebriefHonors,
+                   DebriefStats),
                    climb/ (ClimbCleared — the operation-end verdict),
                    honors/ (HonorsReel), reward/ (RewardDraft, RewardCard, RewardReveal,
                    RewardDiversChoicePicker), liberty-cross/ (LibertyCrossEmblem),

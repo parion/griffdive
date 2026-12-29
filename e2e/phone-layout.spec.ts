@@ -73,7 +73,7 @@ test('phone: every debrief control fits a finger, and the numbers type', async (
 
   await expect(page.locator('.debrief')).toBeVisible()
   // The number's tap target is its whole label, so the field itself is left out.
-  const targets = await page.locator('.debrief button, .debrief label').evaluateAll(nodes => nodes.map((node) => {
+  const targets = await page.locator('.debrief button, .debrief label, .debrief .tube').evaluateAll(nodes => nodes.map((node) => {
     const { width, height } = node.getBoundingClientRect()
     return { name: node.getAttribute('aria-label') ?? node.textContent, width, height }
   }))
@@ -83,9 +83,11 @@ test('phone: every debrief control fits a finger, and the numbers type', async (
     expect(target.height, `${target.name} height`).toBeGreaterThanOrEqual(44)
   }
 
-  await page.getByRole('button', { name: 'Raise Time left, percent' }).tap()
+  // The time slides like the samples: a tap at the end of its tube is a full clock.
   const time = page.getByLabel('Time left, percent', { exact: true })
-  await expect(time).toHaveValue('5')
+  const tube = (await page.locator('.debrief .tube').last().boundingBox())!
+  await page.touchscreen.tap(tube.x + tube.width - 2, tube.y + tube.height / 2)
+  await expect(time).toHaveValue('100')
   const face = (await page.locator('.debrief label').first().boundingBox())!
   await page.touchscreen.tap(face.x + 6, face.y + 6)
   await page.keyboard.type('14')

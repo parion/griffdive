@@ -762,7 +762,8 @@ The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — t
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every
 sample pickup, so a squad can bring home more than the map spawned; the regular spawn table alone
 would make those hauls unreportable. The filed count remains honor-system: the engine only clamps it
-to a non-negative integer.
+to a non-negative integer. The debrief's sliders run only to the spawn count, for finer control; a
+higher haul is typed.
 
 **Brasch's Bargains opens once the squad has completed an operation**, then stays open between
 missions in every phase from `spin` to `rewards`. Credits bank from the first mission, so the first

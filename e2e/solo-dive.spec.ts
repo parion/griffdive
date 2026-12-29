@@ -102,27 +102,41 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Squad Honors need 3 stars')
   await page.getByRole('radio', { name: '3 stars' }).click()
 
-  // Samples slide or type. Medium spawns at most 18 commons; the Sample Scanner
-  // can double pickups, so a typed count tops out at 36.
+  // Samples slide or type. Medium spawns 18 commons, which fills the tube; the
+  // Sample Scanner can double pickups, so a typed count tops out at 36.
   const common = page.getByLabel('Common samples', { exact: true })
   await common.fill('90')
   await common.press('Enter')
   await expect(common).toHaveValue('36')
-  await common.fill('11')
+  // Past the full tube the slider leaves the real count alone, then steps down from it.
   const slider = page.getByRole('slider', { name: 'Common samples slider' })
+  await expect(slider).toHaveAttribute('aria-valuetext', '36')
+  await expect(slider).toHaveAttribute('aria-valuemax', '18')
+  await slider.click()
+  await slider.press('ArrowUp')
+  await expect(common).toHaveValue('36')
+  await slider.press('ArrowDown')
+  await expect(common).toHaveValue('35')
+  await common.fill('11')
   await slider.press('ArrowUp')
   await expect(common).toHaveValue('12')
-  // Dragged to the top it holds the ceiling, and to the bottom nothing.
+  // Dragged to the top it holds what the map spawns, and to the bottom nothing.
   const tube = (await page.locator('.debrief .tube').first().boundingBox())!
   await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height / 2)
   await page.mouse.down()
   await page.mouse.move(tube.x + tube.width / 2, tube.y - 10, { steps: 4 })
-  await expect(common).toHaveValue('36')
+  await expect(common).toHaveValue('18')
   await page.mouse.move(tube.x + tube.width / 2, tube.y + tube.height + 10, { steps: 4 })
   await page.mouse.up()
   await expect(common).toHaveValue('0')
   await common.fill('12')
-  await page.getByLabel('Time left, percent', { exact: true }).fill('60')
+  // Medium has no rares: the slot says so instead of offering a slider.
+  await expect(page.getByRole('img', { name: 'Rare samples: none on this difficulty' })).toBeVisible()
+  const time = page.getByLabel('Time left, percent', { exact: true })
+  await time.fill('59')
+  await page.getByRole('slider', { name: 'Time left, percent slider' }).press('ArrowUp')
+  await expect(time).toHaveValue('60')
+  await expect(page.getByRole('region', { name: 'Rule check' })).toContainText(/No rules to check|counts as kept/)
   await expect(page.locator('.debrief').getByRole('img', { name: 'plus 9 credits' })).toBeVisible()
   await settleDebrief(page)
 
