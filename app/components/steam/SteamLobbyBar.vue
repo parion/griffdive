@@ -94,7 +94,10 @@ onMounted(() => {
   >
     <div class="steam-bar-inner">
       <div class="steam-id">
-        <IconSteam class="steam-glyph" />
+        <Icon
+          name="simple-icons:steam"
+          class="steam-glyph"
+        />
         <h2
           :id="titleId"
           class="lbl steam-lbl"
@@ -110,19 +113,18 @@ onMounted(() => {
           :href="steam.link"
           rel="noopener"
         >
-          <IconSteam class="join-glyph" />
+          <Icon
+            name="simple-icons:steam"
+            class="join-glyph"
+          />
           <span class="join-text">
             <span class="join-label">Join Lobby</span>
             <span class="join-sub">Steam link</span>
           </span>
-          <svg
+          <Icon
+            name="lucide:arrow-up-right"
             class="join-arrow"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            aria-hidden="true"
-          ><path d="M7 17L17 7M9 7h8v8" /></svg>
+          />
         </a>
         <div class="steam-actions">
           <button
@@ -205,13 +207,7 @@ onMounted(() => {
         aria-label="Close Steam lobby"
         @click="emit('close')"
       >
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"
-        ><path d="M3 3l10 10M13 3L3 13" /></svg>
+        <Icon name="lucide:x" />
       </button>
     </div>
   </section>

@@ -91,7 +91,10 @@ watch(() => props.purchases, (next, previous) => {
         class="card-veil"
         :class="{ stamp: status === 'bought', notice: status === 'locked' || status === 'heldBack' }"
       >
-        <IconClock v-if="status === 'locked' || status === 'heldBack'" />
+        <Icon
+          v-if="status === 'locked' || status === 'heldBack'"
+          name="lucide:clock"
+        />
         {{ statusWord }}
       </span>
 

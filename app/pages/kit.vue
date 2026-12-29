@@ -1008,15 +1008,10 @@ onBeforeUnmount(() => {
               class="disp"
               style="font-size: 14px"
             >File report</span>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              aria-hidden="true"
-            ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <Icon
+              name="lucide:arrow-right"
+              size="18"
+            />
           </button><span class="cap"><b>Primary</b> · cut</span>
         </div>
         <div class="cell">
@@ -1034,15 +1029,10 @@ onBeforeUnmount(() => {
             style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-color: #FF4B3E; color: #FF4B3E"
             type="button"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            ><path d="M6 3h12v14l-6 4-6-4zM3 3l18 18" /></svg><span style="font-size: 12px; font-weight: 700; letter-spacing: .14em">MARK BROKEN</span>
+            <Icon
+              name="lucide:bookmark-x"
+              size="18"
+            /><span style="font-size: 12px; font-weight: 700; letter-spacing: .14em">MARK BROKEN</span>
           </button><span class="cap"><b>Danger</b> · outline</span>
         </div>
         <div class="cell">
@@ -1066,20 +1056,10 @@ onBeforeUnmount(() => {
               style="width: 44px; height: 44px; display: grid; place-items: center; border-color: #2C3022"
               type="button"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              ><rect
-                x="8"
-                y="8"
-                width="12"
-                height="12"
-              /><path d="M16 8V4H4v12h4" /></svg>
+              <Icon
+                name="lucide:copy"
+                size="18"
+              />
             </button>
             <span
               aria-hidden="true"
@@ -1373,15 +1353,14 @@ onBeforeUnmount(() => {
                     style="font-size: 15px; white-space: nowrap"
                     :style="{ color: t.nameC }"
                   >{{ t.name }}</span>
-                  <svg
+                  <Icon
                     v-if="t.host"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="#FFD642"
-                    role="img"
+                    name="lucide:crown"
+                    size="13"
+                    style="color: #FFD642"
+                    :aria-hidden="false"
                     aria-label="host"
-                  ><path d="M3 18h18v2H3zM4 16l2-9 4 4 2-6 2 6 4-4 2 9z" /></svg>
+                  />
                   <span
                     v-if="t.you"
                     style="margin-left: auto; padding: 1px 5px; border: 1px solid #FFD642; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #FFD642"
@@ -1424,17 +1403,13 @@ onBeforeUnmount(() => {
                 <span
                   class="disp"
                   style="font-size: 22px"
-                >6</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em">EXTREME</span><svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#B8B08D"
-                  stroke-width="3"
-                  role="img"
+                >6</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em">EXTREME</span><Icon
+                  name="lucide:check"
+                  size="14"
+                  :aria-hidden="false"
                   aria-label="cleared"
-                  style="margin-left: auto; align-self: center"
-                ><path d="M5 12l5 5 9-10" /></svg>
+                  style="margin-left: auto; align-self: center; color: #B8B08D"
+                />
               </div>
               <span style="display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; color: #6FBF73; border: 1px solid #6FBF73">B</span>
             </div>
@@ -1474,17 +1449,13 @@ onBeforeUnmount(() => {
                 <span
                   class="disp"
                   style="font-size: 22px"
-                >10</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; white-space: nowrap">SUPER HELLDIVE</span><svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#9A9B82"
-                  stroke-width="2"
-                  role="img"
+                >10</span><span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; white-space: nowrap">SUPER HELLDIVE</span><Icon
+                  name="lucide:flag"
+                  size="14"
+                  :aria-hidden="false"
                   aria-label="goal"
-                  style="margin-left: auto; align-self: center"
-                ><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+                  style="margin-left: auto; align-self: center; color: #9A9B82"
+                />
               </div>
               <span style="display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; color: #4AD7C8; border: 1px solid #4AD7C8; opacity: .55">A</span>
             </div>
@@ -1808,15 +1779,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><path d="M3 7l9-4 9 4v10l-9 4-9-4z" /><path d="M3 7l9 4 9-4M12 11v10" /></svg>
+                <Icon
+                  name="lucide:box"
+                  size="20"
+                />
               </button>
               <button
                 class="icon-btn"
@@ -1824,15 +1790,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></svg>
+                <Icon
+                  name="lucide:book-open"
+                  size="20"
+                />
               </button>
               <button
                 class="icon-btn"
@@ -1840,19 +1801,10 @@ onBeforeUnmount(() => {
                 style="width: 44px; height: 44px; display: grid; place-items: center"
                 type="button"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  aria-hidden="true"
-                ><circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14" /><path d="M12 17.5v.01" /></svg>
+                <Icon
+                  name="lucide:circle-question-mark"
+                  size="20"
+                />
               </button>
             </div>
           </div>
@@ -2250,16 +2202,11 @@ onBeforeUnmount(() => {
                 style="position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; display: grid; place-items: center; color: #141410"
                 :style="{ background: warbonds[warbond.code] ? '#FFD642' : 'rgba(11,12,9,.82)', border: `1px solid ${warbonds[warbond.code] ? '#FFD642' : '#85876F'}` }"
               >
-                <svg
+                <Icon
                   v-if="warbonds[warbond.code]"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.4"
-                  aria-hidden="true"
-                ><path d="M5 12l5 5 9-10" /></svg>
+                  name="lucide:check"
+                  size="12"
+                />
               </span>
               <span class="wb-kit">
                 <span

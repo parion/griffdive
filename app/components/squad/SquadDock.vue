@@ -143,29 +143,10 @@ function kick(diverId: string): void {
               type="button"
               :aria-label="`Manage ${diver.name}`"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="5"
-                  cy="12"
-                  r="1.8"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="1.8"
-                />
-                <circle
-                  cx="19"
-                  cy="12"
-                  r="1.8"
-                />
-              </svg>
+              <Icon
+                name="lucide:ellipsis"
+                size="18"
+              />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuPortal>
@@ -211,16 +192,12 @@ function kick(diverId: string): void {
         aria-label="Join Game"
         title="Join Game"
       >
-        <IconSteam />
+        <Icon name="simple-icons:steam" />
         <span class="link-label">Join Game</span>
-        <svg
+        <Icon
+          name="lucide:arrow-up-right"
           class="join-arrow"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          aria-hidden="true"
-        ><path d="M7 17L17 7M9 7h8v8" /></svg>
+        />
       </a>
       <button
         v-else-if="mode === 'room' && isHost"
@@ -233,7 +210,7 @@ function kick(diverId: string): void {
         :aria-controls="steamPanelOpen ? 'steam-lobby-bar' : undefined"
         @click="emit('openSteam')"
       >
-        <IconSteam />
+        <Icon name="simple-icons:steam" />
         <span class="link-label">Steam lobby</span>
       </button>
       <button
@@ -245,23 +222,10 @@ function kick(diverId: string): void {
       >
         <span class="code">{{ roomCode }}</span>
         <span class="link-label">Invite</span>
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
-        >
-          <rect
-            x="5"
-            y="5"
-            width="9"
-            height="9"
-          />
-          <path d="M11 5V2H2v9h3" />
-        </svg>
+        <Icon
+          name="lucide:copy"
+          size="14"
+        />
       </button>
     </div>
   </footer>

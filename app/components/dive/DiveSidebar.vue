@@ -111,17 +111,10 @@ onClickOutside(root, () => {
             @click="panel = null"
           >
             Hide
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              aria-hidden="true"
-            ><path
-              :d="sheet ? 'M2 4l4 4 4-4' : 'M4 2l4 4-4 4'"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            /></svg>
+            <Icon
+              :name="sheet ? 'lucide:chevron-down' : 'lucide:chevron-right'"
+              size="14"
+            />
           </button>
         </header>
         <p class="side-desc">
@@ -151,7 +144,7 @@ onClickOutside(root, () => {
         :aria-expanded="panel === 'kit'"
         @click="toggle('kit')"
       >
-        <span class="tab-top"><IconKit /></span>
+        <span class="tab-top"><Icon name="lucide:layout-grid" /></span>
         <span class="tab-word">Kit</span>
       </button>
       <button
@@ -161,7 +154,7 @@ onClickOutside(root, () => {
         :aria-expanded="panel === 'codex'"
         @click="toggle('codex')"
       >
-        <span class="tab-top"><IconBook /></span>
+        <span class="tab-top"><Icon name="lucide:book-open" /></span>
         <span class="tab-word">Armory</span>
       </button>
       <button

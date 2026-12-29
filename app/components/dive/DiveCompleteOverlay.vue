@@ -147,15 +147,10 @@ onMounted(() => {
         :aria-label="achieved ? 'Replay the victory reveal' : 'Replay the final record'"
         @click="replay"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"
-        ><path d="M4 12a8 8 0 1 0 2.3-5.7" /><path d="M4 4v4h4" /></svg>
+        <Icon
+          name="lucide:rotate-ccw"
+          size="20"
+        />
       </button>
     </header>
 
@@ -207,15 +202,10 @@ onMounted(() => {
               class="btn primary cut cta-sweep fin-next"
             >
               <span class="disp">Back to bridge</span>
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                aria-hidden="true"
-              ><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <Icon
+                name="lucide:arrow-right"
+                size="22"
+              />
             </NuxtLink>
             <button
               v-if="mode === 'local'"
@@ -232,20 +222,10 @@ onMounted(() => {
               disabled
               aria-label="Continue in endless mode, locked until after v1"
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.9"
-                aria-hidden="true"
-              ><rect
-                x="5"
-                y="11"
-                width="14"
-                height="10"
-              /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+              <Icon
+                name="lucide:lock"
+                size="15"
+              />
               Endless · after v1
             </button>
           </nav>

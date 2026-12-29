@@ -470,15 +470,10 @@ const facts = [
         class="btn primary cut close-cta cta-sweep"
       >
         <span class="disp">Suit up</span>
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.6"
-          aria-hidden="true"
-        ><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+        <Icon
+          name="lucide:arrow-up"
+          size="18"
+        />
       </a>
     </section>
 
