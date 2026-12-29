@@ -829,6 +829,16 @@ place of the buy button and nothing on it to press, while phases with no deal sh
 - **A bought kind waits for the next operation:** the purchase's kind joins `bargain.boughtKinds` and
   that slot stays on the shelf empty, as `heldBack`, until a new operation begins (a failure restart keeps it). Stratagems
   are one kind, so buying one holds back both stratagem slots.
+- **Pins:** while the shop is open a diver may spend `BARGAIN_PIN_COST` (1) reward token to
+  **pin** a shelf item (`PIN_ITEM`, self-service) — so an expensive one can be saved for. It holds
+  its slot through every restock, operations and failure restarts included, at the usual price and
+  the usual one-buy limit. A slot locked by this mission's buy can still be pinned; a bought or empty
+  one can't. Pinning never reshuffles the rest of the shelf. A pinned item whose kind is held back
+  stays on show but waits like any other. The pin ends when the item joins the diver's kit (bought,
+  or won elsewhere — no refund), is banned, or is unpinned (`UNPIN_ITEM`, no refund). If the diver
+  un-declares its warbond the slot rolls normally until they declare it again. Pins are stored in
+  `DiverState.bargain.pins` (slot id → item id; optional and additive, so no schema bump) and, unlike
+  tokens, survive a forked session.
 - **Soft:** buying never gates any phase. A diver who can't buy sees each card greyed out with its
   price in red, or the engine's reason if it isn't credits (`canBuyItem`).
 
@@ -946,7 +956,7 @@ still-seated winner **one flexible reward token** (capped at `REWARD_TOKEN_CAP`,
 final report still qualifies. When only one diver can win (solo, or a squad where everyone else has
 stepped away) the spin names them.
 
-A token is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
+A token buys a shelf **pin** in Brasch's Bargains (see Pins) or is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
 diver's own offer. A reroll must move (a seed that re-derives the same offer is refused, mirroring
 `REROLL_WHEEL`), and the single offer stream turns both the rolled faces and the items. **Ban**
 (`BAN_REWARDS`) remains in the engine for older sessions and saves, but the lit-pass UI no longer

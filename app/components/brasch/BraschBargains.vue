@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { DrawerClose, DrawerTitle } from 'reka-ui'
+import { BARGAIN_PIN_COST } from '~~/shared/engine/config'
 import { itemPrice } from '~~/shared/engine/rewards'
-import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem } from '~~/shared/engine/selectors'
+import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem } from '~~/shared/engine/selectors'
+import type { BargainShelfSlot } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 // Brasch's Bargains: a counter that rises from the bottom of the screen, in the
-// loot stage's grammar. Tap a card, then the one button buys it. Closed, the same
+// loot stage's grammar. Tap a card or its pin, then the one button spends. Closed, the same
 // shelf sits dark behind a grille and the button's place says why. Every verdict
 // and price is the engine's.
 const props = defineProps<{
@@ -13,11 +15,12 @@ const props = defineProps<{
   self: DiverState | null
 }>()
 
-const emit = defineEmits<{ buy: [itemId: string], openPack: [] }>()
+const emit = defineEmits<{ buy: [itemId: string], openPack: [], pin: [itemId: string], unpin: [itemId: string] }>()
 
 const { bargainsOpen, closeBargains } = useDrawers()
 
 const credits = computed(() => props.self?.credits ?? 0)
+const tokens = computed(() => props.self?.rewardTokens ?? 0)
 const closed = computed(() => bargainsClosedReason(props.state))
 const shelf = computed(() => (props.self ? bargainShelfFor(props.state, props.self) : []))
 // A deal is dealt at launch (and to every joiner); the lobby and old saves can
@@ -34,21 +37,39 @@ const packOpen = ref(false)
 const packInstant = ref(false)
 const pendingPack = ref(false)
 
-// One pick at a time, shelf or pack. A pick the engine no longer allows is no pick.
+// One pick at a time: a card to buy, or its pin to hold it. A pick the engine no
+// longer allows is no pick.
 const PACK = 'pack'
 const pickedId = ref<string | null>(null)
+const pinning = ref(false)
 const pick = computed(() => {
   if (pickedId.value === PACK) {
     return pack.value && packVerdict.value.allowed ? { verb: 'Open', price: pack.value.price, itemId: null } : null
   }
-  const item = shelf.value.find(entry => entry.slotId === pickedId.value)?.item
-  return item && verdict(pickedId.value!).allowed ? { verb: 'Buy', price: itemPrice(item), itemId: item.id } : null
+  const entry = shelf.value.find(slot => slot.slotId === pickedId.value)
+  if (!entry?.item) {
+    return null
+  }
+  const itemId = entry.item.id
+  if (pinning.value) {
+    if (!canTogglePin(entry)) {
+      return null
+    }
+    // The button carries the terms: pinning costs a token, unpinning never returns it.
+    return entry.pinned
+      ? { verb: 'Unpin · no refund', price: null, itemId }
+      : { verb: `Pin · ${BARGAIN_PIN_COST} of ${tokens.value} token${tokens.value === 1 ? '' : 's'}`, price: null, itemId }
+  }
+  return verdict(entry.slotId).allowed ? { verb: 'Buy', price: itemPrice(entry.item), itemId } : null
 })
 const anyForSale = computed(() => packVerdict.value.allowed || shelf.value.some(entry => verdict(entry.slotId).allowed))
 // What stands where the button would be when there is nothing to press.
 const standing = computed(() => {
   if (closed.value) {
     return closed.value
+  }
+  if (pick.value) {
+    return ''
   }
   if (!hasDeal.value) {
     return 'Shelf not dealt yet'
@@ -94,21 +115,32 @@ function showPack(instant: boolean): void {
   packOpen.value = true
 }
 
-function toggle(id: string): void {
-  pickedId.value = pickedId.value === id ? null : id
+function toggle(id: string, pin = false): void {
+  pickedId.value = pickedId.value === id && pinning.value === pin ? null : id
+  pinning.value = pin
 }
 
 const shelfEl = useTemplateRef<HTMLElement>('shelfEl')
 
 // Spending drops the pick, so a second press can never buy twice. The button
 // goes with it, so focus moves to the shelf rather than out of the sheet.
-function buy(): void {
+function spend(): void {
   if (!pick.value) {
     return
   }
   const { itemId } = pick.value
+  const pinned = shelf.value.find(entry => entry.slotId === pickedId.value)?.pinned
   pickedId.value = null
   shelfEl.value?.focus()
+  if (itemId && pinning.value) {
+    if (pinned) {
+      emit('unpin', itemId)
+    }
+    else {
+      emit('pin', itemId)
+    }
+    return
+  }
   if (itemId) {
     emit('buy', itemId)
     return
@@ -135,6 +167,14 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
     return { allowed: false, reason: null }
   }
   return canBuyItem(props.state, props.self, slot.item.id)
+}
+
+function canTogglePin({ item, pinned }: BargainShelfSlot): boolean {
+  if (!props.self || !item) {
+    return false
+  }
+  const rule = pinned ? canUnpinItem : canPinItem
+  return rule(props.state, props.self, item.id).allowed
 }
 </script>
 
@@ -186,9 +226,12 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
             :style="{ '--i': index }"
             :entry="entry"
             :verdict="verdict(entry.slotId)"
-            :selected="pick !== null && pickedId === entry.slotId"
+            :selected="pick !== null && pickedId === entry.slotId && !pinning"
+            :can-pin="canTogglePin(entry)"
+            :arming="pick !== null && pickedId === entry.slotId && pinning"
             :shut="Boolean(closed)"
             @choose="toggle(entry.slotId)"
+            @pin="toggle(entry.slotId, true)"
           />
           <BraschArmorPack
             v-if="pack"
@@ -219,12 +262,15 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
         label="Pick one"
         :locked="!pick"
         :waiting="standing"
-        @go="buy"
+        @go="spend"
       >
         <span
           v-if="pick"
           class="buy"
-        >{{ pick.verb }} <CreditAmount :value="pick.price" /></span>
+        >{{ pick.verb }} <CreditAmount
+          v-if="pick.price !== null"
+          :value="pick.price"
+        /></span>
       </DiveFoot>
     </template>
   </AppDrawer>

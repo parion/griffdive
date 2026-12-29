@@ -1,12 +1,12 @@
 import { DEFAULT_OWNED_WARBOND_CODES } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
-import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
+import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, BARGAIN_PIN_COST, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
 import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf } from './selectors'
 import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -763,6 +763,35 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         [diver.id]: [...(state.personalInventories[diver.id] ?? []), item.id],
       }
       return commit(state, { divers, personalInventories }, action)
+    }
+
+    case 'PIN_ITEM':
+    case 'UNPIN_ITEM': {
+      const diver = state.divers.find(candidate => candidate.id === action.playerId)
+      if (!diver?.bargain) {
+        return state
+      }
+      const pinning = action.type === 'PIN_ITEM'
+      const verdict = pinning
+        ? canPinItem(state, diver, action.itemId)
+        : canUnpinItem(state, diver, action.itemId)
+      if (!verdict.allowed) {
+        return state
+      }
+      const slotId = bargainShelfFor(state, diver).find(slot => slot.item?.id === action.itemId)!.slotId
+      const pins = pinning
+        ? { ...diver.bargain.pins, [slotId]: action.itemId }
+        : Object.fromEntries(Object.entries(diver.bargain.pins ?? {}).filter(([slot]) => slot !== slotId))
+      const divers = state.divers.map(candidate =>
+        candidate.id === diver.id
+          ? {
+              ...candidate,
+              rewardTokens: candidate.rewardTokens - (pinning ? BARGAIN_PIN_COST : 0),
+              bargain: { ...diver.bargain!, pins },
+            }
+          : candidate,
+      )
+      return commit(state, { divers }, action)
     }
 
     case 'BUY_ARMOR_PACK': {

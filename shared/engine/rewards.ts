@@ -469,28 +469,44 @@ export function bargainKindOf(item: Item): BargainSlotKind | null {
 // kind from the difficulty's base tier up to BARGAIN_TIER_REACH tiers above —
 // no Valor, no weighting. A kind with nothing in that band steps to the
 // nearest stocked tier, below the band before above it. Two stratagem slots
-// never offer the same stratagem.
+// never offer the same stratagem. A pinned item takes its slot over after the
+// roll, so pinning never reshuffles the other slots; only a slot that rolled a
+// pinned item draws again.
 export function rollBargainShelf(
   seed: number,
   difficulty: number,
   kinds: readonly BargainSlotKind[],
   pool: readonly Item[],
   excludeIds: ReadonlySet<string>,
+  pins: ReadonlyMap<string, Item> = new Map(),
 ): BargainSlot[] {
   const floorIndex = tierIndex(baseTierFor(difficulty))
   const topIndex = Math.min(floorIndex + BARGAIN_TIER_REACH, TIER_INDEX.s)
   const taken = new Set(excludeIds)
   const counts = new Map<BargainSlotKind, number>()
-  return kinds.map((kind, index) => {
-    const nth = (counts.get(kind) ?? 0) + 1
-    counts.set(kind, nth)
-    const slotId = nth === 1 ? kind : `${kind}-${nth}`
+  const draw = (kind: BargainSlotKind, index: number): Item | null => {
     const candidates = pool.filter(item => bargainKindOf(item) === kind && !taken.has(item.id))
     const item = pickBargain(mulberry32(deriveSeed(seed, index + 1)), candidates, floorIndex, topIndex)
     if (item) {
       taken.add(item.id)
     }
-    return { slotId, kind, item }
+    return item
+  }
+  const rolled = kinds.map((kind, index) => {
+    const nth = (counts.get(kind) ?? 0) + 1
+    counts.set(kind, nth)
+    return { slotId: nth === 1 ? kind : `${kind}-${nth}`, kind, item: draw(kind, index) }
+  })
+  const pinnedIds = new Set([...pins.values()].map(item => item.id))
+  for (const id of pinnedIds) {
+    taken.add(id)
+  }
+  return rolled.map((slot, index) => {
+    const pin = pins.get(slot.slotId)
+    if (pin) {
+      return { ...slot, item: pin }
+    }
+    return slot.item && pinnedIds.has(slot.item.id) ? { ...slot, item: draw(slot.kind, index) } : slot
   })
 }
 

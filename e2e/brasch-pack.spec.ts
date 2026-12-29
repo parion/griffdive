@@ -19,6 +19,7 @@ async function stockedDive(page: Page): Promise<void> {
     doc.state.difficulty = 4
     for (const diver of doc.state.divers) {
       diver.credits = 1000
+      diver.rewardTokens = 2
     }
     localStorage.setItem(key, JSON.stringify(index))
   })
@@ -135,10 +136,11 @@ test('a card is picked, then bought, and the rest of the shelf goes dark', async
   await expect(slot).toHaveClass(/bought/)
   await expect(slot.locator('.tag')).toHaveText('Bought')
   await expect(shop.getByRole('img', { name: '1000 credits' })).toHaveCount(0)
-  // What is left on the shelf is a picture of stock, not a control.
+  // What is left on the shelf is a picture of stock; only its pin can be pressed.
   await expect(shop.locator('.shelf .slot.off')).toHaveCount(2)
   await expect(shop.locator('.shelf .slot.off').first().locator('.tag')).toHaveText('Next mission')
-  await expect(shop.locator('.shelf .slot').getByRole('button')).toHaveCount(0)
+  await expect(shop.locator('.shelf .slot').getByRole('button', { name: /credits$/ })).toHaveCount(0)
+  await expect(shop.locator('.shelf .slot').getByRole('button', { name: /^Pin / })).toHaveCount(2)
   // The pack is side stock: still for sale.
   await expect(shop.locator('.pack-card').getByRole('button', { name: /^Armor Pack/ })).toBeEnabled()
 })
@@ -187,4 +189,35 @@ test('the phone shelf is a list in the same sheet and the pack opens fullscreen'
   await expect(shop.locator('.pack-card').getByRole('button', { name: /38 credits, then 56/ })).toBeVisible()
 
   await context.close()
+})
+
+test('a card is pinned for a token with the same button, even once the shelf has gone dark', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await stockedDive(page)
+  await openShop(page)
+  const shop = counter(page)
+  const [first, second] = [shop.locator('.shelf .slot').first(), shop.locator('.shelf .slot').nth(1)]
+
+  // This mission's buy locks the rest; the one left behind can still be held.
+  await first.getByRole('button', { name: /credits$/ }).click()
+  await shop.getByRole('button', { name: /^Buy/ }).click()
+  await expect(second).toHaveClass(/off/)
+  await expect(first.getByRole('button')).toHaveCount(0)
+  const name = await second.locator('.name').innerText()
+
+  // The pin alone spends nothing: the button names the price and does it.
+  await second.getByRole('button', { name: /^Pin / }).click()
+  await expect(second.getByRole('button', { name: /^Pin / })).toBeVisible()
+  await shop.getByRole('button', { name: 'Pin · 1 of 2 tokens' }).click()
+  await expect(second.getByRole('button', { name: /^Unpin / })).toBeVisible()
+  await expect(second.locator('.name')).toHaveText(name, { ignoreCase: true })
+
+  await second.getByRole('button', { name: /^Unpin / }).click()
+  await shop.getByRole('button', { name: 'Unpin · no refund' }).click()
+  // The token is gone, so the next pin would be the last.
+  await second.getByRole('button', { name: /^Pin / }).click()
+  await shop.getByRole('button', { name: 'Pin · 1 of 1 token' }).click()
+  await expect(second.getByRole('button', { name: /^Unpin / })).toBeVisible()
+  // Out of tokens: no other card offers a pin.
+  await expect(shop.getByRole('button', { name: /^Pin / })).toHaveCount(0)
 })

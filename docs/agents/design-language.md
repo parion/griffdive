@@ -584,6 +584,13 @@ back to a banner over live-looking cards. A phase with no deal shows empty bays 
 rods are hung from the bottom so they pass between a card's name and its price: move the card's foot rows or the
 bay's padding and `--rod` has to move with them.
 
+**Pins use the same two steps.** A card's top-left corner carries a pin while the engine would take one
+(`canPinItem`/`canUnpinItem`), on dark and unaffordable cards too, since those are the ones worth
+saving for. With no token to spend there is no pin, as there is no Reroll. Tapping it outlines the card
+and puts the terms on the one button, **Pin · 1 of 2 tokens** or **Unpin · no refund**; pressing that
+is the confirmation, never a dialog over the sheet. A pinned card wears a brass tab folded over the
+corner, steel once the shop is shut.
+
 Buying opens `BraschPackReveal` over the counter: on desktop a contained stage (the counter stays
 visible and inert underneath), on a phone the full screen. A sealed foil floats on a dark stage,
 tap/Enter tears it, a three-card deck appears, and each card flies out and flips into a hand fan.

@@ -16,9 +16,11 @@ const props = withDefaults(defineProps<{
   // Takes the price's place: when it comes back, or why it can't be had.
   tag?: string
   selected?: boolean
+  // Said to assistive tech, when the outline is lit for something other than the card itself.
+  pressed?: boolean
   // A rising count replays the purchase flash.
   purchases?: number
-}>(), { mark: '', accent: 'gold', price: null, nextPrice: null, tag: '', selected: false, purchases: 0 })
+}>(), { mark: '', accent: 'gold', price: null, nextPrice: null, tag: '', selected: false, pressed: undefined, purchases: 0 })
 
 const emit = defineEmits<{ choose: [] }>()
 
@@ -43,7 +45,7 @@ watch(() => props.purchases, (next, previous) => {
       class="face"
       :type="live ? 'button' : undefined"
       :role="live ? undefined : 'img'"
-      :aria-pressed="live ? selected : undefined"
+      :aria-pressed="live ? pressed ?? selected : undefined"
       :aria-label="label"
       @click="live && emit('choose')"
     >
@@ -101,12 +103,12 @@ watch(() => props.purchases, (next, previous) => {
   font: inherit;
   text-align: left;
 }
-.live .face {
-  cursor: pointer;
-  transition: transform var(--dur-med) var(--ease-out), filter var(--dur-med);
-}
-.live .face:hover { transform: translateY(-4px); filter: brightness(1.1); }
-.live .face:active { transform: translateY(1px); }
+/* The whole card lifts, so whatever is fixed to its corner goes with it. */
+.live { transition: transform var(--dur-med) var(--ease-out); }
+.live:hover { transform: translateY(-4px); }
+.live:has(.face:active) { transform: translateY(1px); }
+.live .face { cursor: pointer; transition: filter var(--dur-med); }
+.live .face:hover { filter: brightness(1.1); }
 .live .face:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .item.selected .face { outline: 4px solid var(--accent); outline-offset: 0; }
 
@@ -174,12 +176,12 @@ watch(() => props.purchases, (next, previous) => {
     align-items: center;
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, var(--panel)), var(--panel) 60%);
   }
-  .live .face:hover { transform: none; }
+  .live:hover { transform: none; }
   .item.selected .face,
   .bought .face { outline-width: 3px; outline-offset: -3px; }
   .art { grid-area: art; height: 100%; }
   .art :slotted(img) { inset: 10% 8%; width: 84%; height: 80%; }
-  .name { grid-area: name; align-self: end; padding: 0 4px 6px; }
+  .name { grid-area: name; align-self: end; padding: 0 46px 6px 4px; }
   .name .disp { font-size: min(15px, 100cqi / var(--fit-len, 1)); }
   .tag { grid-area: tag; height: 32px; padding: 0 4px; font-size: 18px; }
   .tag,
@@ -189,6 +191,7 @@ watch(() => props.purchases, (next, previous) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .live,
   .live .face { transition: none; }
   .selected .mark { animation: none; }
   .flash { display: none; }
