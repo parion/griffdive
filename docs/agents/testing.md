@@ -62,8 +62,8 @@
   forked session seeded through `POST /api/rooms` — a forked-out diver reclaims their own kit, a
   new joiner claims a fallen diver's kit, the next takes promotion picks; a many-item cache pins
   Claim kit to the top of its row with a single-row best-per-category preview, `+X` overlays,
-  armor square and booster hexagon on desktop and phone; claiming a promotion pick keeps the
-  dialog scroll position while re-dealing the offer), the Bridge home
+  armor square and booster hexagon (plus faded silhouettes when missing) on desktop and phone;
+  claiming a promotion pick keeps the dialog scroll position while re-dealing the offer), the Bridge home
   (`bridge.spec.ts`: the odds console's four fixed dice land all C at difficulty 3 with no skulls
   and climb to A/S/S/S+ — Liberty's Cross — at difficulty 10 with every skull; the closing
   Suit up link returns focus to the drop console; a saved run replaces the hero's wheel with the

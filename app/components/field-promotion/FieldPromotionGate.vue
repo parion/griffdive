@@ -375,10 +375,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
                     </li>
                   </ul>
 
-                  <div
-                    v-if="cache.armor || cache.booster"
-                    class="kit-specials"
-                  >
+                  <div class="kit-specials">
                     <AppTooltip
                       v-if="cache.armor"
                       :content="specialLabel('Armor', cache.armor)"
@@ -404,6 +401,12 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
                         >{{ cache.armor.displayName.charAt(0).toUpperCase() }}</span>
                       </span>
                     </AppTooltip>
+                    <span
+                      v-else
+                      class="kit-armor is-empty"
+                      role="img"
+                      aria-label="No armor passive"
+                    />
                     <AppTooltip
                       v-if="cache.booster"
                       :content="specialLabel('Booster', cache.booster)"
@@ -431,6 +434,14 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
                         </span>
                       </span>
                     </AppTooltip>
+                    <span
+                      v-else
+                      class="kit-booster is-empty"
+                      role="img"
+                      aria-label="No booster"
+                    >
+                      <span class="kit-booster-inner" />
+                    </span>
                   </div>
                 </div>
               </li>
@@ -753,6 +764,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
   padding-left: 8px;
   border-left: 1px solid var(--line-2);
 }
@@ -763,14 +775,21 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   width: 46px;
   height: 46px;
   overflow: hidden;
-  background: var(--ground);
-  border: 1px solid var(--cat-armor);
-  box-shadow: inset 0 -2px 0 var(--tier, var(--line-3));
-  transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cat-armor) 18%, var(--ground)), var(--ground));
+  border: 2px solid var(--cat-armor);
+  box-shadow: inset 0 -3px 0 var(--tier, var(--line-3));
+  transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), filter var(--dur-fast);
 }
-.kit-armor:hover,
-.kit-armor:focus-visible { transform: translateY(-2px); border-color: var(--gold); }
-.kit-armor img { width: 76%; height: 76%; object-fit: contain; pointer-events: none; }
+.kit-armor:not(.is-empty):hover,
+.kit-armor:not(.is-empty):focus-visible { transform: translateY(-2px); border-color: var(--gold-bright); filter: brightness(1.1); }
+.kit-armor img { width: 100%; height: 100%; padding: 3px; object-fit: contain; pointer-events: none; }
+.kit-armor.is-empty {
+  background: color-mix(in srgb, var(--cat-armor) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cat-armor) 32%, transparent);
+  box-shadow: none;
+  opacity: 0.5;
+}
 .kit-booster {
   display: grid;
   place-items: center;
@@ -778,22 +797,31 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   width: 46px;
   height: 46px;
   padding: 2px;
-  background: color-mix(in srgb, var(--cat-booster) 55%, var(--line-3));
+  background: var(--cat-booster);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast);
 }
-.kit-booster:hover,
-.kit-booster:focus-visible { transform: translateY(-2px); filter: brightness(1.15); }
+.kit-booster:not(.is-empty):hover,
+.kit-booster:not(.is-empty):focus-visible { transform: translateY(-2px); filter: brightness(1.15); }
 .kit-booster-inner {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   background: var(--ground);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier, var(--cat-booster)) 55%, transparent);
 }
-.kit-booster img { width: 68%; height: 68%; object-fit: contain; pointer-events: none; }
+.kit-booster img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.kit-booster.is-empty {
+  background: color-mix(in srgb, var(--cat-booster) 34%, transparent);
+  opacity: 0.5;
+}
+.kit-booster.is-empty .kit-booster-inner {
+  background: color-mix(in srgb, var(--cat-booster) 8%, var(--ground));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat-booster) 28%, transparent);
+}
 
 .kits-none {
   margin: 0;

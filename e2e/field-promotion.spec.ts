@@ -78,6 +78,9 @@ test('joiners settle their Field Promotion before they dive; a forked-out diver 
   await expect(gate.getByRole('heading', { name: /Fallen divers' kits/ })).toBeVisible()
   await expect(gate.getByRole('button', { name: /^Claim .+'s kit/ })).toHaveCount(1)
   await expect(gate.getByRole('button', { name: /^Promotion picks/ })).toBeVisible()
+  const otherKit = gate.locator('.kit').first()
+  await expect(otherKit.locator('.kit-armor.is-empty')).toHaveAttribute('aria-label', 'No armor passive')
+  await expect(otherKit.locator('.kit-booster')).not.toHaveClass(/is-empty/)
   await gate.getByRole('button', { name: /^Claim Other's kit: UAV Recon/ }).click()
   await expect(gate).toBeHidden()
   await expect(pageC.locator('.call')).toBeVisible()
@@ -147,6 +150,11 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   await expect(kit.locator('.kit-armor')).toBeVisible()
   await expect(kit.locator('.kit-booster')).toBeVisible()
   await expect(claim).toContainText('Claim kit')
+
+  // A kit missing armor and a booster still shows their faded shape silhouettes.
+  const thirdKit = gate.locator('.kit').nth(2)
+  await expect(thirdKit.locator('.kit-armor.is-empty')).toHaveAttribute('aria-label', 'No armor passive')
+  await expect(thirdKit.locator('.kit-booster.is-empty')).toHaveAttribute('aria-label', 'No booster')
 
   const kitBox = await kit.boundingBox()
   const claimBox = await claim.boundingBox()
