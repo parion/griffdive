@@ -77,10 +77,10 @@ describe('reinforceBlockedFor', () => {
     expect(redemptionTargetFor(state, many)).toBe(REDEMPTION_TARGET_MAX)
   })
 
-  it('never asks for more than round five, whatever the difficulty', () => {
+  it('never asks for more than round seven, whatever the difficulty', () => {
     const state = underMartyrdom()
-    const targets = [3, 5, 6, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }, host(state)))
-    expect(targets).toEqual([3, 5, 5, 5])
+    const targets = [3, 6, 7, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }, host(state)))
+    expect(targets).toEqual([3, 6, 7, 7])
   })
 })
 

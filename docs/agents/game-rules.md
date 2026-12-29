@@ -548,9 +548,9 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   qualify: a death fails them but doesn't block a reinforce, and Redemption restores play, it never
   forgives a broken rule.
 - **Target:** `redemptionTargetFor` = mission difficulty + `REDEMPTION_ESCALATION` × redemptions this
-  diver already earned this mission, capped at `REDEMPTION_TARGET_MAX` (5): long runs kept a
+  diver already earned this mission, capped at `REDEMPTION_TARGET_MAX` (7): long runs kept a
   diver out of the mission for too long. Below the cap a repeat costs a round more; from difficulty
-  5 up every run is five rounds and the wider pool carries the difficulty.
+  7 up every run is seven rounds and the wider pool carries the difficulty.
 - **Pool:** `redemptionHeroOptions` widens the deal with the mission's difficulty. Up to
   `REDEMPTION_CLASSIC_MAX_DIFFICULTY` (5) it deals only `CLASSIC_HERO_IDS`, the launch stratagems the
   ship's own Stratagem Hero knows; 6 opens every stratagem except vehicles; and

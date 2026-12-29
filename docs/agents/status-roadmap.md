@@ -204,7 +204,7 @@ Each phase lands shippable. Update the relevant `docs/agents/` files (commands, 
   stat; let the host open a run for a diver from the roster (the server already
   allows it). **Cabinet redesign (2026-12-22):** the first screen in the "Less is more"
   direction ([design-language.md](./design-language.md)) — no briefing, one full-screen stage,
-  original mission-call icons. **Difficulty after playtest (2026-12-29):** runs cap at round 5; up to
+  original mission-call icons. **Difficulty after playtest (2026-12-29):** runs cap at round 7; up to
   difficulty 5 they deal only the ship cabinet's launch stratagems, and vehicles wait for 7.
 - **Phase 5 — Post-v1 backlog.** Specialists (PC parity), heat
   ladders/bounties (N51; spec'd and gated), endless mode, accounts + cloud saves, i18n, and a
