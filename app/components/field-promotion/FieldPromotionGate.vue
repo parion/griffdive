@@ -161,12 +161,8 @@ function tileLabel(item: Item): string {
               :data-tier="cache.topTier"
               :style="{ '--i': index }"
             >
-              <div class="kit-portrait">
-                <IconSalute class="kit-salute" />
-                <span class="kit-ribbon">
-                  <span class="kit-name">{{ upperName(cache.name) }}</span>
-                </span>
-              </div>
+              <IconFallenDiver class="kit-memorial" />
+              <span class="disp kit-name">{{ upperName(cache.name) }}</span>
               <ul
                 class="tiles"
                 :aria-label="`${cache.name}'s kit`"
@@ -349,21 +345,23 @@ function tileLabel(item: Item): string {
   display: grid;
   gap: 0.6rem;
   margin: 0;
-  padding: 0;
+  /* Rows land on fractional pixels; without this the scroller clips the last border. */
+  padding: 0 0 1px;
   list-style: none;
   max-height: 24rem;
   overflow: auto;
 }
 
 .kit {
-  --salute-cut: var(--panel);
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'portrait tiles claim';
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0 0.75rem 0 0.4rem;
+  grid-template-areas:
+    'memorial name claim'
+    'memorial tiles claim';
+  align-content: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.6rem;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line-2);
@@ -374,53 +372,19 @@ function tileLabel(item: Item): string {
 .kit:hover,
 .kit:focus-within { border-color: color-mix(in srgb, currentColor 55%, var(--line-2)); border-left-color: currentColor; }
 
-/* The salute stands on the row itself, running off its bottom edge; the
-   name rides a gold memorial ribbon across it. */
-.kit-portrait {
-  grid-area: portrait;
-  position: relative;
-  align-self: stretch;
-  width: 6rem;
-  height: 4.75rem;
-}
-.kit-salute {
-  position: absolute;
-  left: 50%;
-  bottom: -1rem;
-  width: 5.5rem;
-  height: 5.5rem;
-  translate: -50% 0;
-  color: var(--text);
-}
-.kit-ribbon {
-  position: absolute;
-  left: -0.15rem;
-  right: -0.15rem;
-  bottom: 0.2rem;
-  display: flex;
-  justify-content: center;
-  padding: 3px 10px;
-  background: var(--gold);
-  color: var(--on-gold);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%, 6px 50%);
-  rotate: -3deg;
-}
-/* Pointer devices reveal the name on hover or focus; touch screens (and the
-   stacked phone layout) always show it. */
-@media (hover: hover) {
-  .kit-ribbon { opacity: 0; transition: opacity var(--dur-med) var(--ease-out); }
-  .kit:hover .kit-ribbon,
-  .kit:focus-within .kit-ribbon { opacity: 1; }
-}
+/* The memorial stands beside its diver's name, always on show: the fallen are
+   named, never revealed on hover. Reaching for the kit raises its light. */
+.kit-memorial { grid-area: memorial; width: 6.25rem; height: 6rem; }
+.kit:hover,
+.kit:focus-within { --memorial-light: 1; }
 .kit-name {
+  grid-area: name;
+  align-self: end;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  color: var(--gold);
 }
 
 .tiles {
@@ -428,6 +392,7 @@ function tileLabel(item: Item): string {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-self: start;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -519,8 +484,6 @@ function tileLabel(item: Item): string {
 /* Phones (and any narrow dialog) stack the options: kits first, the call-in
    beneath, the divider turning horizontal. */
 @container (max-width: 40rem) {
-  /* The stacked row leaves room above the salute: the name rides there. */
-  .kit-ribbon { opacity: 1; top: 0.5rem; bottom: auto; }
   .choice { grid-template-columns: minmax(0, 1fr); }
   .or { padding: 0.2rem 0; }
   .or::before { top: 50%; bottom: auto; left: 0; right: 0; border-left: 0; border-top: 1px dashed var(--line-3); }
@@ -532,13 +495,13 @@ function tileLabel(item: Item): string {
   .kit {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      'portrait tiles'
-      'portrait claim';
-    row-gap: 0.5rem;
-    padding-top: 0.6rem;
+      'memorial name'
+      'memorial tiles'
+      'memorial claim';
+    padding-block: 0.6rem;
   }
-  .kit-portrait { height: auto; min-height: 4.75rem; margin-top: -0.6rem; }
-  .kit-claim { justify-content: center; height: 38px; margin-bottom: 0.6rem; }
+  .kit-memorial { align-self: center; }
+  .kit-claim { justify-content: center; height: 38px; }
   .kit-list { max-height: none; }
 }
 </style>

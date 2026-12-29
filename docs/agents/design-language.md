@@ -95,6 +95,10 @@ set; extracted references are git-ignored and presentation-only. Nothing here to
   (`AppToastStack`) are the transient twin — same edge language, gone on their own; use a banner
   when the message stands until the state changes. `/kit` (05b) shows every tone, the narrow
   layout, the floating banner and the toasts.
+- **The fallen**: a departed diver's kit in the Field Promotion gate stands beside
+  `IconFallenDiver`, a battlefield cross (helmet on a planted rifle, cape, laurels, Liberty's light
+  behind). It is a memorial, so the visor stays dark and the diver's name is always on show in full,
+  never truncated or hover-only. Reaching for the kit raises the light (`--memorial-light`).
 - **Motion**: ambient loops are CSS classes (`.pulse/.rise/.stamp/.slam/.glow/.blinkc/.glitch/…`);
   one-shot reveals use `motion-v` presets in `app/utils/motion.ts` (`riseIn/slamIn`, `SPRING_SNAP`,
   `SPRING_POP`). Animation is presentation, never rules; every effect honors

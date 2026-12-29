@@ -61,6 +61,7 @@ test('joiners settle their Field Promotion before they dive; a forked-out diver 
   const gate = pageC.getByRole('dialog', { name: 'Field Promotion' })
   await expect(gate).toBeVisible()
   await expect(gate.getByRole('button', { name: /^Claim .+'s kit/ })).toHaveCount(1)
+  await expect(gate.getByText('OTHER', { exact: true })).toBeVisible()
   await gate.getByRole('button', { name: /^Claim Other's kit: UAV Recon/ }).click()
   await expect(gate).toBeHidden()
   await expect(pageC.locator('.call')).toBeVisible()
