@@ -27,8 +27,11 @@
 - **Access gate tests:** `shared/kit-access.spec.ts` pins the `/kit` sheet's dev/staging allowance
   and its production 404 (Fly `FLY_APP_NAME` suffix and host matching).
 - **Client util tests** (Vitest, `app/utils/*.spec.ts`): the brand mark ↔ `icon.svg` invariant
-  (`brandMark.spec.ts`) and the changelog's release boundaries, deployment phases (waiting vs
-  deploying vs live) and conventional-commit grouping (`changelog.spec.ts`).
+  (`brandMark.spec.ts`), the changelog's release boundaries, deployment phases (waiting vs
+  deploying vs live) and conventional-commit grouping (`changelog.spec.ts`), and the socket
+  liveness controller (`socketLiveness.spec.ts`: stale `OPEN` resume reconnects after the short
+  pong grace, a healthy `pong` does not churn, stuck `CONNECTING` replacement, hidden/join-gated/
+  disposed suppression).
 - **E2E (Playwright, `e2e/*.spec.ts` via `@playwright/test`):** `playwright.config.ts` boots the
   production build (`pnpm build` + Nitro server, port 3173, WebSocket included). Specs: solo dive
   flow (spin → pacts → report → rewards → advance), two-browser room sync (late joiner, host
