@@ -56,17 +56,6 @@ export interface DiverState {
   // Pacts broken in the field and marked failed: their risk is voided and
   // each costs a reward option. Reset with the pacts every mission.
   failedPactIds: string[]
-  // Stats-verified pacts the diver attested held on the squad-climbs page,
-  // after the draft. One-way, like a failed mark; reset with the pacts every
-  // mission.
-  heldPactIds: string[]
-  // Stats-verified pacts attested broken there. Kept apart from failedPactIds:
-  // the draft is already banked, so the offer must not re-derive. A broken one
-  // is owed back next mission as Penance. Reset with the pacts every mission.
-  brokenPactIds: string[]
-  // The debt this diver carries into the mission: the pacts they broke last
-  // mission, sworn again for no Valor. null when nothing is owed.
-  penance: PenanceDebt | null
   pickedOptionId: string | null
   // The item this diver chose to lose from their forfeit offer after a failed
   // mission. Held until every diver owing one has chosen, then all are removed
@@ -106,7 +95,7 @@ export interface DiverState {
   // as complete without a pick. Reset with the pacts every mission.
   rewardBanned: boolean
   // What the current draft was dealt against: the diver's holdings and bans
-  // when the mission reported. The offer derives from this snapshot, not live
+  // when the draft was dealt. The offer derives from this snapshot, not live
   // holdings, so a pick, a purchase or a ban never reshuffles an offer the
   // squad has already seen. Absent (older saves) falls back to live holdings.
   // Reset with the pacts every mission.
@@ -116,18 +105,6 @@ export interface DiverState {
   // never waits on them: pact lock-in, reward picks and squad size count only
   // divers who are present. Cleared the moment they reconnect.
   away: boolean
-}
-
-// Penance: a stats-verified pact broken after the draft is re-sworn next mission
-// as a forced pact that stakes no Valor. The reward banked in the mission it
-// was broken in rides on it: holding the pact keeps the reward, breaking it
-// again (or failing the mission) voids the reward.
-export interface PenanceDebt {
-  pactIds: string[]
-  // The reward banked in the mission the pacts were broken in; null when that
-  // draft banked none.
-  itemId: string | null
-  status: 'owed' | 'served' | 'voided'
 }
 
 // The Armor Packs a diver opened this crusade, in purchase order. The seed is
@@ -221,9 +198,6 @@ export interface DiveState {
   missionIndex: number
   missionInOperation: number
   achieved: boolean
-  // An actual Penance was served or a directive tax was applied during this
-  // crusade. Kept through completion for the achievement notice; absent in old saves.
-  debtSettled?: boolean
   settings: CrusadeSettings | null
   divers: DiverState[]
   hostId: string | null
@@ -236,14 +210,6 @@ export interface DiveState {
   // host while diving: its shared risk is voided for the whole squad and every
   // diver forfeits one reward option. Reset with the pacts every mission.
   misfortuneFailed: boolean
-  // A stats-verified directive the host attested held on the squad-climbs page.
-  misfortuneHeld: boolean
-  // ...or broke there, after the draft. The squad takes the draft tax next
-  // mission instead of losing options now.
-  misfortuneBroken: boolean
-  // Every diver loses a reward option from this mission's draft: last
-  // mission's stats-verified directive was broken.
-  directiveTax: boolean
   // The strain is a subfaction rolled with the front and persisting with it.
   // It is optional: the squad accepts or declines it on the operation's first
   // mission (phase 'strain'), and an accepted strain adds its team risk to
@@ -273,16 +239,16 @@ export interface DiveState {
   // new session), keyed by their playerId: a late joiner may claim one instead
   // of rolling their Field Promotion.
   legacyCaches: Record<string, LegacyCache>
-  // Team risk snapshotted at REPORT_RESULT for the reward/forfeit offer and its
-  // odds preview. Null before the report and in older saves (live fallback).
+  // Team risk snapshotted for the reward offer (DEAL_REWARDS) or the forfeit
+  // offer (a failed REPORT_RESULT) and its odds preview. Null before that and in
+  // older saves (live fallback).
   offerTeamRisk: number | null
   offerSeed: number | null
   lastReport: MissionReport | null
-  // Bonus honors for the current mission's reward window: the host-spun
-  // contest seed (like the Wheel, spun on click) and the divers the host
-  // honored. Honors can be shared — a tie names every tied diver — so the
-  // winners are a list. Awarding banks each token immediately. Both reset
-  // every mission; the ceremony is a soft gate on ADVANCE.
+  // Bonus honors for the current mission's debrief: the host's contest seed
+  // (spins are seeds) and the divers the host named. Honors can be shared — a
+  // tie names every tied diver — so the winners are a list, renameable until
+  // DEAL_REWARDS pays the tokens. Both reset every mission.
   bonusSeed: number | null
   bonusWinnerIds: string[]
   // Seeds every diver's Brasch's Bargains shelf for the current mission. Set
@@ -302,21 +268,22 @@ export type EngineAction
     | { type: 'DEAL_PACTS' }
     | { type: 'REROLL_WHEEL', wheel: 'misfortune' | 'front' | 'strain', seed: number }
     | { type: 'SET_PACTS', playerId: string, pactIds: string[] }
-    | { type: 'FAIL_PACT', playerId: string, pactId: string }
-    | { type: 'HOLD_PACT', playerId: string, pactId: string }
-    | { type: 'FAIL_MISFORTUNE' }
-    | { type: 'HOLD_MISFORTUNE' }
+    | { type: 'FAIL_PACT', playerId: string, pactId: string, undo?: boolean }
+    | { type: 'FAIL_MISFORTUNE', undo?: boolean }
     | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[] }
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'RESUME_MISSION' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }
     | { type: 'BUY_ARMOR_PACK', playerId: string }
     | { type: 'CLAIM_CATCHUP_OPTION', playerId: string, optionId: string }
     | { type: 'CLAIM_CACHE', playerId: string, cacheOwnerId: string }
+    | { type: 'DEAL_REWARDS' }
     | { type: 'REROLL_REWARDS', playerId: string, seed: number }
     | { type: 'BAN_REWARDS', playerId: string, optionIds: string[] }
-    | { type: 'SPIN_BONUS', seed: number, stars?: number, outcome?: MissionOutcome }
+    | { type: 'SPIN_BONUS', seed: number }
     | { type: 'AWARD_BONUS', playerIds: string[] }
     | { type: 'LEAVE_DIVE', playerId: string }
     | { type: 'SET_AWAY', playerId: string, away: boolean }

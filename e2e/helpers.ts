@@ -44,6 +44,13 @@ export async function dismissWarbondIntro(page: Page): Promise<void> {
   }
 }
 
+// Swears the first pact this diver can take. Aim at the name: a rule's glossary
+// words open their definition instead of swearing, and with some deals one sits
+// at the dead centre of the card, where a plain click lands.
+export async function swearFirst(page: Page): Promise<void> {
+  await page.locator('.condition:not([disabled])').first().locator('.condition-name').click()
+}
+
 // The wheel draw is random, and a rule the squad can't field (e.g. Oops, All
 // Airstrikes on the standard kit) disables "Take it" outright. Reroll the
 // directive until it is fieldable so the flow stays deterministic — the engine
@@ -77,33 +84,29 @@ export async function expectJoinerLanded(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: 'Warbonds' })).toBeHidden()
 }
 
-// Once every draft is banked the squad lands on the climbs page: the stats
-// check and Squad Honors settle there before the host can call the next drop. An
-// honest squad attests every rule held; the host's page also names an honors
-// winner once the reel lands (it rolls by itself a beat after the page opens).
-// A joiner only settles their own rules. Returns with the host's CTA live.
-export async function settleClimb(page: Page, { host = true }: { host?: boolean } = {}): Promise<void> {
-  const climb = page.locator('.climb')
-  await expect(climb).toBeVisible()
-  const advance = climb.locator('.cta:not([disabled])').or(page.locator('#phone-bar-primary .bar-cta'))
-  for (let step = 0; step < 100; step++) {
-    if (host && await advance.first().isVisible().catch(() => false)) {
-      return
-    }
-    const held = climb.locator('.rule-act .held').first()
-    if (await held.isVisible().catch(() => false)) {
-      await held.click()
-    }
-    else if (!host) {
-      return
-    }
-    else {
-      const winner = climb.getByRole('button', { name: /^Award Squad Honors token to / }).first()
-      if (await winner.isVisible().catch(() => false)) {
-        await winner.click()
-        await climb.getByRole('button', { name: 'Award', exact: true }).click()
-      }
-    }
-    await page.waitForTimeout(150)
+// Extraction opens the debrief for the whole squad. Stats rules count as kept,
+// so an honest host only taps an honors winner once the reel lands (a lone diver
+// is named already), then rolls. A joiner just waits on the host.
+export async function settleDebrief(page: Page, { host = true }: { host?: boolean } = {}): Promise<void> {
+  const debrief = page.locator('.debrief')
+  await expect(debrief).toBeVisible()
+  if (!host) {
+    return
   }
+  const roll = page.getByRole('button', { name: /^Roll \d items?$/ })
+  const winner = debrief.getByRole('group', { name: 'Honors winners' }).getByRole('button').first()
+  for (let step = 0; step < 100 && !(await roll.isEnabled({ timeout: 100 }).catch(() => false)); step++) {
+    if (await winner.isEnabled({ timeout: 100 }).catch(() => false)) {
+      await winner.click()
+    }
+    await page.waitForTimeout(100)
+  }
+  await roll.click()
+  await expect(debrief).toBeHidden()
+}
+
+// Tap the first item on offer and bank it, on either shell.
+export async function bankFirst(page: Page): Promise<void> {
+  await page.locator('.loot-card').first().click()
+  await page.getByRole('button', { name: 'Bank it' }).click()
 }

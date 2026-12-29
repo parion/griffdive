@@ -56,7 +56,7 @@ test('phone: the Bridge and the dive never overflow sideways', async ({ browser 
   await context.close()
 })
 
-test('phone: the report time cells tap under a finger', async ({ browser }) => {
+test('phone: every debrief control fits a finger, and the numbers type', async ({ browser }) => {
   const context = await browser.newContext({ viewport: SMALL_PHONE, reducedMotion: 'reduce', hasTouch: true, isMobile: true })
   const page = await context.newPage()
 
@@ -71,13 +71,27 @@ test('phone: the report time cells tap under a finger', async ({ browser }) => {
   await page.getByRole('button', { name: 'Dive with no pacts' }).click()
   await page.getByRole('button', { name: 'Extracted' }).click()
 
-  const cell = page.getByRole('button', { name: 'Set time remaining to 60 percent' })
-  await cell.scrollIntoViewIfNeeded()
-  const box = (await cell.boundingBox())!
-  expect(box.width).toBeGreaterThanOrEqual(44)
-  expect(box.height).toBeGreaterThanOrEqual(44)
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-  await expect(page.locator('.time-value')).toContainText('60')
+  await expect(page.locator('.debrief')).toBeVisible()
+  // The number's tap target is its whole label, so the field itself is left out.
+  const targets = await page.locator('.debrief button, .debrief label, .debrief .tube').evaluateAll(nodes => nodes.map((node) => {
+    const { width, height } = node.getBoundingClientRect()
+    return { name: node.getAttribute('aria-label') ?? node.textContent, width, height }
+  }))
+  expect(targets.length).toBeGreaterThan(6)
+  for (const target of targets) {
+    expect(target.width, `${target.name} width`).toBeGreaterThanOrEqual(44)
+    expect(target.height, `${target.name} height`).toBeGreaterThanOrEqual(44)
+  }
+
+  // The time slides like the samples: a tap at the end of its tube is a full clock.
+  const time = page.getByLabel('Time remaining, percent', { exact: true })
+  const tube = (await page.locator('.debrief .tube').last().boundingBox())!
+  await page.touchscreen.tap(tube.x + tube.width - 2, tube.y + tube.height / 2)
+  await expect(time).toHaveValue('100')
+  const face = (await page.locator('.debrief label').first().boundingBox())!
+  await page.touchscreen.tap(face.x + 6, face.y + 6)
+  await page.keyboard.type('14')
+  await expect(page.getByLabel('Common samples', { exact: true })).toHaveValue('14')
 
   await context.close()
 })

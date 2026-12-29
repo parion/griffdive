@@ -6,8 +6,7 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
-import { actingDiverIds } from '~~/shared/engine/selectors'
-import type { BonusStat } from '~~/shared/engine/config'
+import { actingDiverIds, debriefOpen } from '~~/shared/engine/selectors'
 import type { DiveState, DiverState } from '~~/shared/engine/types'
 import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
@@ -21,9 +20,6 @@ const props = withDefaults(defineProps<{
   slotName?: string
   steam?: SteamLobbyInfo | null
   steamPanelOpen?: boolean
-  honors?: BonusStat | null
-  honorsWinners?: string[]
-  honorsAwarded?: boolean
   // The phone squad sheet is a modal dialog: a portalled dropdown lands under
   // its overlay and stops taking taps, so host actions render inline instead.
   inlineManage?: boolean
@@ -34,9 +30,6 @@ const props = withDefaults(defineProps<{
   slotName: '',
   steam: null,
   steamPanelOpen: false,
-  honors: null,
-  honorsWinners: () => [],
-  honorsAwarded: false,
   inlineManage: false,
 })
 
@@ -48,6 +41,8 @@ const emit = defineEmits<{
 }>()
 
 const acting = computed(() => new Set(actingDiverIds(props.state)))
+// Seats carry what each diver banked for as long as the draft is on screen.
+const drafting = computed(() => props.state.phase === 'rewards' && !debriefOpen(props.state))
 const roomCode = computed(() => (props.slotName || '').toUpperCase())
 const openSeats = computed(() => Math.max(0, 4 - props.state.divers.length))
 const host = computed(() => props.state.hostId)
@@ -69,6 +64,7 @@ function statusOf(diver: DiverState): string {
     case 'pacts': return diver.pactsLocked ? 'Sworn ✓' : 'Swearing'
     case 'diving': return 'In game'
     case 'rewards':
+      if (debriefOpen(props.state)) return diver.id === host.value ? 'Host · debriefing' : 'Ready'
       if (diver.rewardBanned) return 'Banned'
       if (diver.pickedOptionId) return 'Banked ✓'
       return 'Drafting'
@@ -99,25 +95,6 @@ function kick(diverId: string): void {
     aria-label="Squad"
   >
     <div class="squad-side">
-      <div
-        v-if="honors"
-        class="honors"
-        role="status"
-      >
-        <span
-          class="honors-hex"
-          aria-hidden="true"
-        >1</span>
-        <span class="honors-copy">
-          <i>Squad Honors</i>
-          <b class="disp">{{ honors.label }}</b>
-        </span>
-        <span
-          v-if="honorsAwarded"
-          class="honors-done"
-        >Token banked</span>
-      </div>
-
       <span class="cap squad-label">Squad</span>
 
       <div
@@ -135,6 +112,11 @@ function kick(diverId: string): void {
           <b>{{ upperName(diver.name) }}</b>
           <i>{{ statusOf(diver) }}</i>
         </span>
+        <SquadBankedTile
+          v-if="drafting"
+          :state="state"
+          :diver="diver"
+        />
         <span
           v-if="canControl && !isSelf(diver) && inlineManage"
           class="manage-inline"
@@ -307,56 +289,12 @@ function kick(diverId: string): void {
 }
 .squad-label { margin-right: 4px; }
 
-.honors {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 10px;
-  margin-right: 6px;
-  background: linear-gradient(90deg, rgba(255, 214, 66, 0.16), var(--panel));
-  box-shadow: inset 0 0 0 1px var(--gold), 0 0 16px rgba(255, 214, 66, 0.16);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-}
-.honors-hex {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 24px;
-  background: linear-gradient(180deg, #ffe57a, var(--gold) 50%, #e0b000);
-  color: var(--on-gold);
-  font: 800 12px var(--font-display);
-  font-stretch: 125%;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-}
-.honors-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.honors-copy i {
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  font-style: normal;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.honors-copy b {
-  color: var(--gold);
-  font-size: 14px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.honors-done {
-  min-height: 44px;
-  padding: 0 4px;
-  color: var(--teal);
-  font: 700 var(--fs-sm) var(--font-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 .seat {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 48px;
+  width: 224px;
   padding: 0 6px 0 14px;
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--line-2);
@@ -364,7 +302,8 @@ function kick(diverId: string): void {
 }
 .seat.self { box-shadow: inset 0 0 0 1px var(--line-4); }
 .seat.away { opacity: 0.55; }
-.seat-copy { display: flex; flex-direction: column; gap: 1px; flex: 1; line-height: 1.2; min-width: 120px; }
+.seat-copy { display: flex; flex-direction: column; gap: 1px; flex: 1; line-height: 1.2; min-width: 0; }
+.seat-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-copy b { font-size: 14px; font-weight: 700; color: var(--text); }
 .seat-copy i {
   color: var(--muted);
@@ -480,9 +419,22 @@ function kick(diverId: string): void {
 .manage-item[data-highlighted] { background: var(--panel); color: var(--gold); }
 .manage-item.danger { color: var(--red); }
 
-@media (max-width: 900px) {
+/* One row at any squad size: a second would eat the stage above it. */
+@media (min-width: 901px) {
+  .dock,
+  .squad-side { flex-wrap: nowrap; }
+  .squad-side { flex: 1 1 auto; }
+  .seat { flex: 0 1 224px; }
+  .link-side { flex: none; }
+  .open-seat { flex: none; }
+}
+@media (max-width: 1200px) {
   .link-label { display: none; }
-  .seat-copy { min-width: 0; }
+  .link-btn { min-width: 44px; justify-content: center; }
+}
+@media (max-width: 900px) {
+  /* The phone's squad sheet lists seats full width, host actions included. */
+  .seat { flex-wrap: wrap; width: 100%; }
   .dock { padding-top: 8px; padding-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {

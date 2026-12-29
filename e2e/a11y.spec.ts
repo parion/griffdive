@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign, lockMisfortune } from './helpers'
+import { dismissWarbondIntro, fileCallsign, lockMisfortune, swearFirst } from './helpers'
 
 test('the skip link moves focus to the main landmark', async ({ page }) => {
   await page.goto('/')
@@ -40,7 +40,7 @@ test('the star rating is a keyboard-navigable radio group', async ({ page }) => 
   await lockMisfortune(page)
   await page.locator('.strain-card').getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Deal the pacts' }).click()
-  await page.locator('.condition:not([disabled])').first().click()
+  await swearFirst(page)
   await page.getByRole('button', { name: /^Swear 1 pact/ }).click()
   await page.getByRole('button', { name: 'Extracted' }).click()
 

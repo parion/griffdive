@@ -51,10 +51,12 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: clamp(14px, 2.4vh, 28px) var(--pad-page) clamp(16px, 3vh, 32px);
+  /* A sticky foot covers this strip too, or content would show beneath it. */
+  --stage-foot: clamp(16px, 3vh, 32px);
+  padding: clamp(14px, 2.4vh, 28px) var(--pad-page) var(--stage-foot);
   background-color: var(--ground);
   background-size: 44px 44px;
-  container: stage / inline-size;
+  container: stage / size;
 }
 .stage-glow {
   position: absolute;
@@ -83,6 +85,6 @@
 
 @media (max-width: 1020px) {
   .shell { height: auto; min-height: 100vh; grid-template-rows: auto minmax(0, 1fr) auto; overflow: visible; }
-  .stage { overflow: visible; overflow-x: clip; }
+  .stage { container-type: inline-size; overflow: visible; overflow-x: clip; }
 }
 </style>

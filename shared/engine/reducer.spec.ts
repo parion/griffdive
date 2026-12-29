@@ -10,7 +10,7 @@ import { createDiveState, reduce } from './reducer'
 import { createLobbyState, joinDiver } from './room'
 import { BLOCKED_UNDER_MISFORTUNE } from './pacts'
 import { eligibleMisfortunes, deriveFront, deriveMisfortune, deriveStrain } from './wheel'
-import { activeMisfortune, allDiversPicked, armorPackOfferFor, availableCaches, awaitingDiverIds, bargainShelfFor, bargainSlotKinds, bonusEligible, bonusFor, canRerollWheel, catchUpOptionsFor, comboKey, diverCeiling, diverRolledCeiling, draftSummaryFor, diverValor, diverOptions, forfeitOptionsFor, modeValorOf, pactOfferFor, setupRiskOf, pactRiskOf, promotionPending, rewardPoolFor, squadSize, climbBlockers, honorsDue, optionsLostFor, squadPenances, statsPendingMisfortune, statsPendingPactIds, statsRules, teamRiskOf } from './selectors'
+import { actingDiverIds, activeMisfortune, allDiversPicked, armorPackOfferFor, availableCaches, awaitingDiverIds, bargainShelfFor, bargainSlotKinds, bonusEligible, bonusFor, canRerollWheel, catalogPoolFor, catchUpOptionsFor, comboKey, diverCeiling, diverRolledCeiling, draftSizeFor, draftSummaryFor, diverValor, diverOptions, forfeitOptionsFor, modeValorOf, pactOfferFor, setupRiskOf, pactRiskOf, promotionPending, rewardPoolFor, squadSize, debriefOpen, debriefReady, honorsDue, honorsStatus, operationCleared, optionsLostTo, statsRules, teamRiskOf } from './selectors'
 import type { DiveState, DiverState, EngineAction } from './types'
 
 const SETTINGS = { variant: 'medium' as const }
@@ -61,24 +61,27 @@ function divingState(seed = 42, pactIds: string[] = []): DiveState {
   })
 }
 
-// Settles the whole debrief the way an honest squad does: every stats rule held,
-// and the honors contest rolled and awarded to the first diver — so a test can
-// reach the draft.
+// Settles the debrief the way an honest squad does: the honors contest rolled
+// and awarded to the first diver, then the host deals the draft — so a test can
+// reach it. Stats rules are held by default.
 function settleDebrief(state: DiveState): DiveState {
   let next = state
-  for (const diver of state.divers) {
-    for (const pactId of statsPendingPactIds(next, diver)) {
-      next = reduce(next, { type: 'HOLD_PACT', playerId: diver.id, pactId })
-    }
-  }
-  next = reduce(next, { type: 'HOLD_MISFORTUNE' })
   if (honorsDue(next)) {
     next = reduce(next, { type: 'SPIN_BONUS', seed: 4242 })
     if (honorsDue(next)) {
       next = reduce(next, { type: 'AWARD_BONUS', playerIds: [state.divers[0]!.id] })
     }
   }
-  return next
+  return reduce(next, { type: 'DEAL_REWARDS' })
+}
+
+function withTokens(state: DiveState, playerId: string, tokens: number): DiveState {
+  return {
+    ...state,
+    divers: state.divers.map(diver =>
+      diver.id === playerId ? { ...diver, rewardTokens: tokens } : diver,
+    ),
+  }
 }
 
 // Marks the honors contest closed without banking a token — for specs about
@@ -120,7 +123,7 @@ function surrender(state: DiveState, playerId = 'p1'): DiveState {
 // take. Reward-pool items the medium start doesn't hand out.
 function withEarnedGear(state: DiveState, diverIds: string[] = ['p1'], count = 6): DiveState {
   const starting = new Set(startingItemIds(SETTINGS.variant))
-  const earned = rewardPoolFor(ALL_WARBOND_CODES)
+  const earned = rewardPoolFor(ALL_WARBOND_CODES, undefined, 10)
     .filter(item => !starting.has(item.id))
     .slice(0, count)
     .map(item => item.id)
@@ -146,8 +149,8 @@ function twoDiverState(): DiveState {
   return {
     ...freshState(),
     divers: [
-      { id: 'p1', name: 'A', isHost: true, pactsLocked: false, pactIds: [], failedPactIds: [], heldPactIds: [], brokenPactIds: [], penance: null, pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
-      { id: 'p2', name: 'B', isHost: false, pactsLocked: false, pactIds: [], failedPactIds: [], heldPactIds: [], brokenPactIds: [], penance: null, pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
+      { id: 'p1', name: 'A', isHost: true, pactsLocked: false, pactIds: [], failedPactIds: [], pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
+      { id: 'p2', name: 'B', isHost: false, pactsLocked: false, pactIds: [], failedPactIds: [], pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
     ],
     personalInventories: {
       p1: startingItemIds(SETTINGS.variant),
@@ -179,6 +182,8 @@ const skeletonActions: EngineAction[] = [
   { type: 'SET_WARBONDS', playerId: 'p1', warbondCodes: ['warbond3'] },
   { type: 'REPORT_RESULT', outcome: 'success', stars: 5 },
   { type: 'REPORT_RESULT', outcome: 'failure', stars: 2, timePct: 0.5 },
+  { type: 'SET_REPORT', stars: 3 },
+  { type: 'RESUME_MISSION' },
   { type: 'FORFEIT_ITEM', playerId: 'p1', itemId: 'cqc1onetrueflag' },
   { type: 'PICK_REWARD', playerId: 'p1', optionId: 'x' },
   { type: 'ADVANCE' },
@@ -888,15 +893,6 @@ describe('SET_WARBONDS (personal ownership)', () => {
 })
 
 describe('REPORT_RESULT (success) → rewards → ADVANCE', () => {
-  it('keeps a clean run clear and records a directive tax only when a success applies it', () => {
-    const clean = reduce(divingState(42), { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
-    expect(clean.debtSettled).not.toBe(true)
-
-    const taxed = { ...divingState(42), directiveTax: true }
-    const paid = reduce(taxed, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
-    expect(paid.debtSettled).toBe(true)
-  })
-
   it('clamps stars to what the difficulty offers', () => {
     const state = divingState(42)
     const maxed = settleDebrief(reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 5 }))
@@ -943,7 +939,7 @@ describe('REPORT_RESULT (success) → rewards → ADVANCE', () => {
 
   it('freezes draft options and their odds when divers step away, rejoin or leave', () => {
     const diving = twoDiverDivingState()
-    const reported = reduce(diving, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 })
+    const reported = settleDebrief(reduce(diving, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 }))
     const options = reported.divers.map(diver => diverOptions(reported, diver))
     expect(reported.offerTeamRisk).toBe(teamRiskOf(diving))
 
@@ -1022,7 +1018,7 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
   // Bargains stays shut until the squad has completed an operation.
   const opened = (state: DiveState): DiveState => ({ ...state, difficulty: state.difficulty + 1 })
 
-  it('banks the sample haul as credits into every diver on a successful report', () => {
+  it('banks the sample haul as credits into every diver when the draft is dealt', () => {
     let state = twoDiverState()
     state = reduce(state, { type: 'SPIN_WHEEL', seed: 42 })
     state = reduce(state, { type: 'ACCEPT_MISFORTUNE', accepted: true })
@@ -1032,6 +1028,8 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
     state = reduce(state, { type: 'SET_PACTS', playerId: 'p2', pactIds: [] })
     state = reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 3, timePct: 100, samples: { common: 18, rare: 0, super: 0 } })
     expect(state.phase).toBe('rewards')
+    expect(state.divers.map(diver => diver.credits)).toEqual([0, 0])
+    state = settleDebrief(state)
     expect(state.divers.map(diver => diver.credits)).toEqual([18, 18])
   })
 
@@ -1196,7 +1194,7 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
       }
       state = reduce(state, { type: 'DEAL_PACTS' })
       state = reduce(state, { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      state = reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 })
+      state = settleDebrief(reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 }))
       return reduce(state, { type: 'PICK_REWARD', playerId: 'p1', optionId: diverOptions(state, requireDiver(state))[0]!.optionId })
     }
     let state = reduce(rich(opened(freshState())), { type: 'BUY_ARMOR_PACK', playerId: 'p1' })
@@ -1321,7 +1319,7 @@ describe('REPORT_RESULT (failure) → forfeit', () => {
     const ceilingRank = rank[ceiling === 'S+' ? 's' : ceiling.toLowerCase()]!
     // Earned gear in every tier: only what the ceiling reaches may be offered.
     const starting = new Set(startingItemIds(SETTINGS.variant))
-    const rich = rewardPoolFor(ALL_WARBOND_CODES).filter(item => !starting.has(item.id)).map(item => item.id)
+    const rich = rewardPoolFor(ALL_WARBOND_CODES, undefined, 10).filter(item => !starting.has(item.id)).map(item => item.id)
     const stocked = { ...state, personalInventories: { p1: rich } }
     const offer = forfeitOptionsFor(stocked, diver)
     expect(offer.length).toBeGreaterThan(0)
@@ -1425,8 +1423,8 @@ describe('identity actions', () => {
     const withTwo: DiveState = {
       ...freshState(),
       divers: [
-        { id: 'p1', name: 'A', isHost: true, pactsLocked: false, pactIds: [], failedPactIds: [], heldPactIds: [], brokenPactIds: [], penance: null, pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
-        { id: 'p2', name: 'B', isHost: false, pactsLocked: false, pactIds: [], failedPactIds: [], heldPactIds: [], brokenPactIds: [], penance: null, pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
+        { id: 'p1', name: 'A', isHost: true, pactsLocked: false, pactIds: [], failedPactIds: [], pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
+        { id: 'p2', name: 'B', isHost: false, pactsLocked: false, pactIds: [], failedPactIds: [], pickedOptionId: null, warbondCodes: [], catchUpGranted: 0, catchUpOwed: 0, rewardTokens: 0, credits: 0, bargain: null, bannedItemIds: [], rewardRerollSeed: null, rewardBanned: false, away: false },
       ],
     }
     const moved = reduce(withTwo, { type: 'TRANSFER_HOST', playerId: 'p2' })
@@ -1738,7 +1736,7 @@ describe('PICK_REWARD — Diver\'s Choice (S+)', () => {
       misfortuneAccepted: true,
       divers: base.divers.map(entry =>
         entry.id === base.divers[0]?.id
-          ? { ...entry, pactIds: ['stimAbstinent', 'untouchable'], failedPactIds: [], heldPactIds: ['stimAbstinent'] }
+          ? { ...entry, pactIds: ['stimAbstinent', 'untouchable'], failedPactIds: [] }
           : entry),
     }
     const diver = requireDiver(heavy)
@@ -1759,7 +1757,7 @@ describe('PICK_REWARD — Diver\'s Choice (S+)', () => {
   function claimableId(state: DiveState): string {
     const diver = requireDiver(state)
     const owned = new Set(state.personalInventories[diver.id] ?? [])
-    const item = rewardPoolFor(diver.warbondCodes).find(entry => !owned.has(entry.id))
+    const item = catalogPoolFor(diver.warbondCodes, undefined, state.difficulty).find(entry => !owned.has(entry.id))
     if (!item) {
       throw new Error('expected a claimable item')
     }
@@ -1823,18 +1821,9 @@ describe('reward tokens + bonus honors', () => {
     })
   }
 
-  // The draft itself: honors closed so the offer is open to pick from.
+  // The draft itself: honors closed and the offer dealt, open to pick from.
   const draftState = (seed = 42, pactIds: string[] = []): DiveState =>
-    withHonorsClosed(rewardsState(seed, pactIds))
-
-  function withTokens(state: DiveState, playerId: string, tokens: number): DiveState {
-    return {
-      ...state,
-      divers: state.divers.map(diver =>
-        diver.id === playerId ? { ...diver, rewardTokens: tokens } : diver,
-      ),
-    }
-  }
+    reduce(withHonorsClosed(rewardsState(seed, pactIds)), { type: 'DEAL_REWARDS' })
 
   function pickFirst(state: DiveState): DiveState {
     const option = diverOptions(state, requireDiver(state))[0]
@@ -1952,40 +1941,48 @@ describe('reward tokens + bonus honors', () => {
     return state
   }
 
-  it('auto-resolves the honors when only one diver can win', () => {
-    // Solo: the only diver is always the winner, so the spin banks the token
-    // and no award action is needed. The draft was never waiting on it.
+  it('names a lone diver at the spin and pays the token at the deal', () => {
     const before = rewardsState()
     expect(honorsDue(before)).toBe(true)
     expect(reduce(before, { type: 'ADVANCE' })).toBe(before)
     const state = spun(before, 7)
     expect(state.bonusWinnerIds).toEqual(['p1'])
-    expect(state.divers[0]?.rewardTokens).toBe(1)
+    expect(state.divers[0]?.rewardTokens).toBe(0)
     expect(reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1'] })).toBe(state)
-    expect(pickFirst(state).divers[0]?.pickedOptionId).not.toBeNull()
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers[0]?.rewardTokens).toBe(1)
+    expect(pickFirst(dealt).divers[0]?.pickedOptionId).not.toBeNull()
   })
 
-  it('revokes a report-window spin when the filed report no longer qualifies', () => {
-    const spunReport = reduce(divingState(), {
-      type: 'SPIN_BONUS',
-      seed: 7,
-      outcome: 'success',
-      stars: 5,
-    })
-    expect(spunReport.bonusWinnerIds).toEqual(['p1'])
-    expect(spunReport.divers[0]?.rewardTokens).toBe(1)
+  it('pays no honors when the stars drop below a full clear before the deal', () => {
+    const state = reduce(spun(rewardsState()), { type: 'SET_REPORT', stars: 1 })
+    expect(honorsDue(state)).toBe(false)
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers[0]?.rewardTokens).toBe(0)
+    expect(dealt.bonusSeed).toBeNull()
+    expect(dealt.bonusWinnerIds).toEqual([])
+    // Raising them again brings the same contest back.
+    const raised = reduce(state, { type: 'SET_REPORT', stars: 5 })
+    expect(raised.bonusSeed).toBe(state.bonusSeed)
+    expect(reduce(raised, { type: 'DEAL_REWARDS' }).divers[0]?.rewardTokens).toBe(1)
+  })
 
-    // Filing a failure strikes the spin and claws the auto-banked token back.
-    const failed = reduce(spunReport, { type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
-    expect(failed.bonusSeed).toBeNull()
-    expect(failed.bonusWinnerIds).toEqual([])
-    expect(failed.divers[0]?.rewardTokens).toBe(0)
+  it('refuses a spin outside the debrief', () => {
+    const diving = divingState()
+    expect(reduce(diving, { type: 'SPIN_BONUS', seed: 7 })).toBe(diving)
+    const dealt = draftState()
+    expect(reduce(dealt, { type: 'SPIN_BONUS', seed: 7 })).toBe(dealt)
+    expect(reduce(dealt, { type: 'AWARD_BONUS', playerIds: [] })).toBe(dealt)
+  })
 
-    // Filing a lower-star clear does the same.
-    const low = reduce(spunReport, { type: 'REPORT_RESULT', outcome: 'success', stars: 1 })
-    expect(low.bonusSeed).toBeNull()
-    expect(low.bonusWinnerIds).toEqual([])
-    expect(low.divers[0]?.rewardTokens).toBe(0)
+  it('says where honors stand: due, on a later mission, or short of stars', () => {
+    const due = rewardsState()
+    expect(honorsStatus(due)).toEqual({ kind: 'due' })
+    expect(honorsStatus({ ...due, missionIndex: 1 })).toEqual({ kind: 'cadence', missions: 2 })
+    const low = reduce(due, { type: 'SET_REPORT', stars: 1 })
+    expect(honorsStatus(low)).toEqual({ kind: 'stars', stars: maxStarsFor(low.difficulty) })
+    // The cadence wins: more stars would not bring this one any closer.
+    expect(honorsStatus({ ...low, missionIndex: 1 })).toEqual({ kind: 'cadence', missions: 2 })
   })
 
   it('leaves selection to the host when more than one diver can win', () => {
@@ -1996,10 +1993,12 @@ describe('reward tokens + bonus honors', () => {
     expect(reduce(state, { type: 'AWARD_BONUS', playerIds: ['ghost'] })).toBe(state)
     const awarded = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p2'] })
     expect(awarded.bonusWinnerIds).toEqual(['p2'])
-    expect(awarded.divers.find(diver => diver.id === 'p2')?.rewardTokens).toBe(1)
-    expect(awarded.divers.find(diver => diver.id === 'p1')?.rewardTokens).toBe(0)
-    // One award per mission.
-    expect(reduce(awarded, { type: 'AWARD_BONUS', playerIds: ['p1'] })).toBe(awarded)
+    // Renamed freely until the deal, which pays only the final winner.
+    const renamed = reduce(awarded, { type: 'AWARD_BONUS', playerIds: ['p1'] })
+    expect(renamed.bonusWinnerIds).toEqual(['p1'])
+    expect(renamed.divers.every(diver => diver.rewardTokens === 0)).toBe(true)
+    const dealt = reduce(renamed, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers.map(diver => diver.rewardTokens)).toEqual([1, 0])
   })
 
   it('lets a mid-mission joiner win the squad honors', () => {
@@ -2019,25 +2018,34 @@ describe('reward tokens + bonus honors', () => {
     expect(state.bonusWinnerIds).toEqual([])
     const awarded = reduce(state, { type: 'AWARD_BONUS', playerIds: ['late'] })
     expect(awarded.bonusWinnerIds).toEqual(['late'])
-    expect(awarded.divers.find(diver => diver.id === 'late')?.rewardTokens).toBe(1)
+    const dealt = reduce(awarded, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers.find(diver => diver.id === 'late')?.rewardTokens).toBe(1)
   })
 
   it('lets a tie honor every tied diver at once', () => {
     let state = twoDiverRewards()
     state = reduce(state, { type: 'SPIN_BONUS', seed: 7 })
-    const awarded = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1', 'p2'] })
+    const awarded = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1', 'p2', 'p1'] })
     expect(awarded.bonusWinnerIds).toEqual(['p1', 'p2'])
-    expect(awarded.divers.every(diver => diver.rewardTokens === 1)).toBe(true)
-    // A duplicate collapses to one token, and the ceremony is still closed to
-    // a second award.
-    expect(reduce(awarded, { type: 'AWARD_BONUS', playerIds: ['p1'] })).toBe(awarded)
+    const dealt = reduce(awarded, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers.map(diver => diver.rewardTokens)).toEqual([1, 1])
   })
 
-  it('refuses an award naming no one', () => {
-    let state = twoDiverRewards()
-    state = reduce(state, { type: 'SPIN_BONUS', seed: 7 })
-    expect(reduce(state, { type: 'AWARD_BONUS', playerIds: [] })).toBe(state)
+  it('holds the deal again when the last winner is untapped, and ignores strangers', () => {
+    const state = reduce(reduce(twoDiverRewards(), { type: 'SPIN_BONUS', seed: 7 }), { type: 'AWARD_BONUS', playerIds: ['p1'] })
+    expect(debriefReady(state)).toBe(true)
+    const cleared = reduce(state, { type: 'AWARD_BONUS', playerIds: [] })
+    expect(debriefReady(cleared)).toBe(false)
     expect(reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1', 'ghost'] })).toBe(state)
+  })
+
+  it('needs a new winner when the named diver leaves before the deal', () => {
+    let state = reduce(twoDiverRewards(), { type: 'SPIN_BONUS', seed: 7 })
+    state = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p2'] })
+    state = reduce(state, { type: 'KICK_DIVER', playerId: 'p2' })
+    expect(honorsDue(state)).toBe(true)
+    state = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1'] })
+    expect(reduce(state, { type: 'DEAL_REWARDS' }).divers[0]?.rewardTokens).toBe(1)
   })
 
   it('refuses to award before the contest is spun', () => {
@@ -2046,7 +2054,7 @@ describe('reward tokens + bonus honors', () => {
   })
 
   it('caps banked tokens', () => {
-    const state = spun(withTokens(rewardsState(), 'p1', REWARD_TOKEN_CAP))
+    const state = reduce(spun(withTokens(rewardsState(), 'p1', REWARD_TOKEN_CAP)), { type: 'DEAL_REWARDS' })
     expect(state.bonusWinnerIds).toEqual(['p1'])
     expect(state.divers[0]?.rewardTokens).toBe(REWARD_TOKEN_CAP)
   })
@@ -2121,7 +2129,7 @@ describe('reward tokens + bonus honors', () => {
   })
 
   it('refuses a ban with no token, an empty selection, or a resolved draft', () => {
-    const noTokens = draftState()
+    const noTokens = withTokens(draftState(), 'p1', 0)
     const first = diverOptions(noTokens, requireDiver(noTokens))[0]!
     expect(reduce(noTokens, {
       type: 'BAN_REWARDS',
@@ -2179,31 +2187,33 @@ describe('reward tokens + bonus honors', () => {
     expect(state.divers[0]?.rewardTokens).toBe(before)
   })
 
-  it('lets the squad draft first, then holds the next drop until the winner is named', () => {
+  it('holds the deal until the winner is named, then drafts with the token in hand', () => {
     const start = twoDiverRewards()
-    // Due but not yet rolled: the drafts are open, the next drop is shut.
+    // Due: the debrief is open and the draft is shut.
     expect(honorsDue(start)).toBe(true)
-    const drafted = everyoneDrafts(start)
-    expect(drafted.divers.every(diver => diver.pickedOptionId !== null)).toBe(true)
-    expect(reduce(drafted, { type: 'ADVANCE' })).toBe(drafted)
+    expect(reduce(start, { type: 'DEAL_REWARDS' })).toBe(start)
     // Rolled, nobody named yet: still shut.
-    const rolled = reduce(drafted, { type: 'SPIN_BONUS', seed: 7 })
-    expect(climbBlockers(rolled).honors).toBe(true)
-    expect(reduce(rolled, { type: 'ADVANCE' })).toBe(rolled)
-    // Named: the squad can move on.
+    const rolled = reduce(start, { type: 'SPIN_BONUS', seed: 7 })
+    expect(debriefReady(rolled)).toBe(false)
+    expect(reduce(rolled, { type: 'DEAL_REWARDS' })).toBe(rolled)
+    // Named: the host can deal, and the winner's token is already banked.
     const awarded = reduce(rolled, { type: 'AWARD_BONUS', playerIds: ['p2'] })
     expect(honorsDue(awarded)).toBe(false)
-    expect(reduce(awarded, { type: 'ADVANCE' }).phase).toBe('spin')
+    const dealt = reduce(awarded, { type: 'DEAL_REWARDS' })
+    expect(dealt.divers.find(diver => diver.id === 'p2')?.rewardTokens).toBe(1)
+    const drafted = everyoneDrafts(dealt)
+    expect(reduce(drafted, { type: 'ADVANCE' }).phase).toBe('spin')
   })
 
-  it('moves on at once when the mission is not on the honors cadence', () => {
+  it('deals at once when the mission is not on the honors cadence', () => {
     const off = { ...twoDiverRewards(), missionIndex: 1 }
     expect(honorsDue(off)).toBe(false)
-    expect(reduce(everyoneDrafts(off), { type: 'ADVANCE' }).phase).toBe('spin')
+    const dealt = reduce(off, { type: 'DEAL_REWARDS' })
+    expect(reduce(everyoneDrafts(dealt), { type: 'ADVANCE' }).phase).toBe('spin')
   })
 
   it('resets the bonus ceremony and the ban flag on advance', () => {
-    const state = pickFirst(spun(rewardsState()))
+    const state = pickFirst(reduce(spun(rewardsState()), { type: 'DEAL_REWARDS' }))
     const advanced = reduce(state, { type: 'ADVANCE' })
     expect(advanced.bonusSeed).toBeNull()
     expect(advanced.bonusWinnerIds).toEqual([])
@@ -2440,236 +2450,177 @@ describe('SET_AWAY', () => {
   })
 })
 
-describe('stats check after the draft', () => {
-  // Reports a 2-star clear with the given rules in force, so the squad lands
-  // on the climbs page with the stats screen still to settle.
-  function banked(pactIds: string[], misfortuneId: string | null = null, penance: DiverState['penance'] = null): DiveState {
+describe('the debrief', () => {
+  // Reports a clear with the given rules in force: the squad lands in the
+  // debrief with no offer dealt yet.
+  function reported(pactIds: string[], misfortuneId: string | null = null): DiveState {
     const base = divingState(1)
     const staged: DiveState = {
       ...base,
       wheel: { seed: 1, misfortuneId: misfortuneId ?? 'noBackpacks' },
       misfortuneAccepted: misfortuneId !== null,
-      divers: base.divers.map(diver => ({ ...diver, pactIds, failedPactIds: [], heldPactIds: [], brokenPactIds: [], penance })),
+      divers: base.divers.map(diver => ({ ...diver, pactIds, failedPactIds: [] })),
     }
     return reduce(staged, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
   }
+  const optionCount = (state: DiveState): number => diverOptions(state, requireDiver(state)).length
 
-  const firstOption = (state: DiveState): string => diverOptions(state, requireDiver(state))[0]!.optionId
-  const pickFor = (state: DiveState): DiveState =>
-    reduce(state, { type: 'PICK_REWARD', playerId: 'p1', optionId: firstOption(state) })
-  // The next mission's pact hand, reached from a banked mission.
-  function nextMission(state: DiveState, seed = 77): DiveState {
-    let next = reduce(state, { type: 'ADVANCE' })
-    next = reduce(next, { type: 'SPIN_WHEEL', seed })
-    next = reduce(next, { type: 'ACCEPT_MISFORTUNE', accepted: false })
-    return reduce(next, { type: 'DEAL_PACTS' })
-  }
-
-  it('opens the draft at once, with the stats rules still unsettled', () => {
-    const state = banked(['cleanHands'])
-    expect(statsPendingPactIds(state, requireDiver(state))).toEqual(['cleanHands'])
-    expect(pickFor(state).divers[0]?.pickedOptionId).not.toBeNull()
+  it('holds the offer until the host deals it', () => {
+    const state = reported(['cleanHands'])
+    expect(debriefOpen(state)).toBe(true)
+    expect(optionCount(state)).toBe(0)
+    expect(reduce(state, { type: 'PICK_REWARD', playerId: 'p1', optionId: 'x' })).toBe(state)
+    expect(reduce(state, { type: 'ADVANCE' })).toBe(state)
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    expect(debriefOpen(dealt)).toBe(false)
+    expect(optionCount(dealt)).toBeGreaterThan(0)
+    expect(reduce(dealt, { type: 'DEAL_REWARDS' })).toBe(dealt)
   })
 
-  it('advances with unmarked stats rules held by default', () => {
-    const drafted = pickFor(banked(['cleanHands']))
-    expect(climbBlockers(drafted)).toEqual({ honors: false })
-    expect(reduce(drafted, { type: 'ADVANCE' }).phase).toBe('spin')
-    const held = reduce(drafted, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })
-    expect(reduce(held, { type: 'ADVANCE' }).phase).toBe('spin')
+  it('lets a banked token reroll the very draft it precedes', () => {
+    const state = withTokens(reported(['cleanHands']), 'p1', 1)
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    const rerolled = reduce(dealt, { type: 'REROLL_REWARDS', playerId: 'p1', seed: 99 })
+    expect(requireDiver(rerolled).rewardTokens).toBe(0)
   })
 
-  it('leaves the banked offer alone when a stats pact breaks, and owes it back', () => {
-    const drafted = pickFor(banked(['cleanHands']))
-    const before = diverOptions(drafted, requireDiver(drafted)).map(option => option.optionId)
-    const broke = reduce(drafted, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
-    expect(requireDiver(broke).brokenPactIds).toEqual(['cleanHands'])
-    expect(requireDiver(broke).failedPactIds).toEqual([])
-    expect(diverOptions(broke, requireDiver(broke)).map(option => option.optionId)).toEqual(before)
-    expect(broke.divers[0]?.pickedOptionId).toBe(drafted.divers[0]?.pickedOptionId)
-    expect(climbBlockers(broke)).toEqual({ honors: false })
+  it('costs the draft an option and voids the risk when a stats pact breaks', () => {
+    const state = reported(['cleanHands'])
+    const broke = reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
+    expect(requireDiver(broke).failedPactIds).toEqual(['cleanHands'])
+    expect(pactRiskOf(requireDiver(broke), broke.difficulty)).toBe(0)
+    expect(optionCount(reduce(broke, { type: 'DEAL_REWARDS' })))
+      .toBe(optionCount(reduce(state, { type: 'DEAL_REWARDS' })) - 1)
+    expect(reduce(broke, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })).toBe(broke)
   })
 
-  it('leaves loadout and field pacts out of the check', () => {
-    const state = banked(['untouchable', 'packLight'])
-    expect(statsPendingPactIds(state, requireDiver(state))).toEqual([])
-    // A field pact is judged live: the check window is closed to it.
-    expect(reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'untouchable' })).toBe(state)
+  it('takes a debrief mark back, but never a field one', () => {
+    const state = reported(['cleanHands', 'untouchable'], 'pacifist')
+    const broke = reduce(reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' }), { type: 'FAIL_MISFORTUNE' })
+    const undone = reduce(reduce(broke, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands', undo: true }), { type: 'FAIL_MISFORTUNE', undo: true })
+    expect(requireDiver(undone).failedPactIds).toEqual([])
+    expect(undone.misfortuneFailed).toBe(false)
+    expect(reduce(undone, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands', undo: true })).toBe(undone)
+
+    const field = reduce(reduce(state, { type: 'RESUME_MISSION' }), { type: 'FAIL_PACT', playerId: 'p1', pactId: 'untouchable' })
+    expect(requireDiver(field).failedPactIds).toEqual(['untouchable'])
+    expect(reduce(field, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'untouchable', undo: true })).toBe(field)
+    const back = reduce(field, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
+    expect(reduce(back, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'untouchable', undo: true })).toBe(back)
   })
 
-  it('treats held and broke as one-way, and refuses either outside the climbs page', () => {
-    const state = banked(['cleanHands', 'coldSteel'])
-    const held = reduce(state, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })
-    expect(reduce(held, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })).toBe(held)
-    expect(reduce(held, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })).toBe(held)
-    const broke = reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'coldSteel' })
-    expect(reduce(broke, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'coldSteel' })).toBe(broke)
-    expect(reduce(broke, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'coldSteel' })).toBe(broke)
-
-    const diving = divingState(1)
-    expect(reduce(diving, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })).toBe(diving)
+  it('edits the report until the deal, and pays what it finally says', () => {
+    const open = reported([])
+    let state = reduce(open, { type: 'SET_REPORT', stars: 9, timePct: 130, samples: { common: 4.8, rare: -2, super: Number.NaN } })
+    expect(state.lastReport).toEqual({
+      outcome: 'success',
+      stars: maxStarsFor(state.difficulty),
+      timePct: 100,
+      samples: { common: 4, rare: 0, super: 0 },
+    })
+    expect(reduce(state, { type: 'SET_REPORT', stars: 0 }).lastReport?.stars).toBe(1)
+    // A run of taps is one log entry, and a repeat is no change at all.
+    const logged = state.actionLog.length
+    state = reduce(state, { type: 'SET_REPORT', stars: 2, timePct: 100, samples: { common: 10, rare: 0, super: 0 } })
+    expect(state.actionLog).toHaveLength(logged)
+    expect(reduce(state, { type: 'SET_REPORT', stars: 2, timePct: 100, samples: { common: 10, rare: 0, super: 0 } })).toBe(state)
+    expect(requireDiver(state).credits).toBe(0)
+    const dealt = settleDebrief(state)
+    expect(requireDiver(dealt).credits).toBe(10)
+    expect(reduce(dealt, { type: 'SET_REPORT', stars: 1 })).toBe(dealt)
   })
 
-  it('advances with a stats-verified directive held by default', () => {
-    const drafted = pickFor(banked([], 'stimShortage'))
-    expect(statsPendingMisfortune(drafted)?.id).toBe('stimShortage')
-    expect(reduce(drafted, { type: 'ADVANCE' }).phase).toBe('spin')
-
-    const held = reduce(drafted, { type: 'HOLD_MISFORTUNE' })
-    expect(held.misfortuneHeld).toBe(true)
-    expect(reduce(held, { type: 'FAIL_MISFORTUNE' })).toBe(held)
-    expect(reduce(held, { type: 'HOLD_MISFORTUNE' })).toBe(held)
-    expect(reduce(held, { type: 'ADVANCE' }).directiveTax).toBe(false)
+  it('goes back to the field with nothing paid and no fresh contest', () => {
+    const state = reduce(reported([]), { type: 'SET_REPORT', stars: 3, timePct: 100, samples: { common: 10, rare: 0, super: 0 } })
+    const spun = reduce(state, { type: 'SPIN_BONUS', seed: 7 })
+    const back = reduce(spun, { type: 'RESUME_MISSION' })
+    expect(back.phase).toBe('diving')
+    expect(back.lastReport).toBeNull()
+    expect(requireDiver(back)).toMatchObject({ credits: 0, rewardTokens: 0 })
+    expect(back.completedCombos).toEqual(state.completedCombos)
+    const again = reduce(back, { type: 'REPORT_RESULT', outcome: 'success', stars: 3 })
+    expect(reduce(again, { type: 'SPIN_BONUS', seed: 8 })).toBe(again)
+    expect(again.bonusSeed).toBe(7)
+    const failed = reduce(back, { type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
+    expect(requireDiver(failed).rewardTokens).toBe(0)
+    const dealt = settleDebrief(state)
+    expect(reduce(dealt, { type: 'RESUME_MISSION' })).toBe(dealt)
   })
 
-  it('taxes the next draft, not this one, when a stats directive breaks', () => {
-    const drafted = pickFor(banked([], 'stimShortage'))
-    const before = diverOptions(drafted, requireDiver(drafted)).length
-    const broke = reduce(drafted, { type: 'FAIL_MISFORTUNE' })
-    expect(broke.misfortuneBroken).toBe(true)
-    expect(broke.misfortuneFailed).toBe(false)
-    expect(diverOptions(broke, requireDiver(broke)).length).toBe(before)
-
-    const next = reduce(broke, { type: 'ADVANCE' })
-    expect(next.directiveTax).toBe(true)
-    expect(next.misfortuneBroken).toBe(false)
-    expect(optionsLostFor(next, requireDiver(next))).toBe(1)
+  it('sizes the draft before the deal, and waits on the host alone', () => {
+    const state = reported(['cleanHands'])
+    expect(draftSizeFor(state, requireDiver(state))).toBe(optionCount(settleDebrief(state)))
+    const broke = reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
+    expect(draftSizeFor(broke, requireDiver(broke))).toBe(draftSizeFor(state, requireDiver(state)) - 1)
+    const squad = joinDiver({ ...state, phase: 'diving' }, 'p2', 'B')!
+    const debrief = { ...squad, phase: 'rewards' as const }
+    expect(awaitingDiverIds(debrief)).toEqual([])
+    expect(actingDiverIds(debrief)).toEqual([debrief.hostId])
   })
 
-  it('does not check a field-verified directive on the climbs page', () => {
-    const state = banked([], 'zeroDeaths')
-    expect(statsPendingMisfortune(state)).toBeNull()
-    expect(reduce(state, { type: 'FAIL_MISFORTUNE' })).toBe(state)
-    expect(reduce(state, { type: 'HOLD_MISFORTUNE' })).toBe(state)
-  })
-
-  it('lists every stats-verified rule with where it stands', () => {
-    const state = banked(['cleanHands', 'untouchable', 'coldSteel'], 'stimShortage')
-    expect(statsRules(state)).toEqual([
-      { scope: 'directive', diverId: null, conditionId: 'stimShortage', status: 'pending', penance: false, afterDraft: false },
-      { scope: 'pact', diverId: 'p1', conditionId: 'cleanHands', status: 'pending', penance: false, afterDraft: false },
-      { scope: 'pact', diverId: 'p1', conditionId: 'coldSteel', status: 'pending', penance: false, afterDraft: false },
-    ])
-    let next = reduce(state, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })
-    next = reduce(next, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'coldSteel' })
-    next = reduce(next, { type: 'FAIL_MISFORTUNE' })
-    expect(statsRules(next).map(rule => rule.status)).toEqual(['broke', 'held', 'broke'])
-    expect(statsRules(next).map(rule => rule.afterDraft)).toEqual([true, false, true])
-    expect(statsRules(divingState(1))).toEqual([])
-  })
-
-  it('clears the check with the next mission', () => {
-    const state = settleDebrief(banked(['cleanHands'], 'stimShortage'))
-    const next = reduce(pickFor(state), { type: 'ADVANCE' })
-    expect(next.misfortuneHeld).toBe(false)
-    expect(next.divers[0]?.heldPactIds).toEqual([])
-    expect(next.divers[0]?.brokenPactIds).toEqual([])
-  })
-
-  describe('Penance', () => {
-    // A diver who broke Clean Hands, drafted, and carries the debt forward.
-    function owing(): { owedAt: DiveState, itemId: string } {
-      const drafted = pickFor(banked(['cleanHands']))
-      const broke = reduce(drafted, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
-      return { owedAt: broke, itemId: drafted.divers[0]!.pickedOptionId! }
+  it('names the rule behind every lost slot, and spares the last option', () => {
+    const state = reported(['cleanHands', 'untouchable'], 'pacifist')
+    const broke = {
+      ...state,
+      misfortuneFailed: true,
+      divers: state.divers.map(diver => ({ ...diver, failedPactIds: ['cleanHands', 'untouchable'] })),
     }
+    // Two stars earn two options: one is spared, so one slot shows a rule.
+    expect(draftSizeFor(broke, requireDiver(broke))).toBe(1)
+    expect(optionsLostTo(broke, requireDiver(broke))).toEqual(['pacifist'])
+    const full = reduce(broke, { type: 'SET_REPORT', stars: 3 })
+    expect(optionsLostTo(full, requireDiver(full))).toEqual(['pacifist', 'cleanHands'])
+    expect(optionsLostTo(state, requireDiver(state))).toEqual([])
+  })
 
-    it('re-swears a broken pact next mission for no Valor, keeping the reward at stake', () => {
-      const { owedAt, itemId } = owing()
-      const next = nextMission(owedAt)
-      expect(requireDiver(next).penance).toEqual({ pactIds: ['cleanHands'], itemId, status: 'owed' })
-      expect(squadPenances(next)).toEqual(['cleanHands'])
+  it('calls the operation cleared only once its last haul is banked, below the summit', () => {
+    let state = settleDebrief(reported([]))
+    const last = { ...state, missionInOperation: 2 }
+    expect(operationCleared(last)).toBe(false)
+    const option = diverOptions(last, requireDiver(last))[0]!
+    state = reduce(last, { type: 'PICK_REWARD', playerId: 'p1', optionId: option.optionId })
+    expect(operationCleared(state)).toBe(true)
+    expect(operationCleared({ ...state, missionInOperation: 1 })).toBe(false)
+    expect(operationCleared({ ...state, difficulty: 10, missionInOperation: 3 })).toBe(false)
+  })
 
-      const locked = reduce(next, { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      expect(requireDiver(locked).pactIds).toEqual(['cleanHands'])
-      expect(pactRiskOf(requireDiver(locked), locked.difficulty)).toBe(0)
+  it('closes the check once the offer is dealt, and leaves loadout and field pacts out', () => {
+    const state = reported(['cleanHands', 'untouchable', 'packLight'])
+    expect(reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'untouchable' })).toBe(state)
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    expect(reduce(dealt, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })).toBe(dealt)
+  })
+
+  it('voids the shared risk when a stats directive breaks, and the draft loses an option', () => {
+    const state = reported([], 'pacifist')
+    const broke = reduce(state, { type: 'FAIL_MISFORTUNE' })
+    expect(broke.misfortuneFailed).toBe(true)
+    expect(teamRiskOf(broke)).toBeLessThan(teamRiskOf(state))
+    expect(optionCount(reduce(broke, { type: 'DEAL_REWARDS' })))
+      .toBe(optionCount(reduce(state, { type: 'DEAL_REWARDS' })) - 1)
+    const dealt = reduce(state, { type: 'DEAL_REWARDS' })
+    expect(reduce(dealt, { type: 'FAIL_MISFORTUNE' })).toBe(dealt)
+  })
+
+  it('lists every stats-verified rule with whether it broke', () => {
+    const state = reported(['cleanHands', 'packLight'], 'pacifist')
+    expect(statsRules(state).map(rule => [rule.scope, rule.conditionId, rule.broke]))
+      .toEqual([['directive', 'pacifist', false], ['pact', 'cleanHands', false]])
+    const broke = reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
+    expect(statsRules(broke).find(rule => rule.conditionId === 'cleanHands')?.broke).toBe(true)
+    expect(statsRules(reduce(state, { type: 'DEAL_REWARDS' }))).toEqual([])
+  })
+
+  it('clears the marks with the next mission', () => {
+    const broke = reduce(reported(['cleanHands']), { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
+    const dealt = reduce(broke, { type: 'DEAL_REWARDS' })
+    const picked = reduce(dealt, {
+      type: 'PICK_REWARD',
+      playerId: 'p1',
+      optionId: diverOptions(dealt, requireDiver(dealt))[0]!.optionId,
     })
-
-    it('never offers the penance pact again, and swears it ahead of the diver’s picks', () => {
-      const { owedAt } = owing()
-      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-        const next = nextMission(owedAt, seed)
-        expect(pactOfferFor(next, 'p1').map(pact => pact.id)).not.toContain('cleanHands')
-      }
-      const next = nextMission(owedAt)
-      const pick = pactOfferFor(next, 'p1')[0]!.id
-      const locked = reduce(next, { type: 'SET_PACTS', playerId: 'p1', pactIds: [pick] })
-      expect(requireDiver(locked).pactIds).toEqual(['cleanHands', pick])
-    })
-
-    it('keeps the reward once the penance pact is held', () => {
-      const { owedAt, itemId } = owing()
-      let state = reduce(nextMission(owedAt), { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      state = reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
-      const held = reduce(state, { type: 'HOLD_PACT', playerId: 'p1', pactId: 'cleanHands' })
-      expect(requireDiver(held).penance?.status).toBe('served')
-      expect(held.debtSettled).toBe(true)
-      expect(held.personalInventories.p1).toContain(itemId)
-    })
-
-    it('serves an unmarked penance pact by default when the squad moves on', () => {
-      const { owedAt, itemId } = owing()
-      let state = reduce(nextMission(owedAt), { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      state = reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 })
-      state = pickFor(state)
-      if (honorsDue(state)) {
-        state = reduce(state, { type: 'SPIN_BONUS', seed: 4242 })
-        if (honorsDue(state)) {
-          state = reduce(state, { type: 'AWARD_BONUS', playerIds: ['p1'] })
-        }
-      }
-      const next = reduce(state, { type: 'ADVANCE' })
-      expect(next.phase).toBe('spin')
-      expect(next.debtSettled).toBe(true)
-      expect(next.personalInventories.p1).toContain(itemId)
-      expect(requireDiver(next).penance).toBeNull()
-    })
-
-    it('voids the reward when the penance pact breaks again, with no second debt', () => {
-      const { owedAt, itemId } = owing()
-      expect(owedAt.personalInventories.p1).toContain(itemId)
-      let state = reduce(nextMission(owedAt), { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      state = pickFor(reduce(state, { type: 'REPORT_RESULT', outcome: 'success', stars: 2 }))
-      const broke = reduce(state, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
-      expect(requireDiver(broke).penance?.status).toBe('voided')
-      expect(broke.personalInventories.p1).not.toContain(itemId)
-      expect(optionsLostFor(broke, requireDiver(broke))).toBe(0)
-
-      const after = reduce(broke, { type: 'ADVANCE' })
-      expect(requireDiver(after).penance).toBeNull()
-    })
-
-    it('voids the reward when the mission is failed', () => {
-      const { owedAt, itemId } = owing()
-      const diving = reduce(nextMission(owedAt), { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      const failed = reduce(diving, { type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
-      expect(failed.personalInventories.p1).not.toContain(itemId)
-    })
-
-    it('is voided in the field too, without costing a draft option', () => {
-      const { owedAt, itemId } = owing()
-      const diving = reduce(nextMission(owedAt), { type: 'SET_PACTS', playerId: 'p1', pactIds: [] })
-      const broke = reduce(diving, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
-      expect(requireDiver(broke).penance?.status).toBe('voided')
-      expect(broke.personalInventories.p1).not.toContain(itemId)
-      expect(optionsLostFor(broke, requireDiver(broke))).toBe(0)
-    })
-
-    it('does not tie a debt to a draft that banked nothing', () => {
-      const staged = banked(['cleanHands'])
-      const banned: DiveState = {
-        ...staged,
-        divers: staged.divers.map(diver => ({ ...diver, rewardBanned: true })),
-      }
-      const broke = reduce(banned, { type: 'FAIL_PACT', playerId: 'p1', pactId: 'cleanHands' })
-      expect(requireDiver(reduce(broke, { type: 'ADVANCE' })).penance)
-        .toEqual({ pactIds: ['cleanHands'], itemId: null, status: 'owed' })
-    })
-
-    it('keeps directives that would block a penance pact off the wheel', () => {
-      expect(eligibleMisfortunes([], ['stimAbstinent']).map(m => m.id)).not.toContain('stimShortage')
-      expect(eligibleMisfortunes([], ['coldSteel']).map(m => m.id)).not.toContain('pacifist')
-      expect(eligibleMisfortunes([], ['cleanHands']).length).toBe(eligibleMisfortunes().length)
-    })
+    const next = reduce(picked, { type: 'ADVANCE' })
+    expect(next.phase).toBe('spin')
+    expect(requireDiver(next).failedPactIds).toEqual([])
   })
 })

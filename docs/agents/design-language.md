@@ -74,17 +74,16 @@ set; extracted references are git-ignored and presentation-only. Nothing here to
   help, veterans never see it (the Hades boon-screen lesson). A rule's parenthetical detail is an
   **aside** (`RulePart.aside`): smaller, `--dim` and italic, so the headline reads first. Rules
   use brackets for extra detail, never an em dash.
-- **Squad climbs**: the page after the draft (`ClimbCleared`, in `components/climb/`). The Stats
-  check (`ClimbStats`) and Squad Honors (`ClimbHonors`) share one panel beside the haul card; the
-  squad's drafts (`SquadDraftBoard`, compact) flex beneath **Your haul**, and the report is a slim
-  strip (`ClimbReport`) above them. The stats check is a side-by-side HELD/BROKE button group with
-  **HELD preselected** — an unmarked rule is held, so only a break costs a tap. The honors reel is
-  built for a flex *row* (`flex: 1 1 340px`), so in a column it must sit in a plain block slot or it
-  turns 340px tall. Never name a local class `.row` or `.rule` — `main.css` owns both (`.row` carries
-  `flex-wrap: wrap`, which wrapped the reel's labels until `HonorsReel` set `nowrap`).
-- **Penance is purple.** `--purple` is reserved for it: purple skulls (`RiskPips tone="purple"`) and
-  a *Penance* tag on the Pacts sworn row, the owed strip on the pact screens (`PactPenance`), and a
-  purple-edged row on the climbs page. Never reuse it for anything else.
+- **Loot stage**: everything after the field happens in one frame (`DiveStage`: title, content, foot)
+  that never changes size, so the button stays in one place from **Debrief** to **Bank one** to
+  **Banked** to the next mission: centred, at the bottom. The frame takes its height from the stage it
+  sits in (`100cqh`; `DiveFrame`'s stage is a size container), never from the viewport, because the
+  Steam bar and banners eat into it; the foot is sticky, so content that still runs long scrolls
+  under the button and never pushes it away. Sizes belong to the layout, never to the diver count or
+  the length of a name: count slots, cards and the CTA have fixed boxes and copy fits inside them. No
+  sentence explains a control, nothing is stated twice, and an end state is a verdict and one button.
+  Never name a local class `.row` or `.rule` (`main.css` owns both), and never style a bare `.phone`
+  in a scoped block whose child also takes a `phone` class: the rule lands on the child's root.
 - **Banners**: every standing message — an error, a removal, a blocked join, a locked shop, a
   server restart — is one `AppBanner` (`app/components/app/AppBanner.vue`), never a hand-rolled
   strip. One shape: a square tone glyph (`i` teal **info**, `!` orange **warn**, `×` red **error**,
@@ -131,8 +130,8 @@ scrolled to its top.
 
 The desktop shell keeps each beat's primary action in the beat's own flow; only the phone shell pins
 its action in `PhoneActionBar`.
-Beat swaps never flash the previous screen: local UI (an open report form) stays mounted until
-the engine's phase change unmounts it, rather than closing itself first.
+Beat swaps never flash the previous screen: local UI stays mounted until the engine's phase change
+unmounts it, rather than closing itself first.
 
 **Diver names display in caps everywhere** — seats, ledgers, drafts, hosts named in copy, toasts.
 State keeps the name as typed; templates pass it through `upperName()` (`app/utils/upperName.ts`),
@@ -154,9 +153,9 @@ merge with them.
   Armory, Warbonds* below). Back to the Bridge lives
   in `DiveMenu`, because the global bridge header stands down on `/dive`.
 - **`SquadDock`** anchors the bottom: status lamps and names for every diver (`.seat` cards —
-  not the global `.chip` tag utility), open seats, Steam lobby and invite copy, and a compact honors
-  readout outside the rewards beat. `ClimbHonors` owns the contest and winner prompt, so the dock
-  does not repeat it there or force an extra wrap at 1280px. For the host the Steam control toggles a
+  not the global `.chip` tag utility), open seats, Steam lobby and invite copy. In the debrief
+  the host's seat reads "Host · debriefing" and nobody reads as drafting; once loot is dealt each seat
+  gains a `SquadBankedTile`: the diver's initial until they bank, then the item with its tier edge. For the host the Steam control toggles a
   **Steam lobby bar** docked just above the squad bar: pin or change the `steam://joinlobby/…`
   link, copy it, jump into the lobby, or remove it — removal closes the bar. A squadmate gets a
   direct **Join Game** link to the pinned lobby instead, and no Steam control at all while the
@@ -362,97 +361,114 @@ squad declined the draw) and accepted strain,
 then a **Pacts sworn** ledger — one row per pact (diver, lit skulls, name, one-tap "Mark broken",
 confirm on the second tap). Each row is an accordion (`PactLedger`, shared with the phone) that
 opens on the vow and its accountability line, lit by a gold edge; your own pacts start open,
-everyone else's start shut. Hosts call **Extracted** or **Mission failed**; squadmates get a
+everyone else's start shut. Hosts call **Extracted** (one
+tap, undone by the debrief's Back) or hold **Mission failed**, in a bar that sticks to the foot of
+the stage however long the ledger runs; squadmates get a
 waiting gate. Beside the column the `DiveSidebar` opens its **Kit** panel for every diver on
 spacious desktop (`fieldKit`, at least 1200px wide and 800px high), non-modal so the field screen
 stays live; the Hide control or the KIT tab folds it away. At landscape-tablet and small-laptop
 sizes the Kit starts closed and remains available from the rail. It closes again when the beat ends
-(or the report form opens) unless the diver picked a panel of their own meanwhile. On a phone the
+unless the diver picked a panel of their own meanwhile. On a phone the
 panel never opens by itself.
 
-#### Report — `MissionReport`
+#### Debrief — `DebriefStage`
 
-The report window is a two-column lit form on desktop and one column on phones: mission stars,
-credit haul (sample tubes + time cells), and the **Squad Honors** eligibility card. A successful
-report opens at the difficulty's **maximum stars** (a full clear, "Full-star clear"); the host lowers it
-if the squad fell short. The star strip states **your** option count plus the present squad's min–max, since broken
-rules can cost different divers different options. Time remains at **0%** until entered; on phone
-its 20 values use 44px hit targets in a four-column grid.
+One live page for the whole squad. The host's controls are real; a squadmate sees the same page
+without them and a foot that reads "Waiting for" the host.
 
-Filing a report is the only normal spin trigger: if eligible, it sends the seed before filing the
-result. The contest's **`HonorsReel`** is revealed on the squad-climbs page after the draft, flush to
-its right edge and filling the width (full width under the title on phones). There is no manual
-"Roll now" control; an older in-progress report without a seed auto-rolls on entry as recovery.
-When honors are not due the reel is replaced by a plain message naming the next mission they
-return. The filed report must still qualify or the engine strikes the spin and claws back an
-auto-banked solo token. Every Next mission / Start operation control locks until the host awards the
-honors; the locked control is a quiet dashed "Award honors first" (`.cta-locked` on desktop, the
-`.bar-gate` on phones), never a dimmed primary. Phone reports pin **File report / File failure** in
-the fixed action bar.
+Its three jobs each sit in a `DebriefPanel`: a hairline box with a short title and **one plain line**
+saying what to do there, worded for whoever is reading (the host is told to match the stats screen, a
+squadmate that the host fills it in). The boxes never disappear; one with nothing to do says so.
+
+- **Mission report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
+  four fixed tubes, one `DebriefSlider` (Reka `Slider`) each for the samples and the time left. Drag or
+  tap along the tube, use the arrow keys, or type the count next to its icon (`DebriefField`). A sample
+  tube is full at what the difficulty spawns (`sampleAvailability`), so a small drag is a small change;
+  only typing goes higher, up to the Sample Scanner ceiling (`sampleReportCeiling`). Past full the tube
+  stays full beside the real number, focus or a tap at the top never lowers it, and the down key steps
+  from the real number. A squadmate sees the same tubes without the handle. A sample the difficulty
+  never spawns reads **None**, its tube dimmed. **Samples** is written once under the three sample
+  tubes and **Time remaining** under the clock; stacked on a phone, each label closes its own group.
+- **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
+  then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
+  on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick
+  by one at a time (`HONORS_REEL_MS`). When the stat was drawn before the page opened (a reload, Back)
+  the title still holds for `HONORS_TITLE_MS` first. Reduced motion holds the title, then cuts to the
+  stat. The squad's names sit under it as toggles, dim until the reel lands. A lone diver is lit
+  already. When nothing is due the slot holds one line instead: the stars it needs or when honors
+  return.
+- **Rule check** (`DebriefStats`): one line per rule with its owner and a **Broke** toggle. Nothing is
+  written for a rule that held; the panel's line says rules count as kept unless marked. A squad with
+  no such rule keeps the box with "No rules to check on the stats screen this time."
+- **The foot**: Back, and one button that says what it does, **Roll 4 items**. While something is
+  missing the same box names it ("Name the honors winner"), dashed and quiet, never a dimmed primary.
+
+On phones the panels stack in that order and the tubes lie on their side, each a full-width row. Every
+target is at least 44px and a vertical swipe over a slider still scrolls the page (`touch-action:
+pan-y`). At 360×640 the report and the reel show together, so the spin is always seen; the names'
+lower edge and the rule check take a short scroll inside the stage there, and with four or more rules at 1280×720. Below
+740px the title is kept for screen readers only and the reel shows a single row.
 
 #### Mission failed — `DivePhaseForfeit`
 
 Deliberately bare, in the loot draft's grammar. A red kicker, the title and one line of copy sit over
-`ForfeitPicker`: the diver's offer as the same tier-edged art cards as `RewardDraft` (letterboxed
+`ForfeitPicker`: the diver's offer as tier-edged art cards (letterboxed
 4:3 well, tier letter, `fitWord` name, category line; a 104px thumb row on phones), staggered in.
 Unselected cards say **At stake** and carry a quiet red wash; selecting one marks it **Marked
 for removal**. The final **Remove <item>** action is the explicit confirmation on desktop and in the
 pinned phone bar (no hold-to-confirm, no dialog). The removed card keeps its red well edge with a
 **Confiscated** stamp while the rest fade, like a banked reward. The stepper treats this as
 **Forfeit**, the failure branch of Loot, not Dive. Squadmates'
-forfeits sit below in `SquadForfeitBoard`, the `SquadDraftBoard` grammar: name, status, and each diver's dealt items as icon tiles with the removed one struck red and the rest faded. A short note says who is still choosing. SEAF Support Package
+forfeits sit below in `SquadForfeitBoard`: name, status, and each diver's dealt items as icon tiles with the removed one struck red and the rest faded. A short note says who is still choosing. SEAF Support Package
 items count as at-stake gear, so a SEAF diver always has a pack item to surrender. The `.sur-tile`
 class is the e2e hook.
 
 #### Loot — `RewardDraft`
 
-The draft is "Bank one item": one card per option. Cards cap at 340px and centre when the grid
-holds fewer than three, so a one-option draft stays card-sized instead of stretching the art well
-across the stage. **The item art is the
-card**: a 4:3 well (a square thumb on phones) letterboxes the whole catalog image with
-`object-fit: contain` — never crop it — and the name is a quiet caption under it. Each card is
-stamped with its **rolled tier** only; the d100 faces live on the odds line above, one pin per option.
-Armor passives never appear here: they are Brasch's Armor Pack (see *Kit, Armory, Warbonds, and the Bargains counter*). The old
-ceiling-climb intro, `CeilingTrack`, ban flow and settlement screen are retired. Picking a card selects it; the CTA banks
-it; a resolved draft waits on the squad. The **`SquadDraftBoard`** shows each squadmate's offered
-tiles and status — the phone reward draft renders the same board (compact, one column), never a
-status-only summary — and the reroll control spends a banked honors token. An S+ roll is **Liberty's Cross**, shown
-not as a card but as the full-width **`LibertyCrossBand`** above the cards (crest, lore line, "Claim
-any item" opening the armory picker). Naming an item selects the Cross and the CTA banks it; the
-band's claim button then shows the chosen item's art, fitted name and tier badge with "Change pick";
-a resolved Cross recovers the same item from the banked state, including after reload.
+"Bank one": the odds line with one pin per option, then one `RewardCard` per option. Cards are the
+same size at one option or five, solo or in a squad (rows on phones), and centre when there are few. A card is art, name
+and rolled tier, nothing else. The art is letterboxed with `object-fit: contain`, never cropped.
+Armor passives never appear here (see *Kit, Armory, Warbonds, and the Bargains counter*).
 
-**The reveal is the fanfare.** Each card is wrapped in `RewardReveal` and cards deal in **left to
-right** (`revealTimeline` in `app/utils/rewardReveal.ts`), with drama scaled by tier: C deals in, B
-rises with a faint flash, A drops with a flash, sheen and shockwave ring, S flickers a charge in its
-empty slot then slams in with a double ring, a jolt and an ambient glow. **Liberty's Cross unfurls
-last** as the finale and stays a surprise until then: the band takes no space (no placeholder)
-until its suspense beat, when its row folds open and pushes the cards down, then the beam → open →
-crest plays. Hosts set `--cross-gap` to their flex gap so the collapsed row leaves no double gap. Every option's Valor pin is timed
-(`pinDelay`) to strike the line as its card lands; S/S+ pins flare. Pacing lives in
-`REVEAL_BEATS`. A draft that is already resolved on mount shows settled, and nothing gates input —
-cards are pickable from the first frame. The squad's drafts (`SquadDraftBoard`) wait for the local
-reveal to land (`revealDuration`): they appear with the settled cabinet, so a teammate banking early
-never pre-empts the fanfare. Banking settles them at once; a reroll replays the hold. A pick is
-local and survives the squad's syncs — only a genuinely new offer (a reroll) clears it.
+Picking a card selects it and the foot's CTA banks it; a **Reroll** sits beside it only while the
+diver holds an honors token. After banking, the title reads **Banked** and the pick stands alone, one
+upright card of the same modest size on every screen: the odds line and your own passed-over items leave.
+The foot waits on whoever is left, by name when it is one diver. Once everyone
+has banked the host's button becomes the next mission. **There is no page between missions.** A pick
+is local and survives the squad's syncs; only a new offer (a reroll) clears it.
 
-Once **every** diver has banked (`allDiversPicked`, synced state, so the whole squad sees it), the
-draft hands off to **`ClimbCleared`** — one page for every mission and operation end; the engine
-stays in rewards and the host's ADVANCE is the only way on (refused until the stats check and honors
-settle). Mid-operation it reads "Mission secured": a mission track (secured drops lit teal, the next
-one breathing gold), the report strip, the diver's banked haul as a hero card
-(`MissionBankedHaul`), the Stats check and Squad Honors, the squad's picks (`SquadDraftBoard`), and
-**the door to Brasch's Bargains** when the shop is open (it is left off the page entirely until the
-first operation completes). At the operation's end it becomes "The squad climbs": the next in-game
-difficulty emblem slams in over rays, above a 3–10 chevron ladder underlined in each rung's base
-tier, and Brasch's counter is a **last call** (it restocks at the new altitude only when the next
-operation starts). That backdrop is alive: two ray fields counter-rotate behind the emblem, a halo
-breathes, embers rise and the headline takes one pass of light — all stilled by reduced motion.
+**The squad's loot sits under yours** (`SquadOffers`): each squadmate's name, whether they are choosing
+or banked, and their offer as small tier-edged tiles; what they took is outlined in gold and the rest
+fade. It is to read, never to press, always laid out in thirds (one row per diver on phones), and it
+waits for your own reveal to land. A solo dive has no such section. Where a short screen can't hold
+everything the stage scrolls and your own cards come first.
 
-The operation boundary also carries a **milestone band**: the rung cleared, how the next front
-arrives (a fresh roll or the run's pin), and what carries over — rerolls refresh, Brasch's kinds
-return, kit and purse stay. It is presentation only and reads `operationMilestone(state)`; the
-host's Start operation runs the same `ADVANCE`.
+**Once you have banked, the way to Brasch's Bargains sits under the pick** (`BraschNote`). It is one
+button wearing the shop header's identity, not an app row: the two-tone lettering (`BraschSign`, shared
+with the header), the hatched cut-corner purse with your credits, and the brass rail along the foot.
+Never add an "Open" tag or a separate shop key; the lit sign says both. While the counter is shut it is
+the same sign unlit over shutter slats, with the reason from `bargainsClosedReason` beneath it and the
+purse greyed, and it is not a button.
+
+**Liberty's Cross takes a normal card slot.** The card opens the armory picker; the named item then
+fills the same card with its own art and name, and opening it again changes the pick. It is recovered
+from the banked state after a reload.
+
+**The reveal is the fanfare.** Each card is wrapped in `RewardReveal` and deals in **left to right**
+(`revealTimeline` in `app/utils/rewardReveal.ts`), with drama scaled by tier: C deals in, B rises with
+a faint flash, A drops with a flash, sheen and shockwave ring, S flickers a charge in its slot then
+slams in with a double ring and a jolt. **Liberty's Cross unfurls last**, behind a beam, in the slot
+it already holds, so nothing moves to make room. Every option's Valor pin is timed (`pinDelay`) to
+strike the line as its card lands; S/S+ pins flare. Pacing lives in `REVEAL_BEATS`. A draft already
+resolved on mount shows settled, and nothing gates input: cards are pickable from the first frame.
+
+#### Operation end — `ClimbCleared`
+
+The one page that follows a draft, and only at the end of an operation, once **every** diver has
+banked. It is a verdict: "Operation cleared", the next difficulty's emblem over rays, the 3–10
+ladder, and the host's button (**Start operation**, or **Finish the crusade** at the top). What was
+earned is in the Kit. The `BraschNote` stays for the last call, before the shelf restocks. Rays, halo and embers
+are stilled by reduced motion.
 
 #### Run complete — `DiveCompleteOverlay`
 
@@ -463,9 +479,8 @@ slanted or marqueed, and "Griffdive achieved" appears once, as the kicker.
 - **Hero** — the Bridge hero's frame. The creed comes back in the same three-line stack:
   **"Freedom / was / earned."** for an achieved run, **"Service / is / recorded."** for an ended one
   (khaki, not gold). A one-line lede names the squad and the climb ("… climbed from Medium to Super
-  Helldive in 24 missions"). The Ministry notice sits under it as an edged note: the **Pardon**
-  only when Penance was served or a directive tax paid and no debt is still owed; **File closed**
-  on every ended run. Actions: Back to bridge (primary), Delete save (local saves), the locked
+  Helldive in 24 missions"). The Ministry notice sits under it as an edged note: **File closed**
+  on an ended run; an achieved run carries no notice. Actions: Back to bridge (primary), Delete save (local saves), the locked
   Endless teaser (achieved only).
 - **Summit** — where the Bridge shows its wheel: the in-game emblem of the last difficulty slams in
   over two counter-rotating ray fields and a breathing halo, with embers rising on an achieved run.
@@ -527,9 +542,8 @@ icon full size over a blurred copy of itself, so each frame glows in its own col
 groups take their in-game frame colours (Eagle/Orbital red, Supply blue, Defense green). Tiles
 carry a tier stripe and lift on hover; banned icons drop their glow.
 
-**Brasch's Bargains** is a counter, not a drawer: `BraschShopDoor` on the regroup beats is one
-clipped requisition panel (pack glyph, credits, stock count, "Shop"), the rail tab opens the same
-thing, and on desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
+**Brasch's Bargains** is a counter, not a drawer: its doors are the rail tab,
+which shows the purse, and the `BraschNote` shown once loot is banked. On desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
 the whole viewport. The interior is a sign (operation/mission, the title, a purse), a shelf and a
 footer, and nothing else: no explanatory paragraphs.
 
@@ -710,8 +724,7 @@ column: `PhoneTopBar` (identity, Squad, menu — no beat tabs, to give the stage
 scrolling stage, the sidebar's tool rail, and a pinned `footer.phone-bar`. The bar never changes shape — its CTA label stays on one line and
 ellipsizes a long item name: optional detail above, an optional secondary
 on the left and one primary action filling the rest, supplied through `PhoneActionBar`'s deferred
-teleports. Report and forfeit actions use the same bar, and so does `ClimbCleared` (its `phone` variant puts the host's CTA in the bar, or what is
-still to settle). The squad sheet is a dialog with inline
+teleports. Report and forfeit actions use the same bar, and so does `ClimbCleared`. The squad sheet is a dialog with inline
 moderation; the wheel call is a flat top-down stage (directive, front-and-strain card, odds, wheel),
 not a bottom sheet. Short phones keep the call's take/skip buttons reachable by scrolling, and tap
 targets stay at least 24px. No page-level horizontal overflow is allowed; long live text needs

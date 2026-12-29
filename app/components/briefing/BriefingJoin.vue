@@ -42,7 +42,7 @@ const STEPS: readonly BriefingStep[] = [
   { id: 'spin', who: 'host', text: 'The host spins for the squad’s directive. Have your say on voice.' },
   { id: 'pacts', who: 'you', text: 'Swear any of your pacts, or none. Each one raises your own loot odds.' },
   { id: 'dive', who: 'all', text: 'Play the mission in Helldivers 2 and extract.' },
-  { id: 'report', who: 'host', text: 'The host files the stars, time and samples.' },
+  { id: 'report', who: 'host', text: 'The host fills in the stars, time and samples.' },
   { id: 'loot', who: 'you', text: 'Bank one reward, then spend credits at Brasch’s Bargains.' },
 ]
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useIntervalFn, useMediaQuery } from '@vueuse/core'
 import { createSaveDoc } from '~~/shared/engine/saves'
-import { allDiversPicked, bonusFor, bonusWinners, diverOptions, majorOrderFronts, promotionPending, squadInventories, squadPenances } from '~~/shared/engine/selectors'
+import { maxStarsFor } from '~~/shared/engine/config'
+import { debriefOpen, diverOptions, majorOrderFronts, operationCleared, promotionPending, squadInventories } from '~~/shared/engine/selectors'
 import { VARIANTS } from '~~/shared/engine/progression'
 import { deriveFront, deriveMisfortune, deriveStrain } from '~~/shared/engine/wheel'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from '~~/shared/engine/types'
@@ -46,10 +47,6 @@ const removed = computed(() =>
 // The SEAF pack lands in the Starting Kit's "?" boxes in a modal over the wheel.
 const kitReveal = useKitReveal(state, self, session.awaitingJoin, session.mode === 'local')
 
-watch(phase, () => {
-  reporting.value = false
-})
-
 // The old Valor readout is gone; the odds strip inside each phase carries the
 // same information without a numeric total.
 const variantName = computed(() =>
@@ -62,27 +59,21 @@ const pactPreview = ref<string[]>([])
 const pactPreviewIds = computed(() =>
   state.value?.phase === 'pacts' && !self.value?.pactsLocked ? pactPreview.value : [])
 
-// The report form and the in-field screen share one beat tab; the shell swaps
-// its label to REPORT while the form is open.
-const reporting = ref(false)
-
 // Spacious desktops open the Kit for the field beat; compact desktop viewports
-// and the report form leave the stage focused.
-const fieldKit = computed(() =>
-  phase.value === 'diving' && !reporting.value && spaciousDesktop.value)
+// leave the stage focused.
+const fieldKit = computed(() => phase.value === 'diving' && spaciousDesktop.value)
 
-// Once the whole squad has banked, everyone regroups on the squad-climbs page
-// instead of idling on the draft: the stats check, Squad Honors and the shop, at
-// the end of every mission and operation. It is derived from synced state, so
-// every diver sees the same beat; the engine stays in rewards and the host's
-// ADVANCE is the only way on.
-const squadBanked = computed(() =>
-  state.value?.phase === 'rewards' && allDiversPicked(state.value))
+// Extraction opens the debrief for the whole squad; the host's DEAL_REWARDS
+// closes it and opens the draft. The draft settles in place and carries on to
+// the next mission, except when the operation is cleared: that gets a screen.
+// All derived from synced state, so every diver sees the same beat.
+const debriefing = computed(() => Boolean(state.value && debriefOpen(state.value)))
+const climbing = computed(() => Boolean(state.value && operationCleared(state.value)))
 
 // A new beat starts at its top. Without this the stage keeps the scroll the
 // last beat left behind — banking from the bottom of the draft would open the
 // next screen halfway down. Narrow desktops scroll the window instead.
-watch([phaseKey, squadBanked], () => {
+watch([phaseKey, debriefing, climbing], () => {
   if (!import.meta.client) {
     return
   }
@@ -90,15 +81,6 @@ watch([phaseKey, squadBanked], () => {
   window.scrollTo({ top: 0 })
 })
 
-// Filing the report spins Squad Honors. The climb page owns its reveal and
-// award flow; don't repeat its prompt in the dock during rewards.
-const honors = computed(() => (
-  state.value && state.value.phase !== 'diving' && state.value.phase !== 'rewards'
-    ? bonusFor(state.value)
-    : null
-))
-const honorsWinners = computed(() => (state.value ? bonusWinners(state.value).map(diver => upperName(diver.name)) : []))
-const honorsAwarded = computed(() => Boolean(state.value?.bonusWinnerIds.length))
 const sessionMenuOpen = ref(false)
 const steamOpen = ref(false)
 const steamBarOpen = ref(false)
@@ -317,7 +299,7 @@ function reroll(wheel: 'misfortune' | 'front' | 'strain'): void {
   let seed = session.newSeed()
   for (let attempt = 0; attempt < 32; attempt++) {
     const same = wheel === 'misfortune'
-      ? deriveMisfortune(seed, squadInventories(current), squadPenances(current)).id === current.wheel.misfortuneId
+      ? deriveMisfortune(seed, squadInventories(current)).id === current.wheel.misfortuneId
       : wheel === 'front'
         ? deriveFront(seed, majorOrderFronts(current)) === current.frontId
         : deriveStrain(seed, current.difficulty, current.frontId!)?.id === current.strainId
@@ -348,35 +330,46 @@ function lockPacts(pactIds: string[]): void {
   }
 }
 
-// Broken pacts are marked in the field: by the diver themselves, or by the
-// host refereeing the squad.
-function failPact(playerId: string, pactId: string): void {
-  dispatch({ type: 'FAIL_PACT', playerId, pactId })
+// Broken pacts are marked by the diver themselves or by the host refereeing the
+// squad: for good in the field, and until the roll in the debrief.
+function failPact(playerId: string, pactId: string, undo = false): void {
+  dispatch(undo
+    ? { type: 'FAIL_PACT', playerId, pactId, undo }
+    : { type: 'FAIL_PACT', playerId, pactId })
 }
 
-// The stats check before the draft: held or broke, once the stats screen is up.
-function holdPact(playerId: string, pactId: string): void {
-  dispatch({ type: 'HOLD_PACT', playerId, pactId })
+function dealRewards(): void {
+  dispatch({ type: 'DEAL_REWARDS' })
 }
 
-function holdDirective(): void {
-  dispatch({ type: 'HOLD_MISFORTUNE' })
+// The host referees the squad's team directive: broken, its shared risk is
+// voided for everyone.
+function failDirective(undo = false): void {
+  dispatch(undo ? { type: 'FAIL_MISFORTUNE', undo } : { type: 'FAIL_MISFORTUNE' })
 }
 
-// The host referees the squad's team directive: mark it broken in the field and
-// its shared risk is voided for everyone.
-function failDirective(): void {
-  dispatch({ type: 'FAIL_MISFORTUNE' })
-}
-
-function report(payload: MissionReport): void {
+// The debrief opens on the best result this difficulty allows, so a clean clear
+// needs no star taps; samples and the clock start empty.
+function extracted(): void {
   dispatch({
-    type: 'SPIN_BONUS',
-    seed: session.newSeed(),
-    outcome: payload.outcome,
-    stars: payload.stars,
+    type: 'REPORT_RESULT',
+    outcome: 'success',
+    stars: maxStarsFor(state.value?.difficulty ?? 0),
+    timePct: 0,
+    samples: { common: 0, rare: 0, super: 0 },
   })
-  dispatch({ type: 'REPORT_RESULT', ...payload })
+}
+
+function missionFailed(): void {
+  dispatch({ type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
+}
+
+function setReport({ stars, timePct, samples }: MissionReport): void {
+  dispatch({ type: 'SET_REPORT', stars, timePct, samples })
+}
+
+function resumeMission(): void {
+  dispatch({ type: 'RESUME_MISSION' })
 }
 
 function pick(optionId: string, choiceItemId?: string): void {
@@ -423,8 +416,7 @@ function openPack(): void {
   }
 }
 
-// A legacy in-progress report without a filed seed is recovered automatically
-// when the climbs page opens; only the seed syncs.
+// The reel is a seed like every spin, so only that syncs.
 function spinBonus(): void {
   dispatch({ type: 'SPIN_BONUS', seed: session.newSeed() })
 }
@@ -778,11 +770,13 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @reroll="reroll"
       @lock-pacts="lockPacts"
       @preview="pactPreview = $event"
-      @report="report"
+      @extracted="extracted"
+      @mission-failed="missionFailed"
+      @set-report="setReport"
+      @resume-mission="resumeMission"
       @fail-pact="failPact"
       @fail-directive="failDirective"
-      @hold-pact="holdPact"
-      @hold-directive="holdDirective"
+      @deal-rewards="dealRewards"
       @pick="pick"
       @reroll-rewards="rerollRewards"
       @spin-bonus="spinBonus"
@@ -807,7 +801,6 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
         <DiveTopBar
           :state="state"
           :phase="state.phase"
-          :reporting="reporting"
           :mode="session.mode"
           :slot-name="session.slotName.value"
           :status="session.status.value"
@@ -889,10 +882,10 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             :self="self"
             :can-control="canControl"
             :is-host="session.selfIsHost.value"
-            @report="report"
+            @extracted="extracted"
+            @mission-failed="missionFailed"
             @fail="failPact"
             @fail-directive="failDirective"
-            @reporting="reporting = $event"
           />
 
           <Transition
@@ -900,20 +893,26 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             name="phase"
             mode="out-in"
           >
-            <ClimbCleared
-              v-if="squadBanked"
+            <DebriefStage
+              v-if="debriefing"
               :state="state"
               :self="self"
               :self-id="selfId"
               :can-control="canControl"
-              :op-length="opLength"
-              @advance="advance"
-              @hold-pact="holdPact"
+              @set-report="setReport"
+              @back="resumeMission"
               @fail-pact="failPact"
-              @hold-directive="holdDirective"
               @fail-directive="failDirective"
               @spin-bonus="spinBonus"
               @award-bonus="awardBonus"
+              @deal="dealRewards"
+            />
+            <ClimbCleared
+              v-else-if="climbing"
+              :state="state"
+              :self-id="selfId"
+              :can-control="canControl"
+              @advance="advance"
             />
             <DivePhaseRewards
               v-else
@@ -921,7 +920,6 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
               :self-id="selfId"
               :self="self"
               :can-control="canControl"
-              :op-length="opLength"
               @pick="pick"
               @reroll="rerollRewards"
               @advance="advance"
@@ -968,9 +966,6 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             :slot-name="session.slotName.value"
             :steam="session.steam.value"
             :steam-panel-open="steamBarOpen"
-            :honors="honors"
-            :honors-winners="honorsWinners"
-            :honors-awarded="honorsAwarded"
             @transfer-host="transferHost"
             @kick="requestKick"
             @copy-invite="copyInvite"

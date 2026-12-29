@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { missionsPerOperation } from '~~/shared/engine/config'
 import { strainImageUrl } from '~~/shared/data/images'
 import { tierZones } from '~~/shared/engine/rewards'
 import {
@@ -9,7 +8,7 @@ import {
   pactRiskOf,
   teamRiskOf,
 } from '~~/shared/engine/selectors'
-import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
+import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const props = defineProps<{
   state: DiveState
@@ -20,10 +19,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  report: [payload: MissionReport]
+  extracted: []
+  missionFailed: []
   fail: [playerId: string, pactId: string]
   failDirective: []
-  reporting: [open: boolean]
 }>()
 
 const misfortune = computed(() => activeMisfortune(props.state))
@@ -31,7 +30,6 @@ const directiveSkipped = computed(() =>
   Boolean(currentMisfortune(props.state) && !props.state.misfortuneAccepted))
 const strain = computed(() => activeStrain(props.state))
 const strainImage = computed(() => (strain.value ? strainImageUrl(strain.value.id) : undefined))
-const opLength = computed(() => missionsPerOperation(props.state.difficulty))
 
 const directiveFailed = computed(() => props.state.misfortuneFailed)
 const confirmFail = ref(false)
@@ -48,31 +46,10 @@ function toggleFail(): void {
   confirmFail.value = false
   emit('failDirective')
 }
-
-const reportMode = ref<'none' | 'success' | 'failure'>('none')
-
-// The report stays on screen after filing: the phase change unmounts it. Closing
-// it here first would flash the field screen for a frame before the next beat.
-function submit(payload: MissionReport): void {
-  emit('report', payload)
-}
-
-function openReport(mode: 'success' | 'failure'): void {
-  reportMode.value = mode
-}
-
-function cancelReport(): void {
-  reportMode.value = 'none'
-}
-
-watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true })
 </script>
 
 <template>
-  <section
-    v-if="reportMode === 'none'"
-    class="field"
-  >
+  <section class="field">
     <header class="field-head">
       <span class="kick">On mission</span>
       <h1 class="disp field-title">
@@ -170,17 +147,17 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
       v-if="canControl"
       class="outcomes"
     >
-      <button
+      <AppHoldButton
         class="fail"
-        type="button"
-        @click="openReport('failure')"
-      >
-        Mission failed
-      </button>
+        tone="red"
+        label="Mission failed"
+        hint="HOLD"
+        @confirm="emit('missionFailed')"
+      />
       <button
         class="cta cut cta-sweep"
         type="button"
-        @click="openReport('success')"
+        @click="emit('extracted')"
       >
         Extracted
         <svg
@@ -200,20 +177,9 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
       v-else
       class="waiting"
     >
-      <span class="cap">Host reports after extraction</span>
+      <span class="cap">The host calls the result</span>
     </div>
   </section>
-
-  <MissionReport
-    v-if="reportMode !== 'none'"
-    :state="state"
-    :self-id="selfId"
-    :self="self"
-    :outcome="reportMode"
-    :op-length="opLength"
-    @submit="submit"
-    @cancel="cancelReport"
-  />
 </template>
 
 <style scoped>
@@ -333,30 +299,23 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
 .strain-line span { color: var(--muted); font-size: 12px; }
 
 .outcomes {
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 14px;
   width: min(100%, 680px);
   margin-inline: auto;
+  /* The ledger can outgrow the stage; the call on the mission stays in reach. */
+  position: sticky;
+  bottom: calc(-1 * var(--stage-foot, 0px));
+  z-index: 5;
+  margin-bottom: calc(-1 * var(--stage-foot, 0px));
+  padding: 16px 0 var(--stage-foot, 0px);
+  background: linear-gradient(180deg, transparent, var(--ground) 16px);
 }
-.fail {
-  min-height: 60px;
-  padding: 0 22px;
-  border: 1px solid var(--red);
-  background: transparent;
-  color: var(--red);
-  font: 800 14px var(--font-display);
-  font-stretch: 125%;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-}
-.fail:hover { background: rgba(255, 75, 62, 0.1); }
+.fail { min-height: 60px; padding: 0 8px; }
+.fail :deep(.hold-label) { font-size: 15px; letter-spacing: 0; }
 .cta {
   display: inline-flex;
-  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 14px;
@@ -378,8 +337,5 @@ watch(reportMode, mode => emit('reporting', mode !== 'none'), { immediate: true 
 
 @media (max-width: 860px) {
   .field-title { font-size: 38px; }
-}
-@media (max-width: 520px) {
-  .outcomes { flex-direction: column-reverse; }
 }
 </style>

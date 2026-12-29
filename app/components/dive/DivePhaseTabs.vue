@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { DivePhase } from '~~/shared/engine/types'
 
-const props = withDefaults(defineProps<{
-  phase: DivePhase
-  reporting?: boolean
-}>(), { reporting: false })
+const props = defineProps<{ phase: DivePhase }>()
 
 interface Beat {
   id: 'call' | 'pacts' | 'dive' | 'loot'
@@ -46,9 +43,6 @@ function done(id: typeof order[number]): boolean {
 }
 
 function label(beat: Beat): string {
-  if (beat.id === 'dive' && current.value === 'dive' && props.reporting) {
-    return 'Report'
-  }
   if (beat.id === 'loot' && props.phase === 'forfeit') {
     return 'Forfeit'
   }

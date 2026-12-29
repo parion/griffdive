@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DiveSessionStatus } from '~/composables/useDiveSession'
-import { allDiversPicked, bonusFor, bonusWinners } from '~~/shared/engine/selectors'
+import { debriefOpen, operationCleared } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
 import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
@@ -31,15 +31,17 @@ const emit = defineEmits<{
   reroll: [wheel: 'misfortune' | 'front' | 'strain']
   lockPacts: [pactIds: string[]]
   preview: [pactIds: string[]]
-  report: [payload: MissionReport]
-  failPact: [playerId: string, pactId: string]
-  failDirective: []
-  holdPact: [playerId: string, pactId: string]
-  holdDirective: []
+  extracted: []
+  missionFailed: []
+  setReport: [report: MissionReport]
+  resumeMission: []
+  failPact: [playerId: string, pactId: string, undo?: boolean]
+  failDirective: [undo?: boolean]
   pick: [optionId: string, choiceItemId?: string]
   rerollRewards: []
   spinBonus: []
   awardBonus: [playerIds: string[]]
+  dealRewards: []
   advance: []
   forfeit: [itemId: string]
   kick: [diverId: string]
@@ -71,13 +73,8 @@ function requestKick(diverId: string): void {
   nextTick(() => emit('kick', diverId))
 }
 
-// Held back while the report's reel is still rolling.
-const honors = computed(() => (props.state.phase !== 'diving' ? bonusFor(props.state) : null))
-const honorsWinners = computed(() => bonusWinners(props.state).map(diver => upperName(diver.name)))
-const honorsAwarded = computed(() => Boolean(props.state.bonusWinnerIds.length))
-
-// Same squad-climbs beat as the desktop shell, derived from synced state.
-const squadBanked = computed(() => phase.value === 'rewards' && allDiversPicked(props.state))
+const debriefing = computed(() => debriefOpen(props.state))
+const climbing = computed(() => operationCleared(props.state))
 </script>
 
 <template>
@@ -149,35 +146,44 @@ const squadBanked = computed(() => phase.value === 'rewards' && allDiversPicked(
           :self="self"
           :can-control="canControl"
           :is-host="isHost"
-          @report="emit('report', $event)"
+          @extracted="emit('extracted')"
+          @mission-failed="emit('missionFailed')"
           @fail="(playerId, pactId) => emit('failPact', playerId, pactId)"
           @fail-directive="emit('failDirective')"
         />
 
-        <ClimbCleared
-          v-else-if="squadBanked"
+        <DebriefStage
+          v-else-if="debriefing"
           :state="state"
           :self="self"
           :self-id="selfId"
           :can-control="canControl"
-          :op-length="opLength"
           phone
-          @advance="emit('advance')"
-          @hold-pact="(playerId, pactId) => emit('holdPact', playerId, pactId)"
-          @fail-pact="(playerId, pactId) => emit('failPact', playerId, pactId)"
-          @hold-directive="emit('holdDirective')"
-          @fail-directive="emit('failDirective')"
+          @set-report="emit('setReport', $event)"
+          @back="emit('resumeMission')"
+          @fail-pact="(playerId, pactId, undo) => emit('failPact', playerId, pactId, undo)"
+          @fail-directive="emit('failDirective', $event)"
           @spin-bonus="emit('spinBonus')"
           @award-bonus="emit('awardBonus', $event)"
+          @deal="emit('dealRewards')"
         />
 
-        <PhoneRewardDraft
+        <ClimbCleared
+          v-else-if="climbing"
+          :state="state"
+          :self-id="selfId"
+          :can-control="canControl"
+          phone
+          @advance="emit('advance')"
+        />
+
+        <DivePhaseRewards
           v-else-if="phase === 'rewards'"
           :state="state"
           :self-id="selfId"
           :self="self"
           :can-control="canControl"
-          :op-length="opLength"
+          phone
           @pick="(optionId, choiceItemId) => emit('pick', optionId, choiceItemId)"
           @reroll="emit('rerollRewards')"
           @advance="emit('advance')"
@@ -220,9 +226,6 @@ const squadBanked = computed(() => phase.value === 'rewards' && allDiversPicked(
       :can-control="canControl"
       :slot-name="slotName"
       :steam="steam"
-      :honors="honors"
-      :honors-winners="honorsWinners"
-      :honors-awarded="honorsAwarded"
       inline-manage
       @transfer-host="emit('transferHost', $event)"
       @kick="requestKick"

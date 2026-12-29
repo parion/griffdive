@@ -72,7 +72,7 @@ test('joiners settle their Field Promotion before they dive; a forked-out diver 
   await expect(gateP.getByRole('button', { name: /^Claim .+'s kit/ })).toHaveCount(0)
   await expect(gateP.getByText('No kits on the field')).toBeVisible()
   await gateP.getByRole('button', { name: /^Promotion picks/ }).click()
-  await gateP.getByRole('radio').first().click()
+  await gateP.locator('.loot-card').first().click()
   await expect(gateP).toBeHidden()
   await expect(pageR.locator('.dock .seat')).toHaveCount(4)
 
