@@ -27,6 +27,10 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ buy: [] }>()
 
 const canBuy = computed(() => props.status === 'open' && props.price !== null && !props.disabled)
+const hitLabel = computed(() => {
+  const base = props.buyAriaLabel ?? `${props.buyLabel} ${props.name} for ${props.price} credits`
+  return !canBuy.value && props.reason ? `${base} — ${props.reason}` : base
+})
 const statusWord = computed(() => {
   switch (props.status) {
     case 'bought': return 'Taken'
@@ -66,7 +70,7 @@ watch(() => props.purchases, (next, previous) => {
       type="button"
       :disabled="!canBuy"
       :title="reason ?? undefined"
-      :aria-label="buyAriaLabel ?? `${buyLabel} ${name} for ${price} credits`"
+      :aria-label="hitLabel"
       @click="emit('buy')"
     />
 

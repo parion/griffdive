@@ -63,14 +63,15 @@ function toggle(next: SidePanel): void {
 }
 
 // The shop is a takeover, not a panel: fold the panel slot and toggle its own
-// modal flag so the rail highlights the right control.
+// modal flag so the rail highlights the right control. It opens read-only when
+// buying is closed; the counter still shows the shelf and its reasons.
 function toggleBargains(): void {
   autoKit.value = false
   panel.value = null
   if (bargainsOpen.value) {
     bargainsOpen.value = false
   }
-  else if (!bargainsClosed.value) {
+  else {
     openBargains()
   }
 }
@@ -171,7 +172,6 @@ onClickOutside(root, () => {
       <button
         class="side-tab credits"
         type="button"
-        :disabled="Boolean(bargainsClosed)"
         :aria-label="bargainsLabel"
         :title="bargainsClosed ?? bargainsLabel"
         :aria-expanded="bargainsOpen"

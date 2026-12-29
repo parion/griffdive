@@ -26,7 +26,11 @@ const operationComplete = computed(() => props.state.phase === 'complete'
     && props.state.missionInOperation >= missionsPerOperation(props.state.difficulty)))
 const closed = computed(() => bargainsClosedReason(props.state))
 const shelf = computed(() => (props.self ? bargainShelfFor(props.state, props.self) : []))
-const pack = computed(() => (props.self ? armorPackOfferFor(props.state, props.self) : null))
+// A deal is dealt at launch (and to every joiner); the lobby and old saves can
+// have none. Keep the shelf whenever it exists, and leave the counter quiet
+// when there is nothing to show yet.
+const hasDeal = computed(() => shelf.value.length > 0)
+const pack = computed(() => (props.self && hasDeal.value ? armorPackOfferFor(props.state, props.self) : null))
 const packs = computed(() => (props.self ? armorPacksFor(props.self) : []))
 const lastPull = computed(() => (props.self ? armorPackItemsFor(props.state, props.self) : []))
 const packVerdict = computed(() =>
@@ -39,7 +43,7 @@ const pendingPack = ref(false)
 const shelfBought = computed(() => Boolean(props.self?.bargain?.boughtItemId))
 const footNote = computed(() => {
   if (closed.value) {
-    return closed.value
+    return 'Read-only'
   }
   return shelfBought.value ? 'Shelf bought this mission' : 'Restocks every mission'
 })
@@ -179,7 +183,7 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
         </AppBanner>
 
         <div
-          v-else
+          v-if="hasDeal"
           class="shop-body"
         >
           <ul
@@ -211,11 +215,18 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
             aria-hidden="true"
           />
         </div>
+
+        <p
+          v-else-if="!closed"
+          class="shop-empty"
+        >
+          Brasch hasn't dealt your shelf yet.
+        </p>
       </div>
 
       <footer class="shop-foot">
         <span class="shop-foot-note">
-          <IconCredit />
+          <IconCredit v-if="!closed" />
           {{ footNote }}
         </span>
         <span
@@ -378,6 +389,13 @@ function verdict(slotId: string): { allowed: boolean, reason: string | null } {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.shop-empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
 }
 
 /* -- the shelf ------------------------------------------------------------ */

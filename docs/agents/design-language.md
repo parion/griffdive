@@ -450,9 +450,9 @@ everything the stage scrolls and your own cards come first.
 **Once you have banked, the way to Brasch's Bargains sits under the pick** (`BraschNote`). It is one
 button wearing the shop header's identity, not an app row: the two-tone lettering (`BraschSign`, shared
 with the header), the hatched cut-corner purse with your credits, and the brass rail along the foot.
-Never add an "Open" tag or a separate shop key; the lit sign says both. While the counter is shut it is
+Never add an "Open" tag or a separate shop key; the lit sign says both. While buying is closed it is
 the same sign unlit over shutter slats, with the reason from `bargainsClosedReason` beneath it and the
-purse greyed, and it is not a button.
+purse greyed, and it still opens the read-only counter.
 
 **Liberty's Cross takes a normal card slot.** The card opens the armory picker; the named item then
 fills the same card with its own art and name, and opening it again changes the pick. It is recovered
@@ -486,7 +486,8 @@ slanted or marqueed, and "Griffdive achieved" appears once, as the kicker.
   Helldive in 24 missions"). The Ministry notice sits under it as an edged note: **File closed**
   on an ended run; an achieved run carries no notice. Actions: on an ended run **Continue crusade**
   (primary — reopens the session where it stopped) with Back to bridge beside it; on an achieved run
-  Back to bridge (primary). Delete save on local saves, the locked Endless teaser (achieved only).
+  Back to bridge (primary). Delete save on local saves, the locked Endless teaser (achieved only), and
+  the unlit `BraschNote` that opens the read-only counter.
 - **Summit** — where the Bridge shows its wheel: the in-game emblem of the last difficulty slams in
   over two counter-rotating ray fields and a breathing halo, with embers rising on an achieved run.
   Under the number and name, the climb is a 3→10 **staircase**: steps fill in turn, each underlined
@@ -525,14 +526,15 @@ the exact d100 faces; the odds line itself never moves.
 Warbonds**, on every dive shell (the lobby and the briefings stand outside it and keep the global
 Armory/Warbonds drawers). On desktop it is `DiveFrame`'s `aside`: a permanent 52px rail of vertical
 tabs at the right edge (glyph, vertical label, and for Bargains the credit balance with its gold
-lamp, disabled with its reason mid-mission), and a non-modal panel that opens to the rail's left at
+lamp; the tab stays clickable in every phase and opens the read-only counter when buying is
+closed), and a non-modal panel that opens to the rail's left at
 `clamp(340px, 32vw, 34rem)`. One panel at a time; the active tab is gold-edged, a second click, the
 panel's Hide control or Esc folds it, and the rail never moves. State is `useDrawers().sidePanel`
 (`codexOpen` / `warbondsOpen` are flags over it, so the tutorial, lobby and Field Promotion gate
 still just call `openWarbonds()`). **Brasch's Bargains is not a panel:** its rail tab carries the
-same credit balance and lamp but opens the counter's own dialog (`useDrawers().bargainsOpen`), and
-shuts itself when the squad drops into the field. On a portrait monitor (`under`) the
-rail and panel dock beneath the stage (see *Portrait monitors*). On a phone (`sheet`) the rail is a four-up row
+same credit balance and lamp but opens the counter's own dialog (`useDrawers().bargainsOpen`),
+which stays openable in every dive phase. On a portrait monitor (`under`) the rail and panel dock
+beneath the stage (see *Portrait monitors*). On a phone (`sheet`) the rail is a four-up row
 pinned just above the action bar (`PhoneShell`'s `dock` slot) and the three panels rise over the
 stage from it (up to 64dvh, Hide or a tap anywhere off the dock folds it down; panels slide in and
 out symmetrically, tucked behind the rail and the action bar, never over them); the phone top bar
@@ -548,10 +550,14 @@ icon full size over a blurred copy of itself, so each frame glows in its own col
 groups take their in-game frame colours (Eagle/Orbital red, Supply blue, Defense green). Tiles
 carry a tier stripe and lift on hover; banned icons drop their glow.
 
-**Brasch's Bargains** is a counter, not a drawer: its doors are the rail tab,
-which shows the purse, and the `BraschNote` shown once loot is banked. On desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
-the whole viewport. The interior is a sign (operation/mission, the title, a purse), a shelf and a
-footer, and nothing else: no explanatory paragraphs.
+**Brasch's Bargains** is a counter, not a drawer: its doors are the rail tab, which shows the purse,
+the `BraschNote` shown once loot is banked, and the same sign on the run-complete record. On desktop
+`AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is the whole viewport. The
+interior is a sign (operation/mission, the title, a purse), a shelf and a footer, and nothing else:
+no explanatory paragraphs. Whenever buying is closed the counter still opens read-only: the reason
+from `bargainsClosedReason` rides one `AppBanner`, the dealt shelf stays visible with disabled cards
+(each explained by its engine reason title), and the footer says Read-only. A phase with no deal
+shows the banner and no shelf.
 
 The shelf is one centered grid of **requisition cards**. Every card — named stock and the Armor
 Pack alike — uses the same shell: a small kind label, the price in credits at the top right in the

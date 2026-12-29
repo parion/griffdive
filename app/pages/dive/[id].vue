@@ -745,6 +745,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
     <DiveCompleteOverlay
       v-else-if="state && state.phase === 'complete'"
       :state="state"
+      :self-id="selfId"
       :crusade-label="crusadeLabel"
       :mode="session.mode"
       :slot-name="session.slotName.value"
