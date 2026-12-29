@@ -234,9 +234,14 @@ lock: `processClose` flags `peer.context.closed` first, and `processHello` refus
 socket — without that, the peer was added after the close and could never be removed, keeping a
 diver "online" and their squad waiting on them forever. Reaped peers are counted in
 `griffdive_presence_reaped_total`. The scrape-time presence gauges use the same silence threshold,
-so a silent socket stops counting before the sweep removes it. A browser whose socket is down
-reopens immediately on `visibilitychange` or `online` (`useGameSocket`) instead of waiting out the
-retry backoff.
+so a silent socket stops counting before the sweep removes it. A browser returning to the page or
+network (`visibilitychange` to visible, `pageshow`, or `online`; `useGameSocket` +
+`app/utils/socketLiveness.ts`) does not trust a locally `OPEN` socket: it sends an application
+`ping` and, if no `pong` arrives within 3 s, replaces the socket immediately (calling `open()`,
+which also resets the retry backoff). A socket still `CONNECTING` after the same 3 s grace is
+replaced too, while a `CLOSED` one reopens at once. Hidden tabs keep the ordinary 25 s heartbeat
+and do not reconnect aggressively; the join gate (`awaitingJoin`) and an intentional close
+suppress probes.
 
 **Restarts.** A deploy stops the only machine, so every squad drops at once (see
 [deployment](./deployment.md)). The client retries with jittered backoff (1 s growing to a 10 s
