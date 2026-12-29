@@ -158,6 +158,11 @@ export function directiveWeightFor(squadSize: number): number {
 // their personal pools. Capped so a long crusade can't bank unlimited bans.
 export const REWARD_TOKEN_CAP = 3
 
+// Sanitizing cap for a forked save's client-supplied purse: credits have no
+// gameplay cap, but a hostile snapshot must not smuggle an unbounded number
+// into storage. Not a spend limit.
+export const CREDIT_SANITIZE_CAP = 1_000_000
+
 // Honors are a limited prize: a token only lands on a full-star clear, and
 // only at a cadence that scales with squad size — a smaller squad earns rarer
 // honors. Values are missions between awards (1 = every mission).

@@ -184,6 +184,7 @@ const skeletonActions: EngineAction[] = [
   { type: 'REPORT_RESULT', outcome: 'failure', stars: 2, timePct: 0.5 },
   { type: 'SET_REPORT', stars: 3 },
   { type: 'RESUME_MISSION' },
+  { type: 'RESUME_CRUSADE' },
   { type: 'FORFEIT_ITEM', playerId: 'p1', itemId: 'cqc1onetrueflag' },
   { type: 'PICK_REWARD', playerId: 'p1', optionId: 'x' },
   { type: 'ADVANCE' },
@@ -1485,10 +1486,30 @@ describe('identity actions', () => {
     expect(moved.divers.map(diver => diver.isHost)).toEqual([false, true])
   })
 
-  it('END_DIVE completes the crusade', () => {
-    const state = reduce(freshState(), { type: 'END_DIVE' })
+  it('END_DIVE ends the session and RESUME_CRUSADE reopens it where it stopped', () => {
+    const live = reduce(freshState(), { type: 'SPIN_WHEEL', seed: 42 })
+    const state = reduce(live, { type: 'END_DIVE' })
     expect(state.phase).toBe('complete')
+    expect(state.resumePhase).toBe(live.phase)
     expect(reduce(state, { type: 'END_DIVE' })).toBe(state)
+    const resumed = reduce(state, { type: 'RESUME_CRUSADE' })
+    expect(resumed.phase).toBe(live.phase)
+    expect(resumed.wheel).toEqual(live.wheel)
+    expect(resumed.resumePhase).toBeUndefined()
+    expect(reduce(resumed, { type: 'RESUME_CRUSADE' })).toBe(resumed)
+  })
+
+  it('refuses to resume an achieved crusade', () => {
+    const achieved: DiveState = { ...freshState(), phase: 'complete', achieved: true }
+    expect(reduce(achieved, { type: 'RESUME_CRUSADE' })).toBe(achieved)
+  })
+
+  it('reopens an older ended save without resumePhase from a safe phase', () => {
+    const live = reduce(freshState(), { type: 'SPIN_WHEEL', seed: 42 })
+    const legacy = { ...live, phase: 'complete' as const }
+    const resumed = reduce(legacy, { type: 'RESUME_CRUSADE' })
+    expect(resumed.phase).toBe(live.phase)
+    expect(resumed.wheel).toEqual(live.wheel)
   })
 })
 

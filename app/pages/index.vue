@@ -80,9 +80,10 @@ async function refreshOnlineDives(): Promise<void> {
   onlineDives.value = results.filter((entry): entry is OnlineDive => {
     // An unlaunched lobby nobody ever joined, or a crusade that is already
     // achieved, has nothing to resume: the room record is still on the server
-    // but the card would only open a dead end. A personal session mirror can
-    // still host that crusade as a new session.
-    if (entry?.state && (entry.state.phase === 'complete' || (entry.state.phase === 'lobby' && entry.state.divers.length === 0))) {
+    // but the card would only open a dead end. Ended crusades stay listed —
+    // ending a session doesn't close the crusade. A personal session mirror can
+    // still host any crusade as a new session.
+    if (entry?.state && ((entry.state.phase === 'complete' && entry.state.achieved) || (entry.state.phase === 'lobby' && entry.state.divers.length === 0))) {
       recentRooms.forgetRoom(entry.code)
       return false
     }
@@ -113,7 +114,7 @@ const heroSide = computed<'none' | 'record' | 'wheel'>(() => {
 // where the crusade stopped and parks the missing divers' kits as claimable
 // legacy caches for whoever comes aboard next.
 async function hostNewSession(state: DiveState, ownerId: string | null, label: string): Promise<void> {
-  if (state.phase === 'complete') {
+  if (state.phase === 'complete' && state.achieved) {
     pushToast('This crusade is already achieved — start a fresh one', 'warn')
     return
   }

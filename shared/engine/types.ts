@@ -78,12 +78,13 @@ export interface DiverState {
   catchUpGranted: number
   catchUpOwed: number
   // Bonus-honors reward tokens: banked across the crusade, spent to reroll
-  // this diver's offer or to ban offered items from their personal pools.
+  // this diver's offer or to ban offered items from their personal pools, and
+  // carried into a forked session by the continuing diver.
   rewardTokens: number
   // Credits exchanged for the samples recovered in the field, banked into a
-  // personal purse and spent in Brasch's Bargains. Belongs to the session, like
-  // reward tokens: stepping away keeps it, a benched diver's rejoin and a forked
-  // session start empty.
+  // personal purse and spent in Brasch's Bargains. Stepping away keeps it, and
+  // a forked session carries the forking diver's purse (clamped on fork). A
+  // benched diver's rejoin starts empty.
   credits: number
   // This mission's Brasch's Bargains deal: what the shelf skips, the one item
   // bought from it and the kinds bought this operation. Dealt at every mission
@@ -190,7 +191,8 @@ export interface MissionReport {
 }
 
 // A fallen diver's kit: who carried it (so the squad knows whose gear it is)
-// and the earned items it holds — never the starting kit.
+// and the earned items it holds — never the starting kit, and never credits or
+// reward tokens.
 export interface LegacyCache {
   name: string
   itemIds: string[]
@@ -198,6 +200,11 @@ export interface LegacyCache {
 
 export interface DiveState {
   phase: DivePhase
+  // The phase an END_DIVE stopped in. Ended sessions stay continuable: any
+  // seated diver can resume the room (RESUME_CRUSADE) or fork it into a new
+  // session, which restores this phase. Absent on achieved runs and older
+  // complete saves (a safe phase is derived when absent).
+  resumePhase?: DivePhase
   difficulty: number
   missionIndex: number
   missionInOperation: number
@@ -278,6 +285,7 @@ export type EngineAction
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
     | { type: 'RESUME_MISSION' }
+    | { type: 'RESUME_CRUSADE' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }

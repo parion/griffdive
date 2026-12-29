@@ -494,6 +494,12 @@ function endDive(): void {
   dispatch({ type: 'END_DIVE' })
 }
 
+// Ending a crusade is ending the session: any seated diver can reopen it where
+// it stopped (achieved runs stay complete until endless mode).
+function resumeCrusade(): void {
+  dispatch({ type: 'RESUME_CRUSADE' })
+}
+
 // Leaving steps away: the seat, kit and purse stay in the room, the squad
 // just stops waiting on this diver. Coming back through RESUME (or the invite
 // link) picks up exactly where they left.
@@ -560,7 +566,7 @@ const canFork = computed(() =>
   && !!self.value
   && !!state.value
   && state.value.phase !== 'lobby'
-  && state.value.phase !== 'complete')
+  && !(state.value.phase === 'complete' && state.value.achieved))
 
 async function startNewSession(): Promise<void> {
   const current = state.value
@@ -742,6 +748,8 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :crusade-label="crusadeLabel"
       :mode="session.mode"
       :slot-name="session.slotName.value"
+      :can-continue="!state.achieved"
+      @continue="resumeCrusade"
       @abandon-slot="abandonSlot"
     />
 

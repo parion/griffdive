@@ -54,6 +54,12 @@ restart keeps it. Every mission begins with a fresh misfortune draw. Per mission
 The crusade is **achieved** ("Griffdive achieved") when the squad completes an operation at
 difficulty 10. The run may then end, or continue in endless mode (post-v1).
 
+**Ending a crusade ends the session, not the run.** `END_DIVE` closes the current session with the
+recap, but records the phase it stopped in (`resumePhase`). Any seated diver can reopen the ended
+crusade where it stopped (`RESUME_CRUSADE`, self-service) or fork it into a new session from a save
+(`forkCrusade`, restoring that phase for the continuing diver). Achieved crusades stay complete until
+endless mode exists.
+
 ### Starting variants
 
 Squad size never gates a variant — a squad rarely fills before the first mission and its count
@@ -766,11 +772,13 @@ haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
 ```
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a
-fast clear banks more credits. The purse persists across missions and operations and belongs to the
-session, like reward tokens: stepping away keeps it (the seat never leaves the room). A diver benched
-by `KICK_DIVER` who later rejoins starts empty, and so does a new session forked from a save. There is
-no cap. The game's own sample mix (commons dominate early, supers appear at diff 6) does the
-difficulty scaling.
+fast clear banks more credits. The purse persists across missions and operations, like reward tokens:
+stepping away keeps it (the seat never leaves the room), and a new session forked from a save carries
+the forking diver's purse and reward tokens across (sanitized on fork: credits clamped to
+`CREDIT_SANITIZE_CAP` 1,000,000, tokens to `REWARD_TOKEN_CAP`). A diver benched by `KICK_DIVER` who
+later rejoins starts empty. There is no gameplay cap. Other divers left behind by a fork drop their
+purses and tokens with their seats — legacy caches carry earned gear only. The game's own sample mix
+(commons dominate early, supers appear at diff 6) does the difficulty scaling.
 
 The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every
@@ -944,7 +952,8 @@ diver's own offer. A reroll must move (a seed that re-derives the same offer is 
 offers it; the redesigned draft spends tokens on rerolls only.
 
 The ceremony is a **hard gate** on `DEAL_REWARDS` (`debriefReady`), so a token won in the debrief can
-reroll **this mission's** draft. Claimed tokens persist across missions; reroll seeds and the old ban flag reset with the
+reroll **this mission's** draft. Claimed tokens persist across missions, and a new session forked from
+a save carries the forking diver's tokens across (clamped to `REWARD_TOKEN_CAP`); reroll seeds and the old ban flag reset with the
 pacts. Negative targeting (bans) did not violate "guarantee rarity class, never
 specific items" — it narrows a pool, it never names a reward.
 
@@ -996,8 +1005,13 @@ useless at altitude — so the engine grants a **Field Promotion**: a one-time c
   `LEAVE_DIVE`, both self-service) parks the diver's **earned kit** — their inventory minus the
   starting kit, each item once (`earnedKit` in `shared/engine/progression.ts`) — as
   `legacyCaches[playerId] = { name, itemIds }`, named after the diver who carried it so joiners
-  see whose kit they inherit. A diver who earned nothing parks nothing. Caches are uncapped: claiming a
-  fallen diver's kit is the encouraged way back to altitude.
+  see whose kit they inherit. A diver who earned nothing parks nothing. Caches never include credits
+  or reward tokens: those stay with the diver, so a departing diver's purse/tokens drop with the seat,
+  and a returning diver who reclaims a cache starts with an empty purse and no tokens. (A forked
+  session carries only the continuing diver's purse/tokens; see Brasch's Bargains — credits.)
+  **Follow-up:** whether fallen divers' purses/tokens should ever be claimable with their kits is an
+  open design question — it would extend `LegacyCache` and define how a different joiner inherits
+  them. Caches are uncapped: claiming a fallen diver's kit is the encouraged way back to altitude.
 - **Caches open after the first operation:** `availableCaches` offers nothing until the squad has
   completed at least one operation (`catchUpOpsBehind ≥ 1`) — the same point a joiner starts owing a
   promotion. A joiner with an untouched promotion may claim one cache wholesale (`CLAIM_CACHE`),
@@ -1061,7 +1075,9 @@ declaration folds legacy special codes into `specialItemIds` and filters unknown
 Normalization drops
 only docs it cannot make sense of. No accounts in v1 —
 session link is the identity. Crusade state includes: settings, difficulty, mission index,
-`achieved` flag, `frontId`, `strainId`, the operation's `majorOrder`, the host's custom
+`achieved` flag, `resumePhase` (optional and additive: the phase an ended session stopped in; absent
+on achieved runs and older saves, which derive a safe phase on resume, so no schema bump or room
+normalization), `frontId`, `strainId`, the operation's `majorOrder`, the host's custom
 `tierList` (optional and additive: an absent field is the default list, so it needed no schema bump
 or room normalization), inventories, per-diver whole-warbond and acquisition-item declarations
 (`warbondCodes`, `specialItemIds`),
