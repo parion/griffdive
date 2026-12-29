@@ -629,7 +629,7 @@ picks stand alone. Each cache card pins its header — salute, diver name, item 
 **Claim kit** action — to the top of the row. Beneath it, the kit is one single-row preview: the best item
 of each category (primary, secondary, throwables, and the four stratagem categories) with a gold `+X`
 overlay counting the other items in that category, followed at the far right by the diver's best armor
-passive in a gold-edged square and best booster in an orange-edged hexagon. When one is missing, a faded
+passive in a gold-edged square and best booster in an orange-edged pentagon. When one is missing, a faded
 silhouette of that shape stays in its slot so the absence reads at a glance. Hover, focus and `title`/labels
 name the full items; the preview scrolls inside its own strip if a phone runs out of room, never wrapping
 into a tall stack. Long diver names truncate without moving the claim action. The kits list owns one scroll on
