@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign } from './helpers'
+import { dismissWarbondIntro, fileCallsign, expectShopShut } from './helpers'
 
 test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -15,7 +15,7 @@ test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ 
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
 
   // The three browsers share one non-modal panel, switched from the rail;
-  // Brasch's Bargains opens its own counter dialog instead.
+  // Brasch's Bargains opens its own counter instead.
   await rail.getByRole('button', { name: 'Armory', exact: true }).click()
   await expect(side.getByRole('heading', { name: 'Armory', level: 2 })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -30,8 +30,12 @@ test('desktop: one persistent sidebar hosts Kit, Armory and Warbonds', async ({ 
   await rail.getByRole('button', { name: 'Warbonds', exact: true }).click()
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
 
-  // The shop is shut until the first operation is complete.
-  await expect(rail.getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ })).toBeDisabled()
+  // The shop is shut until the first operation is complete, but the tab stays
+  // clickable and opens the counter with its stock behind the grille.
+  const bargainsTab = rail.getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ })
+  await expect(bargainsTab).toBeEnabled()
+  await bargainsTab.click()
+  await expectShopShut(page, 'Opens after your first operation')
 })
 
 test('phone: the rail pins above the action bar and the panel rises over the stage', async ({ browser }) => {
@@ -68,5 +72,9 @@ test('phone: the rail pins above the action bar and the panel rises over the sta
   await expect(side.getByRole('heading', { name: 'Armory', level: 2 })).toBeVisible()
   await page.locator('.phone-top .diff-copy').tap()
   await expect(side.getByRole('heading', { level: 2 })).toHaveCount(0)
+
+  // The phone tab opens the same shut counter.
+  await rail.getByRole('button', { name: /Brasch's Bargains.*Opens after your first operation/ }).tap()
+  await expectShopShut(page, 'Opens after your first operation')
   await context.close()
 })

@@ -66,7 +66,10 @@
   (`session-saves.spec.ts`: a seated diver forks the live room into a new session, a solo save hosts
   an online session from the home record), the Field Promotion gate (`field-promotion.spec.ts`: a
   forked session seeded through `POST /api/rooms` — a forked-out diver reclaims their own kit, a
-  new joiner claims a fallen diver's kit, the next takes promotion picks), the Bridge home
+  new joiner claims a fallen diver's kit, the next takes promotion picks; a many-item cache pins
+  Claim kit to the top of its row with a single-row best-per-category preview, `+X` overlays,
+  armor square and booster-silhouette frame (plus faded silhouettes when missing) on desktop and phone;
+  claiming a promotion pick keeps the dialog scroll position while re-dealing the offer), the Bridge home
   (`bridge.spec.ts`: the odds console's four fixed dice land all C at difficulty 3 with no skulls
   and climb to A/S/S/S+ — Liberty's Cross — at difficulty 10 with every skull; the closing
   Suit up link returns focus to the drop console; a saved run replaces the hero's wheel with the
@@ -82,7 +85,10 @@
   and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate;
   `e2e/warbonds.spec.ts` covers whole normal warbond toggles, special-row expansion to per-item
   toggles for Superstore / Super Citizen, and persistence across a fresh dive);
-  the Armor Pack and achievement specs cover escalation/reveal bounds and the compact recap.
+  the Armor Pack, solo-dive, sidebar and achievement specs cover the shut counter across every
+  dive phase (`expectShopShut`: the grille, the reason where the button goes, nothing to press; the loot → bank → Brasch's
+  Bargains → next mission path, and the closed run's sign), plus pick-then-buy, pinning, the sheet's bounds, Armor Pack escalation/reveal bounds
+  and the compact recap.
   Room creation is
   rate-limited per address (10/min in production) and the whole suite shares one address, as are WebSocket joins (20/min), so the e2e server runs with `ROOM_CREATE_LIMIT=200` and
   `ROOM_JOIN_LIMIT=400` (`playwright.config.ts`) — a capped join looks like a page stuck on

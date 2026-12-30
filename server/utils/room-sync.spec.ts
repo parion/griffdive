@@ -218,6 +218,9 @@ describe('room-sync', () => {
     await processAction(kv, peers, joiner, {
       action: { type: 'BUY_ARMOR_PACK', playerId: hostId.selfId },
     })
+    await processAction(kv, peers, joiner, {
+      action: { type: 'PIN_ITEM', playerId: hostId.selfId, itemId: 'anything' },
+    })
     expect(sent(joiner).slice(mark).filter(m => m.type === 'error')).toEqual([])
     await processAction(kv, peers, joiner, { action: { type: 'ADVANCE' } })
     const afterNoop = await lastSnapshot(joiner)

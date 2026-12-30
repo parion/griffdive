@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
   packSeed?: number | null
   instant?: boolean
   // Desktop: sit the stage over the shop instead of taking the whole viewport.
-  // A phone keeps the fullscreen takeover (the shop is fullscreen there too).
+  // A phone keeps the fullscreen takeover.
   contained?: boolean
 }>(), {
   packSeed: null,

@@ -353,6 +353,41 @@ describe('bargainShelfFor / canBuyItem (Brasch\'s Bargains)', () => {
     }
   })
 
+  it('keeps the dealt shelf readable while buying is closed in every phase', () => {
+    const base = { ...started(), difficulty: 4 }
+    const cases: Array<[DiveState, string]> = [
+      [started(), 'Opens after your first operation'],
+      [{ ...base, phase: 'diving' }, 'Closed during the mission'],
+      [{ ...base, phase: 'forfeit' }, 'Closed while the squad settles its losses'],
+      [{ ...base, phase: 'complete' }, 'The crusade is over'],
+    ]
+    for (const [state, reason] of cases) {
+      const diver = { ...host(state), credits: 100_000 }
+      const shelf = bargainShelfFor(state, diver)
+      expect(shelf.length).toBeGreaterThan(0)
+      expect(bargainsClosedReason(state)).toBe(reason)
+      const itemId = shelf.find(slot => slot.item)!.item!.id
+      expect(canBuyItem(state, diver, itemId)).toEqual({ allowed: false, reason })
+      expect(canBuyArmorPack(state, diver)).toEqual({ allowed: false, reason })
+    }
+  })
+
+  it('handles the pre-launch lobby with no deal gracefully', () => {
+    const started = createDiveState({ variant: 'medium' }, 'host', 'Griffin', undefined, 1234)
+    const lobby: DiveState = {
+      ...started,
+      phase: 'lobby',
+      settings: null,
+      bargainSeed: null,
+      divers: started.divers.map(diver => ({ ...diver, bargain: null })),
+    }
+    const diver = host(lobby)
+    expect(bargainsClosedReason(lobby)).toBe('Opens when the crusade launches')
+    expect(bargainShelfFor(lobby, diver)).toEqual([])
+    expect(canBuyItem(lobby, diver, 'any-item')).toEqual({ allowed: false, reason: 'Opens when the crusade launches' })
+    expect(canBuyArmorPack(lobby, diver)).toEqual({ allowed: false, reason: 'Opens when the crusade launches' })
+  })
+
   it('refuses when broke, off the shelf, or after this mission\'s buy', () => {
     const state = { ...started(), difficulty: 4 }
     const diver = host(state)

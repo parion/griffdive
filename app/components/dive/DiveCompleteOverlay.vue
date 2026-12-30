@@ -9,6 +9,7 @@ import { KIT_SECTIONS, earnedKitItems, kitSectionOf } from '~/utils/kit'
 
 const props = defineProps<{
   state: DiveState
+  selfId?: string | null
   crusadeLabel: string
   mode: 'local' | 'room'
   slotName: string
@@ -20,6 +21,7 @@ const emit = defineEmits<{ continue: [], abandonSlot: [] }>()
 const BEST_GEAR_SHOWN = 4
 
 const recap = computed(() => buildRecap(props.state, props.crusadeLabel))
+const self = computed(() => props.state.divers.find(diver => diver.id === props.selfId) ?? null)
 const achieved = computed(() => props.state.achieved)
 const stage = ref<HTMLElement | null>(null)
 
@@ -244,6 +246,11 @@ onMounted(() => {
               Endless · after v1
             </button>
           </nav>
+          <BraschNote
+            class="fin-brasch rise"
+            :state="state"
+            :self="self"
+          />
         </div>
 
         <div
@@ -656,6 +663,10 @@ onMounted(() => {
   gap: var(--sp-3);
   margin-top: var(--sp-2);
   animation-delay: 0.9s;
+}
+.fin-brasch {
+  width: min(100%, 460px);
+  margin-inline: 0;
 }
 .fin-next {
   display: inline-flex;

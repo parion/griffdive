@@ -2,114 +2,131 @@
 import { itemImageUrl } from '~~/shared/data/images'
 import { itemPrice } from '~~/shared/engine/rewards'
 import type { BargainShelfSlot } from '~~/shared/engine/selectors'
+import { NOT_ENOUGH_CREDITS } from '~~/shared/engine/selectors'
 
-// One peg on Brasch's shelf. The art is the product and the card shell supplies
-// the header, price and buy target; this component only chooses the art and the
-// engine's status for that slot.
+// One named item on the shelf: the engine's slot status and verdict, put on a card.
 const props = defineProps<{
   entry: BargainShelfSlot
   verdict: { allowed: boolean, reason: string | null }
+  selected: boolean
+  // The engine would take a pin here, or let this one go.
+  canPin: boolean
+  // The pin is what the button is about to act on.
+  arming: boolean
+  // The whole counter is closed, which outranks anything the slot says.
+  shut: boolean
 }>()
 
-const emit = defineEmits<{ buy: [] }>()
+const emit = defineEmits<{ choose: [], pin: [] }>()
 
 const item = computed(() => props.entry.item)
 const price = computed(() => (item.value ? itemPrice(item.value) : null))
-const accent = computed(() => item.value?.tier ?? 'c')
-const name = computed(() => item.value?.displayName ?? 'No stock')
-const kindLabel = computed(() => (props.entry.kind === 'stratagem' ? 'Stratagem' : categoryLabel(props.entry.kind)))
-const buyAriaLabel = computed(() => item.value && price.value !== null
-  ? `Buy ${item.value.displayName}, ${item.value.tier.toUpperCase()} tier, for ${price.value} credits`
-  : undefined)
+const kind = computed(() => (props.entry.kind === 'stratagem' ? 'Stratagem' : categoryLabel(props.entry.kind)))
+const name = computed(() => item.value?.displayName ?? kind.value)
+const tier = computed(() => item.value?.tier.toUpperCase() ?? '')
+
+const look = computed(() => {
+  if (props.shut) {
+    return 'off'
+  }
+  if (props.entry.status !== 'open') {
+    return props.entry.status === 'bought' ? 'bought' : 'off'
+  }
+  return props.verdict.allowed ? 'live' : 'blocked'
+})
+const tag = computed(() => {
+  switch (props.entry.status) {
+    case 'bought': return 'Bought'
+    case 'locked': return 'Next mission'
+    case 'heldBack': return 'Next operation'
+    default:
+      return look.value === 'blocked' && props.verdict.reason !== NOT_ENOUGH_CREDITS
+        ? props.verdict.reason ?? ''
+        : ''
+  }
+})
+const label = computed(() => [
+  name.value,
+  tier.value && `${tier.value} tier`,
+  props.entry.pinned && 'pinned',
+  tag.value || (price.value !== null && `${price.value} credits`),
+  look.value === 'blocked' && !tag.value && props.verdict.reason,
+].filter(Boolean).join(', '))
 </script>
 
 <template>
-  <BraschBargainCard
+  <BraschCard
     class="slot"
-    :kind="kindLabel"
     :name="name"
+    :label="label"
+    :mark="tier"
+    :accent="item?.tier ?? 'c'"
+    :look="look"
     :price="price"
-    :status="entry.status"
-    :accent="accent"
-    :disabled="!verdict.allowed"
-    :reason="verdict.reason"
-    :buy-aria-label="buyAriaLabel"
-    @buy="emit('buy')"
+    :tag="tag"
+    :selected="selected || arming"
+    :pressed="selected"
+    :purchases="entry.status === 'bought' ? 1 : 0"
+    @choose="emit('choose')"
   >
-    <template #stage>
-      <img
-        v-if="item && itemImageUrl(item)"
-        class="slot-art"
-        :src="itemImageUrl(item)"
-        alt=""
-        loading="lazy"
-        draggable="false"
+    <img
+      v-if="item && itemImageUrl(item)"
+      :src="itemImageUrl(item)"
+      alt=""
+      draggable="false"
+    >
+    <template #extra>
+      <button
+        v-if="canPin"
+        class="pin"
+        :class="{ on: entry.pinned, arming }"
+        type="button"
+        :aria-label="entry.pinned ? `Unpin ${name}` : `Pin ${name}`"
+        :aria-pressed="arming"
+        @click="emit('pin')"
       >
+        <Icon name="lucide:pin" />
+      </button>
       <span
-        v-else-if="!item"
-        class="slot-none"
+        v-else-if="entry.pinned"
+        class="pin held"
         aria-hidden="true"
-      >—</span>
+      ><Icon name="lucide:pin" /></span>
     </template>
-
-    <template #overlay>
-      <span
-        v-if="item"
-        class="slot-tier-hint"
-        aria-hidden="true"
-      >{{ item.tier.toUpperCase() }} tier</span>
-    </template>
-  </BraschBargainCard>
+  </BraschCard>
 </template>
 
 <style scoped>
-.slot-art {
-  position: relative;
-  width: 82%;
-  height: 82%;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
-  transition: scale var(--dur-med) var(--ease-out), filter var(--dur-med);
-}
-.slot.actionable:hover .slot-art {
-  scale: 1.06;
-  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6)) brightness(1.06);
-}
-.slot.bought .slot-art { filter: grayscale(0.35) brightness(0.72); }
-.slot.locked .slot-art,
-.slot.heldBack .slot-art {
-  filter: grayscale(1) brightness(0.55);
-  opacity: 0.55;
-}
-.slot-none {
-  color: var(--ghost-ink);
-  font-size: 28px;
-}
-.slot-tier-hint {
+/* A corner of the card that outlives the sale: stock you can't buy yet is
+   exactly what a pin is for, so it stays lit on a dark card. */
+.pin {
   position: absolute;
-  inset: auto 6px 6px auto;
-  z-index: 6;
-  padding: 2px 5px;
-  border-left: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  background: color-mix(in srgb, var(--ground) 82%, transparent);
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--khaki);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  opacity: 0;
-  pointer-events: none;
-  translate: 0 3px;
-  transition: opacity var(--dur-fast), translate var(--dur-fast) var(--ease-out);
+  font-size: 20px;
+  cursor: pointer;
 }
-.slot.actionable:hover .slot-tier-hint,
-.slot:focus-within .slot-tier-hint {
-  opacity: 1;
-  translate: 0 0;
-}
-.slot.empty .slot-stage { opacity: 0.4; }
+.pin:hover,
+.pin.arming { color: var(--gold); }
+/* Pinned: a brass tab folded over the corner. */
+.pin.on,
+.pin.held { background: var(--gold); color: var(--on-gold); clip-path: polygon(0 0, 100% 0, 0 100%); place-items: start; padding: 6px; font-size: 18px; }
+.pin.on:hover { background: var(--gold-bright); }
+.pin.on:focus-visible { outline-offset: -4px; outline-color: var(--on-gold); clip-path: none; }
+.pin.held { background: var(--line-4); color: var(--ground); cursor: inherit; }
 
-@media (prefers-reduced-motion: reduce) {
-  .slot-art,
-  .slot-tier-hint { transition: none; }
-  .slot.actionable:hover .slot-art { scale: none; }
+@container shop (max-width: 700px) {
+  .pin { inset: 0 58px auto auto; height: 100%; }
+  .pin.on,
+  .pin.held { inset: 0 auto auto 0; height: 48px; }
 }
 </style>

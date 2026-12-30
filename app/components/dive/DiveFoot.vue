@@ -68,7 +68,7 @@ const emit = defineEmits<{ go: [], alt: [] }>()
       :disabled="locked"
       @click="emit('go')"
     >
-      {{ label }}
+      <slot>{{ label }}</slot>
     </button>
   </footer>
 </template>

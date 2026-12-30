@@ -98,8 +98,8 @@ set; extracted references are git-ignored and presentation-only. Nothing here to
 - **The fallen**: a departed diver's kit in the Field Promotion gate stands beside
   `IconFallenDiver`, a battlefield cross: a helmet on a planted rifle, one flat silhouette on a
   setting sun. It is a memorial, so keep it sober and sparse: no outlines, no interior detail beyond the
-  cut-through visor. The diver's name is always on show in full, never truncated or hover-only.
-  Reaching for the kit raises the light (`--memorial-light`).
+  cut-through visor. The diver's name is always on show, never hover-only. Reaching for the kit
+  raises the light (`--memorial-light`).
 - **Motion**: ambient loops are CSS classes (`.pulse/.rise/.stamp/.slam/.glow/.blinkc/.glitch/…`);
   one-shot reveals use `motion-v` presets in `app/utils/motion.ts` (`riseIn/slamIn`, `SPRING_SNAP`,
   `SPRING_POP`). Animation is presentation, never rules; every effect honors
@@ -154,7 +154,7 @@ merge with them.
   op number and mission pips, front emblem), the four **`PhaseTabs`** beats (Call · Pacts · Dive ·
   Loot, current beat filled gold, finished beats checked), the connection lamp and the session
   menu. Kit, Armory, Warbonds and Brasch's Bargains no longer live up here: they are the
-  **`DiveSidebar`** rail's tools (Bargains opens the counter dialog from its tab; see *Kit,
+  **`DiveSidebar`** rail's tools (Bargains opens the counter from its tab; see *Kit,
   Armory, Warbonds* below). Back to the Bridge lives
   in `DiveMenu`, because the global bridge header stands down on `/dive`.
 - **`SquadDock`** anchors the bottom: status lamps and names for every diver (`.seat` cards —
@@ -455,9 +455,9 @@ everything the stage scrolls and your own cards come first.
 **Once you have banked, the way to Brasch's Bargains sits under the pick** (`BraschNote`). It is one
 button wearing the shop header's identity, not an app row: the two-tone lettering (`BraschSign`, shared
 with the header), the hatched cut-corner purse with your credits, and the brass rail along the foot.
-Never add an "Open" tag or a separate shop key; the lit sign says both. While the counter is shut it is
+Never add an "Open" tag or a separate shop key; the lit sign says both. While buying is closed it is
 the same sign unlit over shutter slats, with the reason from `bargainsClosedReason` beneath it and the
-purse greyed, and it is not a button.
+purse greyed, and it still opens the counter, shut behind its grille.
 
 **Liberty's Cross takes a normal card slot.** The card opens the armory picker; the named item then
 fills the same card with its own art and name, and opening it again changes the pick. It is recovered
@@ -491,7 +491,8 @@ slanted or marqueed, and "Griffdive achieved" appears once, as the kicker.
   Helldive in 24 missions"). The Ministry notice sits under it as an edged note: **File closed**
   on an ended run; an achieved run carries no notice. Actions: on an ended run **Continue crusade**
   (primary — reopens the session where it stopped) with Back to bridge beside it; on an achieved run
-  Back to bridge (primary). Delete save on local saves, the locked Endless teaser (achieved only).
+  Back to bridge (primary). Delete save on local saves, the locked Endless teaser (achieved only), and
+  the unlit `BraschNote` that opens the shut counter.
 - **Summit** — where the Bridge shows its wheel: the in-game emblem of the last difficulty slams in
   over two counter-rotating ray fields and a breathing halo, with embers rising on an achieved run.
   Under the number and name, the climb is a 3→10 **staircase**: steps fill in turn, each underlined
@@ -530,19 +531,20 @@ the exact d100 faces; the odds line itself never moves.
 Warbonds**, on every dive shell (the lobby and the briefings stand outside it and keep the global
 Armory/Warbonds drawers). On desktop it is `DiveFrame`'s `aside`: a permanent 52px rail of vertical
 tabs at the right edge (glyph, vertical label, and for Bargains the credit balance with its gold
-lamp, disabled with its reason mid-mission), and a non-modal panel that opens to the rail's left at
+lamp; the tab works in every phase and drops its gold for the other tabs' khaki while buying is
+closed), and a non-modal panel that opens to the rail's left at
 `clamp(340px, 32vw, 34rem)`. One panel at a time; the active tab is gold-edged, a second click, the
 panel's Hide control or Esc folds it, and the rail never moves. State is `useDrawers().sidePanel`
 (`codexOpen` / `warbondsOpen` are flags over it, so the tutorial, lobby and Field Promotion gate
 still just call `openWarbonds()`). **Brasch's Bargains is not a panel:** its rail tab carries the
-same credit balance and lamp but opens the counter's own dialog (`useDrawers().bargainsOpen`), and
-shuts itself when the squad drops into the field. On a portrait monitor (`under`) the
-rail and panel dock beneath the stage (see *Portrait monitors*). On a phone (`sheet`) the rail is a four-up row
+same credit balance and lamp but opens the counter's own sheet (`useDrawers().bargainsOpen`)
+in every dive phase. On a portrait monitor (`under`) the rail and panel dock
+beneath the stage (see *Portrait monitors*). On a phone (`sheet`) the rail is a four-up row
 pinned just above the action bar (`PhoneShell`'s `dock` slot) and the three panels rise over the
 stage from it (up to 64dvh, Hide or a tap anywhere off the dock folds it down; panels slide in and
 out symmetrically, tucked behind the rail and the action bar, never over them); the phone top bar
-and action bar no longer carry Kit, Armory or credit tiles. The counter is a full-viewport takeover
-there instead (below). Components hosted here stay rule-free: they only render engine selectors.
+and action bar no longer carry Kit, Armory or credit tiles. The counter rises over all of it
+(below). Components hosted here stay rule-free: they only render engine selectors.
 
 The Kit (`KitPanel`) keeps the lean diver list (a segmented strip with a gold lamp on the
 selected diver), jump chips (each with its group's accent square) over the earned-only switch, and
@@ -553,24 +555,46 @@ icon full size over a blurred copy of itself, so each frame glows in its own col
 groups take their in-game frame colours (Eagle/Orbital red, Supply blue, Defense green). Tiles
 carry a tier stripe and lift on hover; banned icons drop their glow.
 
-**Brasch's Bargains** is a counter, not a drawer: its doors are the rail tab,
-which shows the purse, and the `BraschNote` shown once loot is banked. On desktop `AppDialog` (`fullscreen="mobile"`) renders a wide counter; on a phone it is
-the whole viewport. The interior is a sign (operation/mission, the title, a purse), a shelf and a
-footer, and nothing else: no explanatory paragraphs.
+**Brasch's Bargains** is a counter that rises from the bottom of the screen, edge to edge, on every
+size (`AppDrawer` with `side="bottom"` and its own `#head`/`#foot`). Its doors are the rail tab, the
+`BraschNote` under a banked pick, and the same sign on the run-complete record. It speaks the loot
+stage's grammar: the lit sign and the purse on top, a shelf of cards, and **one button** in a fixed
+place at the bottom (`DiveFoot`). The brass rail from the `BraschNote` is the sheet's leading edge. No
+kicker, no footer notes, no sentence that explains a control. A swipe down, a tap above the sheet, Escape
+or the close button puts it away, and a phase change closes it with its pack reveal.
 
-The shelf is one centered grid of **requisition cards**. Every card — named stock and the Armor
-Pack alike — uses the same shell: a small kind label, the price in credits at the top right in the
-display face, a 1:1 stage lit by the item's tier accent (gold for the pack), and the product name
-under it. There is no tier badge, percentage or odds copy: a quiet tier hint appears only while an
-item card is hovered or keyboard-focused, and its buy control names the tier for assistive tech. The
-Armor Pack labels its opened-pack count and keeps a short escalation note with the next price. The
-whole card is the buy target: hovering lifts the foil and brightens the accent, and a purchase strikes
-the card gold (a bought slot keeps its place under a rotated **Taken** stamp). A locked slot greys out under a tilted clock notice, "Next
-mission"; a kind bought this operation greys out under "Next operation". The Armor Pack is the last
-card in the same grid (`BraschArmorPack`): a foil-wrapped side-stock card with **three mini card backs
-fanned in the Griffdive mark**, a crusade pack count, and a replay control for the newest pull. On a
-phone every card, pack included, wraps into the same two-column shelf. A phase change closes the
-counter and its pack reveal before the squad moves on.
+**Pick, then buy.** A card is `RewardCard`'s twin (art, name, big tier letter, tier light) plus the one
+thing loot never has: a hatched brass **price tag** along its foot. Tapping a card selects it (tier outline)
+and the button reads **Buy** with the price; tapping again lets go. Spending always drops the pick, so a second
+press can't buy twice. The Armor Pack is the last card: a fan of as many sealed backs as it deals, `×3`
+where the tier goes, its price with "then 38" beside it, **Open** on the button, and a **Last pull**
+replay once one has been opened. Cards share one height and centre when there are few; on a phone they are full-width
+rows, like the phone's loot.
+
+**Only what can be bought is a control.** Every other card (`BraschCard`'s `look`) is a picture, with no
+button, hover or pointer, and the price tag is the only place that says why:
+
+| Look | When | Reads as |
+| --- | --- | --- |
+| `live` | the engine allows it | tier light, brass tag, lifts on hover |
+| `blocked` | on sale, but not to this diver | grey art, dimmed name, the price in red (or the engine's reason, if it isn't credits) |
+| `bought` | this mission's buy | gold outline, **Bought**, like a banked pick |
+| `off` | locked, held back, all owned, or the shop is shut | flat and grey, no tier light, no brass; the tag says **Next mission** or **Next operation** |
+
+**Closed is a shut shop, not a note about one.** The sign goes unlit, the brass turns to steel, the
+purse greys, and `BraschShutter`, a roller grille with a padlock on its bottom bar, drops over the whole
+shelf. The stock and its prices still show through the rods, all of them `off`; pressing the grille only
+rattles it. The reason from `bargainsClosedReason` stands once, where the button would be. Never go
+back to a banner over live-looking cards. A phase with no deal shows empty bays behind the same grille. The
+rods are hung from the bottom so they pass between a card's name and its price: move the card's foot rows or the
+bay's padding and `--rod` has to move with them.
+
+**Pins use the same two steps.** A card's top-left corner carries a pin while the engine would take one
+(`canPinItem`/`canUnpinItem`), on dark and unaffordable cards too, since those are the ones worth
+saving for. With no token to spend there is no pin, as there is no Reroll. Tapping it outlines the card
+and puts the terms on the one button, **Pin · 1 of 2 tokens** or **Unpin · no refund**; pressing that
+is the confirmation, never a dialog over the sheet. A pinned card wears a brass tab folded over the
+corner, steel once the shop is shut.
 
 Buying opens `BraschPackReveal` over the counter: on desktop a contained stage (the counter stays
 visible and inert underneath), on a phone the full screen. A sealed foil floats on a dark stage,
@@ -630,6 +654,24 @@ manual**.
   the field submits.
 
 There is no More fold, odds dial or deck-plan diagram.
+
+#### Field Promotion gate — `FieldPromotionGate`
+
+A joiner owed a promotion chooses between a fallen diver's whole kit and their own promotion picks. The
+choice is two panels divided by `or` on desktop and stacked on phones, with one plain line stating what
+each side gives; with no kits available, the kit panel disappears for one quick line and the promotion
+picks stand alone. Each cache card pins its header — memorial, diver name, item count, top tier and the
+**Claim kit** action — to the top of the row. Beneath it, the kit is one single-row preview: the best item
+of each category (primary, secondary, throwables, and the four stratagem categories) with a gold `+X`
+overlay counting the other items in that category, followed at the far right by the diver's best armor
+passive in a gold-edged square and best booster in an orange-edged frame cut to the booster icon's own
+hexagon silhouette. When one is missing, a faded silhouette of that shape stays in its slot so the absence
+reads at a glance. Hover, focus and `title`/labels name the full items; the preview scrolls inside its own
+strip if a phone runs out of room, never wrapping into a tall stack. Long diver names truncate without
+moving the claim action. The kits list owns one scroll on
+desktop (the dialog itself on phones), keeps its scroll position across updates, and claiming a promotion
+pick re-deals in place without dropping the dialog scroll or focus position. Rows only stagger in as
+presentation; reduced motion lands them at once.
 
 #### Tier Maker — `pages/tiers.vue`
 
