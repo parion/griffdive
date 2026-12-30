@@ -12,7 +12,7 @@ const SECTIONS: Section[] = [
     h: 'What this app stores',
     list: [
       'On this device (browser storage): save slots and session mirrors, the 12 most recent room codes (forgotten after 30 days), the seat id for each room you joined, your diver name, your warbond and acquisition-item declarations (including individually checked Superstore and Super Citizen items), your tier lists (and which one your next crusade uses), the Tier Maker\'s display settings, your Drill personal bests, whether arcade sound is on, and intro flags. The standalone Tier Maker at tiers.griffdive.com keeps its own library in that site\'s storage, and hands a list to the game only inside the link you follow. Clearing site data deletes all of it.',
-      'On the server, only when you host or join a dive: the room code, the squad\'s names, kits and warbond/acquisition-item declarations, the host\'s custom tier list, the crusade\'s progress (a Redemption run is checked on submit and never stored), a saved dive\'s name, the Steam lobby link if the host pastes one, and when the room was created and last active.',
+      'On the server, only when you host or join a dive: the room code, the squad\'s names, kits and warbond/acquisition-item declarations, the host\'s custom tier list, the crusade\'s progress (a Redemption run is checked on submit and never stored), a saved dive\'s name, the Steam lobby link if the host pastes one, when the room was created and last active, and for up to an hour after an automatic offline host migration, the demoted host\'s seat id and when it happened so they can reclaim host.',
       'While you are seated: a keyed, per-room fingerprint (HMAC) of the network address you joined from. If the host removes you, your seat id and that fingerprint stay with the room as a bar so the invite link cannot reseat you. The raw address is never written, and the fingerprint cannot be compared across rooms.',
       'If you file feedback in the app: the note, its category, an optional reply-to, the screen and engine build, and a short reference id. No IP address, diver name or room code.',
       'In memory only: your raw IP address, used to rate-limit abuse. It is never written to disk, logged or exported to metrics.',
@@ -43,6 +43,7 @@ const SECTIONS: Section[] = [
       'Crusades: pruned 30 days after the last activity.',
       'Saved dives: kept until the host unpins them (past 500 saves, the oldest age out).',
       'Seat fingerprints and kick bars: with the room (12 hours unlaunched, 30 days in progress, or while pinned).',
+      'Host reclaim markers: 1 hour after the automatic migration, or until cleared by a host change, kick or leave.',
       'Feedback notes: 180 days, or the 500 newest notes, whichever bites first.',
       'Metrics and logs: Fly.io\'s retention. Nothing is archived or sold.',
     ],
