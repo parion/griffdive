@@ -1104,7 +1104,10 @@ useless at altitude — so the engine grants a **Field Promotion**: a one-time c
   host stayed offline past their grace, that demoted host can reclaim the role for 60 minutes by
   reconnecting with their stored seat id, even while the replacement is still present; explicit
   host transfer, a leave/reassignment, a kick, or the window closing forfeits the claim. Multiple
-  automatic migrations keep each former host eligible until one reclaims or the window lapses.
+  automatic migrations keep each former host eligible until one reclaims or the window lapses. A
+  present seated diver can also explicitly **Take host** (`TRANSFER_HOST`, self-only and
+  server-coerced to the sender) while the current host is `away` or has no live socket; it is
+  refused while the host is online and present, and does not detect an online-but-AFK host.
 - **Away seats yield to a full squad:** when four seats are held and a fresh join arrives, the first
   away non-host diver's seat is freed (`awaySeatToFree`, a `LEAVE_DIVE` — not a kick, so no bar and
   their earned gear parks as a reclaimable cache) so the newcomer seats without a host kick.

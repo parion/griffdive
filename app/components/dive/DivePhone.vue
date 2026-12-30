@@ -5,7 +5,7 @@ import type { HeroTranscript } from '~~/shared/engine/hero'
 import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
 import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: DiveState
   selfId: string | null
   self: DiverState | null
@@ -22,7 +22,14 @@ const props = defineProps<{
   lastError: string | null
   steam: SteamLobbyInfo | null
   pactPreviewIds?: string[]
-}>()
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
+}>(), {
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
+})
 
 const emit = defineEmits<{
   spin: []
@@ -49,6 +56,7 @@ const emit = defineEmits<{
   forfeit: [itemId: string]
   kick: [diverId: string]
   transferHost: [diverId: string]
+  takeHost: []
   copyInvite: []
   openSteam: []
   openTutorial: []
@@ -149,12 +157,16 @@ const climbing = computed(() => operationCleared(props.state))
           :self="self"
           :can-control="canControl"
           :is-host="isHost"
+          :can-take-host="canTakeHost"
+          :host-name="hostName"
+          :take-host-reason="takeHostReason"
           @extracted="emit('extracted')"
           @mission-failed="emit('missionFailed')"
           @fail="(playerId, pactId) => emit('failPact', playerId, pactId)"
           @fail-directive="emit('failDirective')"
           @begin-redemption="emit('beginRedemption', $event)"
           @submit-redemption="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
+          @take-host="emit('takeHost')"
         />
 
         <DebriefStage
@@ -163,6 +175,9 @@ const climbing = computed(() => operationCleared(props.state))
           :self="self"
           :self-id="selfId"
           :can-control="canControl"
+          :can-take-host="canTakeHost"
+          :host-name="hostName"
+          :take-host-reason="takeHostReason"
           phone
           @set-report="emit('setReport', $event)"
           @back="emit('resumeMission')"
@@ -171,6 +186,7 @@ const climbing = computed(() => operationCleared(props.state))
           @spin-bonus="emit('spinBonus')"
           @award-bonus="emit('awardBonus', $event)"
           @deal="emit('dealRewards')"
+          @take-host="emit('takeHost')"
         />
 
         <ClimbCleared
@@ -229,10 +245,14 @@ const climbing = computed(() => operationCleared(props.state))
       :mode="mode"
       :is-host="isHost"
       :can-control="canControl"
+      :can-take-host="canTakeHost"
+      :host-name="hostName"
+      :take-host-reason="takeHostReason"
       :slot-name="slotName"
       :steam="steam"
       inline-manage
       @transfer-host="emit('transferHost', $event)"
+      @take-host="emit('takeHost')"
       @kick="requestKick"
       @copy-invite="emit('copyInvite')"
       @open-steam="openSteamFromSquad"
@@ -245,6 +265,9 @@ const climbing = computed(() => operationCleared(props.state))
     :saved="saved"
     :can-fork="canFork"
     :can-control="canControl"
+    :can-take-host="canTakeHost"
+    :host-name="hostName"
+    :take-host-reason="takeHostReason"
     :is-host="isHost"
     :lone-host="state.divers.length === 1"
     :room-code="slotName"
@@ -253,6 +276,7 @@ const climbing = computed(() => operationCleared(props.state))
     @save-dive="emit('saveDive')"
     @unsave-dive="emit('unsaveDive')"
     @new-session="emit('newSession')"
+    @take-host="emit('takeHost')"
     @leave="emit('leave')"
     @end="emit('end')"
   />

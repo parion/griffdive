@@ -71,6 +71,31 @@ const fieldKit = computed(() => phase.value === 'diving' && (spaciousDesktop.val
 const debriefing = computed(() => Boolean(state.value && debriefOpen(state.value)))
 const climbing = computed(() => Boolean(state.value && operationCleared(state.value)))
 
+// The current host is away or has no live socket, and this browser is a
+// present seated squadmate: offer the explicit Take host control. A host who
+// is online but idle is still present, so this is not an AFK takeover.
+const hostDiver = computed(() =>
+  state.value?.divers.find(diver => diver.id === state.value?.hostId) ?? null)
+const hostName = computed(() => hostDiver.value?.name || 'The host')
+const takeHostReason = computed<'away' | 'offline'>(() =>
+  hostDiver.value?.away ? 'away' : 'offline')
+const canTakeHost = computed(() => {
+  if (session.mode !== 'room' || session.status.value !== 'connected') {
+    return false
+  }
+  const current = state.value
+  const me = self.value
+  const id = selfId.value
+  if (!current || !id || !me || me.away || current.phase === 'complete') {
+    return false
+  }
+  if (current.hostId === id) {
+    return false
+  }
+  const host = current.divers.find(diver => diver.id === current.hostId)
+  return !host || host.away || !session.online.value.includes(host.id)
+})
+
 // A new beat starts at its top. Without this the stage keeps the scroll the
 // last beat left behind — banking from the bottom of the draft would open the
 // next screen halfway down. Narrow desktops scroll the window instead.
@@ -684,6 +709,13 @@ function transferHost(diverId: string): void {
   dispatch({ type: 'TRANSFER_HOST', playerId: diverId })
 }
 
+function takeHost(): void {
+  if (!selfId.value || !canTakeHost.value) {
+    return
+  }
+  dispatch({ type: 'TRANSFER_HOST', playerId: selfId.value })
+}
+
 // The gate runs before joining: confirm stores the name so the first hello
 // seats this diver named, then the connection opens.
 function confirmJoinName(name: string): void {
@@ -796,6 +828,8 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :state="state"
       :self-id="selfId"
       :can-control="canControl"
+      :can-take-host="canTakeHost"
+      :take-host-reason="takeHostReason"
       :room-code="session.slotName.value"
       :last-error="session.lastError.value?.message ?? null"
       @start="launchCrusade"
@@ -803,6 +837,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @copy-invite="copyInvite"
       @open-menu="sessionMenuOpen = true"
       @transfer-host="transferHost"
+      @take-host="takeHost"
       @kick="requestKick"
       @dismiss-error="session.dismissError()"
     />
@@ -820,6 +855,9 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :saved="Boolean(session.saved.value)"
       :is-host="session.selfIsHost.value"
       :online="session.online.value"
+      :can-take-host="canTakeHost"
+      :host-name="hostName"
+      :take-host-reason="takeHostReason"
       :kicked="kicked"
       :can-fork="canFork"
       :last-error="session.lastError.value?.message ?? null"
@@ -849,6 +887,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @forfeit="forfeit"
       @kick="requestKick"
       @transfer-host="transferHost"
+      @take-host="takeHost"
       @copy-invite="copyInvite"
       @open-steam="openSteam"
       @open-tutorial="openBriefing"
@@ -949,12 +988,16 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             :self="self"
             :can-control="canControl"
             :is-host="session.selfIsHost.value"
+            :can-take-host="canTakeHost"
+            :host-name="hostName"
+            :take-host-reason="takeHostReason"
             @extracted="extracted"
             @mission-failed="missionFailed"
             @fail="failPact"
             @fail-directive="failDirective"
             @begin-redemption="beginRedemption"
             @submit-redemption="submitRedemption"
+            @take-host="takeHost"
           />
 
           <Transition
@@ -968,6 +1011,9 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
               :self="self"
               :self-id="selfId"
               :can-control="canControl"
+              :can-take-host="canTakeHost"
+              :host-name="hostName"
+              :take-host-reason="takeHostReason"
               @set-report="setReport"
               @back="resumeMission"
               @fail-pact="failPact"
@@ -975,6 +1021,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
               @spin-bonus="spinBonus"
               @award-bonus="awardBonus"
               @deal="dealRewards"
+              @take-host="takeHost"
             />
             <ClimbCleared
               v-else-if="climbing"
@@ -1033,10 +1080,14 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             :mode="session.mode"
             :is-host="session.selfIsHost.value"
             :can-control="canControl"
+            :can-take-host="canTakeHost"
+            :host-name="hostName"
+            :take-host-reason="takeHostReason"
             :slot-name="session.slotName.value"
             :steam="session.steam.value"
             :steam-panel-open="steamBarOpen"
             @transfer-host="transferHost"
+            @take-host="takeHost"
             @kick="requestKick"
             @copy-invite="copyInvite"
             @open-steam="openSteam"
@@ -1053,6 +1104,9 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :saved="Boolean(session.saved.value)"
       :can-fork="canFork"
       :can-control="canControl"
+      :can-take-host="canTakeHost"
+      :host-name="hostName"
+      :take-host-reason="takeHostReason"
       :is-host="session.selfIsHost.value"
       :lone-host="state.divers.length === 1"
       :room-code="session.slotName.value"
@@ -1061,6 +1115,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @save-dive="saveDive"
       @unsave-dive="unsaveDive"
       @new-session="newSessionOpen = true"
+      @take-host="takeHost"
       @leave="leaveDive"
       @end="endDive"
     />

@@ -7,13 +7,20 @@ import {
 import type { HeroTranscript } from '~~/shared/engine/hero'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: DiveState
   selfId: string | null
   self: DiverState | null
   canControl: boolean
   isHost: boolean
-}>()
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
+}>(), {
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
+})
 
 const emit = defineEmits<{
   extracted: []
@@ -22,6 +29,7 @@ const emit = defineEmits<{
   failDirective: []
   beginRedemption: [playerId: string]
   submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
+  takeHost: []
 }>()
 
 const misfortune = computed(() => activeMisfortune(props.state))
@@ -165,6 +173,15 @@ function toggleFail(): void {
       </template>
     </PhoneActionBar>
     <PhoneActionBar v-else>
+      <template
+        v-if="canTakeHost"
+        #detail
+      >
+        <p class="take-host-why">
+          <b>{{ upperName(hostName) || 'The host' }} is {{ takeHostReason }}.</b>
+          Take the helm so the squad can continue.
+        </p>
+      </template>
       <template #secondary>
         <button
           v-if="ownPacts.some(pact => !pact.failed)"
@@ -177,7 +194,23 @@ function toggleFail(): void {
         </button>
       </template>
       <template #primary>
-        <span class="bar-gate">Waiting on host</span>
+        <button
+          v-if="canTakeHost"
+          class="bar-cta cta-sweep"
+          type="button"
+          :aria-label="`Take host — ${upperName(hostName) || 'the host'} is ${takeHostReason}`"
+          @click="emit('takeHost')"
+        >
+          <span class="disp">Take host</span>
+          <Icon
+            name="lucide:crown"
+            size="18"
+          />
+        </button>
+        <span
+          v-else
+          class="bar-gate"
+        >Waiting on host</span>
       </template>
     </PhoneActionBar>
   </section>
@@ -248,4 +281,11 @@ function toggleFail(): void {
 .fail { width: 100%; min-height: 56px; padding: 0 4px; }
 .fail :deep(.hold-label) { font-size: 14px; letter-spacing: 0; }
 .fail :deep(.hold-hint) { letter-spacing: 0; white-space: nowrap; }
+.take-host-why {
+  margin: 0;
+  color: var(--khaki);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.take-host-why b { color: var(--gold); }
 </style>

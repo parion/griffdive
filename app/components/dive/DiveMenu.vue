@@ -4,6 +4,9 @@ withDefaults(defineProps<{
   saved?: boolean
   canFork?: boolean
   canControl?: boolean
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
   isHost?: boolean
   loneHost?: boolean
   roomCode?: string
@@ -11,6 +14,9 @@ withDefaults(defineProps<{
   saved: false,
   canFork: false,
   canControl: false,
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
   isHost: false,
   loneHost: false,
   roomCode: '',
@@ -28,6 +34,7 @@ const emit = defineEmits<{
   end: []
   newSession: []
   copyInvite: []
+  takeHost: []
 }>()
 
 function run(action: () => void): void {
@@ -59,6 +66,16 @@ function run(action: () => void): void {
       >
         <span>Tutorial / field manual</span>
         <span class="hint">{{ isHost ? 'Host tutorial' : 'Field manual' }}</span>
+      </button>
+
+      <button
+        v-if="canTakeHost"
+        class="menu-row take-host-row"
+        type="button"
+        @click="run(() => emit('takeHost'))"
+      >
+        <span>Take host</span>
+        <span class="hint">{{ upperName(hostName) || 'The host' }} is {{ takeHostReason }}</span>
       </button>
 
       <button
@@ -151,5 +168,7 @@ function run(action: () => void): void {
 }
 .menu-row:hover { background: var(--panel); }
 .menu-row.danger { color: var(--red); }
+.menu-row.take-host-row { color: var(--gold); }
+.menu-row.take-host-row .hint { color: var(--khaki); }
 .hint { color: var(--dim); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 </style>

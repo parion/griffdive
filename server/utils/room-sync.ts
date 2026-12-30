@@ -1019,15 +1019,35 @@ export async function processAction(
       sendError(peer, 'not-in-room', 'You are not in this dive')
       return
     }
-    if (isHostOnlyAction(action.type) && room.state.hostId !== playerId) {
+    let authorized = action
+    let takingHost = false
+    if (action.type === 'TRANSFER_HOST' && room.state.hostId !== playerId) {
+      // A present seated diver may take the helm only when the current host is
+      // away or has no live socket. The claim is self-service: any target on
+      // the wire is ignored and the sender takes the crown themselves.
+      const requester = room.state.divers.find(diver => diver.id === playerId)
+      const host = room.state.divers.find(diver => diver.id === room.state.hostId)
+      const hostPresent = !!host && !host.away && isOnline(peers, roomCode, host.id)
+      if (!requester || requester.away || !isOnline(peers, roomCode, playerId)) {
+        sendError(peer, 'not-host', 'Only a present diver can take host')
+        return
+      }
+      if (hostPresent) {
+        sendError(peer, 'not-host', 'The host is still online')
+        return
+      }
+      authorized = { type: 'TRANSFER_HOST', playerId }
+      takingHost = true
+    }
+    else if (isHostOnlyAction(action.type) && room.state.hostId !== playerId) {
       sendError(peer, 'not-host', 'Only the host can do that')
       return
     }
     // FAIL_PACT is neither host-only nor self-service: the diver owns their
     // pact, but the host referees the squad — so sender = target or host.
     if (
-      action.type === 'FAIL_PACT'
-      && action.playerId !== playerId
+      authorized.type === 'FAIL_PACT'
+      && authorized.playerId !== playerId
       && room.state.hostId !== playerId
     ) {
       sendError(peer, 'bad-action', 'Only the diver or the host can settle a pact')
@@ -1044,7 +1064,7 @@ export async function processAction(
       return
     }
 
-    const enforced = enforceSelf(action, playerId)
+    const enforced = enforceSelf(authorized, playerId)
     if (enforced.type === 'FORFEIT_ITEM') {
       const diver = room.state.divers.find(candidate => candidate.id === playerId)
       if (
@@ -1092,6 +1112,9 @@ export async function processAction(
     updateSeatPolicy(room, peers, roomCode, enforced, before)
     await saveRoom(kv, room)
     roomMetrics.recordAction(before, next, enforced)
+    if (takingHost) {
+      roomMetrics.recordHostTransfer('take_host')
+    }
     if (enforced.type === 'START_DIVE') {
       roomMetrics.recordDiveStarted()
     }

@@ -8,13 +8,33 @@ withDefaults(defineProps<{
   waiting?: string
   alt?: string
   phone?: boolean
-}>(), { locked: false, waiting: '', alt: '', phone: false })
+  takeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
+}>(), {
+  locked: false,
+  waiting: '',
+  alt: '',
+  phone: false,
+  takeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
+})
 
-const emit = defineEmits<{ go: [], alt: [] }>()
+const emit = defineEmits<{ go: [], alt: [], takeHost: [] }>()
 </script>
 
 <template>
   <PhoneActionBar v-if="phone">
+    <template
+      v-if="takeHost && waiting"
+      #detail
+    >
+      <p class="take-host-why">
+        <b>{{ upperName(hostName) || 'The host' }} is {{ takeHostReason }}.</b>
+        Take the helm so the squad can continue.
+      </p>
+    </template>
     <template
       v-if="alt"
       #secondary
@@ -29,7 +49,20 @@ const emit = defineEmits<{ go: [], alt: [] }>()
     </template>
     <template #primary>
       <button
-        v-if="!waiting && !locked"
+        v-if="takeHost && waiting"
+        class="bar-cta cta-sweep"
+        type="button"
+        :aria-label="`Take host — ${upperName(hostName) || 'the host'} is ${takeHostReason}`"
+        @click="emit('takeHost')"
+      >
+        <span class="disp">Take host</span>
+        <Icon
+          name="lucide:crown"
+          size="18"
+        />
+      </button>
+      <button
+        v-else-if="!waiting && !locked"
         class="bar-cta cta-sweep"
         type="button"
         @click="emit('go')"
@@ -55,8 +88,17 @@ const emit = defineEmits<{ go: [], alt: [] }>()
     >
       {{ alt }}
     </button>
+    <button
+      v-if="takeHost && waiting"
+      class="take-host cut"
+      type="button"
+      @click="emit('takeHost')"
+    >
+      <span class="take-host-label disp">Take host</span>
+      <span class="take-host-why">{{ upperName(hostName) || 'The host' }} is {{ takeHostReason }}</span>
+    </button>
     <span
-      v-if="waiting"
+      v-else-if="waiting"
       class="hold disp"
       role="status"
     >{{ waiting }}</span>
@@ -91,7 +133,38 @@ const emit = defineEmits<{ go: [], alt: [] }>()
   background: linear-gradient(180deg, transparent, var(--ground) 16px);
 }
 .cta,
-.hold { grid-column: 2; }
+.hold,
+.take-host { grid-column: 2; }
+.take-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: var(--gold);
+  cursor: pointer;
+  transition: background-color var(--dur-fast), filter var(--dur-fast);
+}
+.take-host:hover { background: var(--raised); filter: brightness(1.06); }
+.take-host-label { font-size: 18px; line-height: 1; }
+.take-host-why {
+  margin: 0;
+  color: var(--khaki);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.take-host .take-host-why {
+  font: 600 10px var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.take-host-why b { color: var(--gold); }
 .alt {
   justify-self: end;
   min-width: 44px;

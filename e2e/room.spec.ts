@@ -327,8 +327,8 @@ test('the host manages the Steam lobby from a dock bar', async ({ browser }) => 
   await contextB.close()
 })
 
-async function squadAtTheWheel(browser: Browser) {
-  const contextA = await browser.newContext(ownAddress)
+async function squadAtTheWheel(browser: Browser, viewport?: { width: number, height: number }) {
+  const contextA = await browser.newContext({ ...ownAddress, ...(viewport ? { viewport } : {}) })
   const contextB = await browser.newContext(ownAddress)
   const pageA = await contextA.newPage()
   const pageB = await contextB.newPage()
@@ -374,6 +374,45 @@ test('when the whole squad leaves, the room waits and Continue puts everyone bac
   await pageA.getByRole('link', { name: /continue/i }).click()
   await expect(pageA.locator('.call')).toBeVisible()
   await expect(pageB.locator('.dock .seat.away')).toHaveCount(0)
+
+  await contextA.close()
+  await contextB.close()
+})
+
+test('a present squadmate can explicitly take host when the host drops', async ({ browser }) => {
+  const { contextA, contextB, pageA, pageB } = await squadAtTheWheel(browser)
+
+  // While the host is online and present there is no takeover control.
+  await expect(pageB.getByRole('button', { name: /^Take host/ })).toHaveCount(0)
+
+  // Closing the host socket refreshes presence immediately; the reconnect
+  // grace has not elapsed, but the squadmate can explicitly take the helm.
+  await pageA.close()
+  const bar = pageB.locator('.take-host-bar')
+  await expect(bar).toContainText('HOST is offline')
+  const take = pageB.getByRole('button', { name: /^Take host/ })
+  await expect(take).toBeVisible()
+  await take.click()
+
+  await expect(pageB.getByText('You are now host.', { exact: true })).toBeVisible()
+  await expect(bar).toHaveCount(0)
+  await expect(pageB.getByRole('button', { name: 'Spin', exact: true })).toBeEnabled()
+
+  await contextA.close()
+  await contextB.close()
+})
+
+test('portrait squad dock manage menu stays visible above the tool rail', async ({ browser }) => {
+  const { contextA, contextB, pageA, pageB } = await squadAtTheWheel(browser, { width: 864, height: 1450 })
+
+  await pageA.getByRole('button', { name: 'Manage Duo' }).click()
+  const makeHost = pageA.getByRole('menuitem', { name: 'Make host' })
+  await expect(makeHost).toBeVisible()
+  await expect(makeHost).toBeInViewport()
+  await makeHost.click()
+
+  await expect(pageB.getByText('You are now host.', { exact: true })).toBeVisible()
+  await expect(pageA.locator('.dock .seat').filter({ hasText: 'DUO' })).toContainText('Host')
 
   await contextA.close()
   await contextB.close()
