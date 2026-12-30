@@ -171,6 +171,11 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
     tiles => tiles.map(tile => Math.round(tile.getBoundingClientRect().top)),
   )
   expect(new Set(tileTops).size).toBe(1)
+  const previewFit = await kit.locator('.kit-preview').evaluate(el => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }))
+  expect(previewFit.scrollWidth).toBeLessThanOrEqual(previewFit.clientWidth + 1)
 
   const listSize = await gate.locator('.kit-list').evaluate(el => ({
     scrollHeight: el.scrollHeight,

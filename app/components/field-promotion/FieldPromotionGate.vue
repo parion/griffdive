@@ -700,22 +700,23 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 /* One strip per kit: best item of each category, then armor and booster at
    the far right. The strip scrolls inside its own row when a phone runs out
    of width; it never wraps into a tall stack. */
-.kit-strip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.kit-strip { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .kit-preview {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   margin: 0;
-  padding: 3px;
+  padding: 2px;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   list-style: none;
   scrollbar-width: thin;
 }
-.kit-preview > li { flex: 0 0 auto; }
+.kit-preview > li { flex: 0 0 auto; scroll-snap-align: start; }
 
 .tile {
   position: relative;
@@ -748,8 +749,8 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 }
 .tile-more {
   position: absolute;
-  right: 1px;
-  bottom: 1px;
+  right: 2px;
+  bottom: 2px;
   min-width: 1.25rem;
   padding: 1px 3px;
   background: var(--gold);
@@ -765,7 +766,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  padding-left: 8px;
+  padding-left: 6px;
   border-left: 1px solid var(--line-2);
 }
 .kit-armor {
@@ -930,12 +931,16 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   .kit-list { max-height: none; overflow: visible; padding-right: 0; }
   .kit-head { flex-wrap: wrap; }
   .kit-claim { width: 100%; justify-content: center; height: 42px; }
-  .kit-strip { gap: 6px; }
-  .kit-preview { gap: 5px; padding: 2px; }
+  .kit-strip { gap: 5px; }
+  .kit-preview { gap: 4px; padding: 2px; }
+  .kit-preview:has(> li:nth-child(4)) {
+    padding-right: 16px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  }
   .tile,
   .kit-armor { flex-basis: 38px; width: 38px; height: 38px; }
   .kit-booster { flex-basis: 44px; width: 44px; height: 38px; }
-  .kit-specials { gap: 4px; padding-left: 6px; }
-  .tile-more { min-width: 1.05rem; padding: 0 2px; font-size: 9px; }
+  .kit-specials { gap: 4px; padding-left: 5px; }
+  .tile-more { right: 2px; bottom: 2px; min-width: 1.05rem; padding: 0 2px; font-size: 9px; }
 }
 </style>
