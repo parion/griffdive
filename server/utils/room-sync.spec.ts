@@ -5,7 +5,7 @@ import { joinDiver } from '~~/shared/engine/room'
 import { createSaveDoc } from '~~/shared/engine/saves'
 import { forfeitOptionsFor, pactOfferFor } from '~~/shared/engine/selectors'
 import type { DiveState } from '~~/shared/engine/types'
-import { AWAY_GRACE_MS, CRUSADE_TTL_MS, HOST_RECONNECT_GRACE_MS, InvalidSaveError, ROOM_TTL_MS, RoomLimitError, censusRooms, createPeerDirectory, createRoom, createRoomFromSave, drainPeers, enforceSaveCap, loadRoom, markAwayIfOffline, processAction, processClose, processHello, processSave, processSetSteam, processUnsave, reapSilentPeers, sweepRooms } from './room-sync'
+import { AWAY_GRACE_MS, CRUSADE_TTL_MS, HOST_RECLAIM_WINDOW_MS, HOST_RECONNECT_GRACE_MS, InvalidSaveError, ROOM_TTL_MS, RoomLimitError, censusRooms, createPeerDirectory, createRoom, createRoomFromSave, drainPeers, enforceSaveCap, loadRoom, markAwayIfOffline, processAction, processClose, processHello, processSave, processSetSteam, processUnsave, reapSilentPeers, sweepRooms } from './room-sync'
 import type { PeerLike, RoomKV, StoredRoom } from './room-sync'
 import { PEER_SILENCE_MS } from './peer-presence'
 import { roomMetrics } from './metrics'
@@ -1484,6 +1484,207 @@ describe('stepping away (the room never resets)', () => {
   })
 })
 
+describe('host reclaim after automatic offline migration', () => {
+  async function seatedRoom(names: string[] = ['Host', 'Joiner']) {
+    const kv = fakeKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const peersById: Record<string, FakePeer> = {}
+    const ids: string[] = []
+    for (const [index, name] of names.entries()) {
+      const peer = fakePeer(`ws-${name.toLowerCase()}-${index}`)
+      peer.context.roomCode = code
+      await processHello(kv, peers, peer, { name })
+      const id = welcomeOf(peer).selfId
+      ids.push(id)
+      peersById[id] = peer
+    }
+    return { kv, peers, code, peersById, ids, host: peersById[ids[0]!]!, hostId: ids[0]!, replacement: peersById[ids[1]!]!, replacementId: ids[1]! }
+  }
+
+  async function demoteHost(kv: RoomKV, peers: ReturnType<typeof createPeerDirectory>, code: string, host: FakePeer, hostId: string): Promise<void> {
+    await processClose(kv, peers, host)
+    await markAwayIfOffline(kv, peers, code, hostId)
+  }
+
+  it('restores host to an auto-demoted host on reconnect while the replacement is online', async () => {
+    const { kv, peers, code, host, hostId, replacement, replacementId } = await seatedRoom()
+    await demoteHost(kv, peers, code, host, hostId)
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(replacementId)
+    expect((await loadRoom(kv, code))?.hostReclaims?.map(claim => claim.playerId)).toEqual([hostId])
+    sent(replacement).length = 0
+
+    const back = fakePeer('ws-host-again')
+    back.context.roomCode = code
+    await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+
+    const welcome = welcomeOf(back)
+    expect(welcome.selfId).toBe(hostId)
+    expect(welcome.snapshot.hostId).toBe(hostId)
+    expect(welcome.snapshot.divers.find(diver => diver.id === hostId)?.away).toBe(false)
+    expect((await lastSnapshot(replacement)).hostId).toBe(hostId)
+    const room = await loadRoom(kv, code)
+    expect(room?.state.hostId).toBe(hostId)
+    expect(room?.hostReclaims).toBeUndefined()
+  })
+
+  it('keeps the reclaim claim across a server restart', async () => {
+    const { kv, peers, code, host, hostId, replacementId } = await seatedRoom()
+    await demoteHost(kv, peers, code, host, hostId)
+    drainPeers(peers)
+    const restarted = createPeerDirectory()
+
+    const replacementBack = fakePeer('ws-b-restart')
+    replacementBack.context.roomCode = code
+    await processHello(kv, restarted, replacementBack, { name: 'Joiner', playerId: replacementId })
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(replacementId)
+
+    const hostBack = fakePeer('ws-a-restart')
+    hostBack.context.roomCode = code
+    await processHello(kv, restarted, hostBack, { name: 'Host', playerId: hostId })
+    expect(welcomeOf(hostBack).snapshot.hostId).toBe(hostId)
+  })
+
+  it('does not let an unrelated joiner reclaim host and preserves the former host claim', async () => {
+    const { kv, peers, code, host, hostId, replacementId } = await seatedRoom()
+    await demoteHost(kv, peers, code, host, hostId)
+
+    const stranger = fakePeer('ws-stranger')
+    stranger.context.roomCode = code
+    await processHello(kv, peers, stranger, { name: 'Stranger' })
+    expect(welcomeOf(stranger).snapshot.hostId).toBe(replacementId)
+    expect((await loadRoom(kv, code))?.hostReclaims?.map(claim => claim.playerId)).toEqual([hostId])
+
+    const back = fakePeer('ws-host-back')
+    back.context.roomCode = code
+    await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+    expect(welcomeOf(back).snapshot.hostId).toBe(hostId)
+  })
+
+  it('clears the claim on an explicit host transfer', async () => {
+    const { kv, peers, code, host, hostId, replacement, ids } = await seatedRoom(['Host', 'Replacement', 'Third'])
+    const thirdId = ids[2]!
+    await demoteHost(kv, peers, code, host, hostId)
+    await processAction(kv, peers, replacement, { action: { type: 'TRANSFER_HOST', playerId: thirdId } })
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(thirdId)
+    expect((await loadRoom(kv, code))?.hostReclaims).toBeUndefined()
+
+    const back = fakePeer('ws-host-back')
+    back.context.roomCode = code
+    await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+    expect(welcomeOf(back).snapshot.hostId).toBe(thirdId)
+  })
+
+  it('clears the claim when the former host is kicked and refuses their reconnect', async () => {
+    const { kv, peers, code, host, hostId, replacement, replacementId } = await seatedRoom()
+    await demoteHost(kv, peers, code, host, hostId)
+    await processAction(kv, peers, replacement, { action: { type: 'KICK_DIVER', playerId: hostId } })
+    expect((await loadRoom(kv, code))?.hostReclaims).toBeUndefined()
+
+    const back = fakePeer('ws-host-kicked')
+    back.context.roomCode = code
+    await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+    expect(sent(back).some(message => message.type === 'error' && message.code === 'kicked')).toBe(true)
+    expect((await loadRoom(kv, code))?.state.hostId).toBe(replacementId)
+  })
+
+  it('clears the claim when the current host leaves or reassigns the crown', async () => {
+    const { kv, peers, code, host, hostId, replacement, replacementId, ids } = await seatedRoom(['Host', 'Replacement', 'Third'])
+    const thirdId = ids[2]!
+    await demoteHost(kv, peers, code, host, hostId)
+    expect((await loadRoom(kv, code))?.hostReclaims?.map(claim => claim.playerId)).toEqual([hostId])
+
+    // The replacement steps away through the self-service leave path, handing
+    // host to the third diver; the old automatic claim must not survive.
+    await processAction(kv, peers, replacement, { action: { type: 'SET_AWAY', playerId: replacementId, away: true } })
+    const room = await loadRoom(kv, code)
+    expect(room?.state.hostId).toBe(thirdId)
+    expect(room?.hostReclaims).toBeUndefined()
+
+    const back = fakePeer('ws-host-back')
+    back.context.roomCode = code
+    await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+    expect(welcomeOf(back).snapshot.hostId).toBe(thirdId)
+  })
+
+  it('expires the reclaim claim after the bounded window', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, hostId, replacementId } = await seatedRoom()
+      await demoteHost(kv, peers, code, host, hostId)
+      await vi.advanceTimersByTimeAsync(HOST_RECLAIM_WINDOW_MS + 1)
+
+      const back = fakePeer('ws-host-late')
+      back.context.roomCode = code
+      await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+      expect(welcomeOf(back).snapshot.hostId).toBe(replacementId)
+      expect((await loadRoom(kv, code))?.hostReclaims).toBeUndefined()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps both demoted hosts eligible after multiple automatic migrations', async () => {
+    vi.useFakeTimers()
+    try {
+      const { kv, peers, code, host, hostId, replacement, replacementId, ids } = await seatedRoom(['Host', 'Replacement', 'Third'])
+      const thirdId = ids[2]!
+      await processClose(kv, peers, host)
+      await vi.advanceTimersByTimeAsync(HOST_RECONNECT_GRACE_MS + 1)
+      await processClose(kv, peers, replacement)
+      await vi.advanceTimersByTimeAsync(HOST_RECONNECT_GRACE_MS + 1)
+
+      expect((await loadRoom(kv, code))?.state.hostId).toBe(thirdId)
+      expect((await loadRoom(kv, code))?.hostReclaims?.map(claim => claim.playerId)).toEqual([hostId, replacementId])
+
+      const back = fakePeer('ws-host-back')
+      back.context.roomCode = code
+      await processHello(kv, peers, back, { name: 'Host', playerId: hostId })
+      expect(welcomeOf(back).snapshot.hostId).toBe(hostId)
+      expect((await loadRoom(kv, code))?.hostReclaims).toBeUndefined()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('records a claim when a returning diver takes host from an absent away host', async () => {
+    vi.useFakeTimers()
+    try {
+      const kv = fakeKV()
+      const peers = createPeerDirectory()
+      const code = await createRoom(kv)
+      const host = fakePeer('ws-a')
+      host.context.roomCode = code
+      await processHello(kv, peers, host, { name: 'Host' })
+      const hostId = welcomeOf(host).selfId
+      const guest = fakePeer('ws-b')
+      guest.context.roomCode = code
+      await processHello(kv, peers, guest, { name: 'Guest' })
+      const guestId = welcomeOf(guest).selfId
+
+      await processClose(kv, peers, host)
+      await processClose(kv, peers, guest)
+      await vi.advanceTimersByTimeAsync(HOST_RECONNECT_GRACE_MS + 1)
+
+      const guestBack = fakePeer('ws-b-back')
+      guestBack.context.roomCode = code
+      await processHello(kv, peers, guestBack, { name: 'Guest', playerId: guestId })
+      expect(welcomeOf(guestBack).snapshot.hostId).toBe(guestId)
+      expect((await loadRoom(kv, code))?.hostReclaims?.map(claim => claim.playerId)).toEqual([hostId])
+
+      const hostBack = fakePeer('ws-a-back')
+      hostBack.context.roomCode = code
+      await processHello(kv, peers, hostBack, { name: 'Host', playerId: hostId })
+      expect(welcomeOf(hostBack).snapshot.hostId).toBe(hostId)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('stored room metadata', () => {
   it('normalizes legacy whole-channel acquisition declarations on read', async () => {
     const kv = fakeKV()
@@ -1539,6 +1740,34 @@ describe('stored room metadata', () => {
     joiner.context.roomCode = code
     await processHello(kv, peers, joiner, { name: 'Griffin' })
     expect(welcomeOf(joiner).selfId).toBeTruthy()
+  })
+
+  it('sanitizes and expires host reclaim markers on load', async () => {
+    const kv = fakeKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const host = fakePeer('ws-a')
+    host.context.roomCode = code
+    await processHello(kv, peers, host, { name: 'Host' })
+    const hostId = welcomeOf(host).selfId
+    const guest = fakePeer('ws-b')
+    guest.context.roomCode = code
+    await processHello(kv, peers, guest, { name: 'Guest' })
+    const guestId = welcomeOf(guest).selfId
+
+    const at = Date.now()
+    const raw = await kv.getItem(code) as StoredRoom
+    raw.hostReclaims = [
+      null,
+      { playerId: 7, at },
+      { playerId: 'gone', at },
+      { playerId: guestId, at: at - HOST_RECLAIM_WINDOW_MS - 1 },
+      { playerId: hostId, at },
+    ] as unknown as StoredRoom['hostReclaims']
+    await kv.setItem(code, raw)
+
+    const room = await loadRoom(kv, code)
+    expect(room?.hostReclaims).toEqual([{ playerId: hostId, at }])
   })
 })
 
