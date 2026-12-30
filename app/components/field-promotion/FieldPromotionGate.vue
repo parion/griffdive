@@ -791,14 +791,15 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   opacity: 0.5;
 }
 .kit-booster {
+  --booster-shape: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   display: grid;
   place-items: center;
   flex: 0 0 46px;
   width: 46px;
-  height: 46px;
+  height: 40px;
   padding: 2px;
   background: var(--cat-booster);
-  clip-path: polygon(50% 0, 100% 36%, 81% 100%, 19% 100%, 0 36%);
+  clip-path: var(--booster-shape);
   transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast);
 }
 .kit-booster:not(.is-empty):hover,
@@ -811,10 +812,10 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   overflow: hidden;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--cat-booster) 18%, var(--ground)), var(--ground));
-  clip-path: polygon(50% 0, 100% 36%, 81% 100%, 19% 100%, 0 36%);
+  clip-path: var(--booster-shape);
   box-shadow: inset 0 -3px 0 var(--tier, var(--line-3));
 }
-.kit-booster img { width: 100%; height: 100%; padding: 4px; object-fit: contain; pointer-events: none; }
+.kit-booster img { width: 100%; height: 100%; padding: 3px; object-fit: contain; pointer-events: none; }
 .kit-booster.is-empty {
   background: color-mix(in srgb, var(--cat-booster) 32%, transparent);
   opacity: 0.5;
@@ -932,8 +933,8 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   .kit-strip { gap: 6px; }
   .kit-preview { gap: 5px; padding: 2px; }
   .tile,
-  .kit-armor,
-  .kit-booster { flex-basis: 38px; width: 38px; height: 38px; }
+  .kit-armor { flex-basis: 38px; width: 38px; height: 38px; }
+  .kit-booster { flex-basis: 38px; width: 38px; height: 33px; }
   .kit-specials { gap: 4px; padding-left: 6px; }
   .tile-more { min-width: 1.05rem; padding: 0 2px; font-size: 9px; }
 }
