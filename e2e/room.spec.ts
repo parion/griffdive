@@ -327,8 +327,8 @@ test('the host manages the Steam lobby from a dock bar', async ({ browser }) => 
   await contextB.close()
 })
 
-async function squadAtTheWheel(browser: Browser) {
-  const contextA = await browser.newContext(ownAddress)
+async function squadAtTheWheel(browser: Browser, viewport?: { width: number, height: number }) {
+  const contextA = await browser.newContext({ ...ownAddress, ...(viewport ? { viewport } : {}) })
   const contextB = await browser.newContext(ownAddress)
   const pageA = await contextA.newPage()
   const pageB = await contextB.newPage()
@@ -397,6 +397,22 @@ test('a present squadmate can explicitly take host when the host drops', async (
   await expect(pageB.getByText('You are now host.', { exact: true })).toBeVisible()
   await expect(bar).toHaveCount(0)
   await expect(pageB.getByRole('button', { name: 'Spin', exact: true })).toBeEnabled()
+
+  await contextA.close()
+  await contextB.close()
+})
+
+test('portrait squad dock manage menu stays visible above the tool rail', async ({ browser }) => {
+  const { contextA, contextB, pageA, pageB } = await squadAtTheWheel(browser, { width: 864, height: 1450 })
+
+  await pageA.getByRole('button', { name: 'Manage Duo' }).click()
+  const makeHost = pageA.getByRole('menuitem', { name: 'Make host' })
+  await expect(makeHost).toBeVisible()
+  await expect(makeHost).toBeInViewport()
+  await makeHost.click()
+
+  await expect(pageB.getByText('You are now host.', { exact: true })).toBeVisible()
+  await expect(pageA.locator('.dock .seat').filter({ hasText: 'DUO' })).toContainText('Host')
 
   await contextA.close()
   await contextB.close()

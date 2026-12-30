@@ -435,22 +435,23 @@ function kick(diverId: string): void {
   cursor: pointer;
 }
 .manage-inline .manage-item.danger { color: var(--red); }
-.manage-menu {
+/* Dropdown content is portaled to <body>, outside this component's scope. */
+:global(.manage-menu) {
   z-index: 100;
   min-width: 150px;
   padding: 4px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line-4), 0 10px 28px rgba(0, 0, 0, 0.6);
 }
-.manage-item {
+:global(.manage-menu .manage-item) {
   padding: 9px 11px;
   color: var(--text);
   font-size: 13px;
   cursor: pointer;
   outline: none;
 }
-.manage-item[data-highlighted] { background: var(--panel); color: var(--gold); }
-.manage-item.danger { color: var(--red); }
+:global(.manage-menu .manage-item[data-highlighted]) { background: var(--panel); color: var(--gold); }
+:global(.manage-menu .manage-item.danger) { color: var(--red); }
 
 /* One row at any squad size: a second would eat the stage above it. */
 .dock:not(.sheet),
