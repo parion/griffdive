@@ -149,6 +149,9 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   await expect(kit.locator('.tile-more').first()).toHaveText('+7')
   await expect(kit.locator('.kit-armor')).toBeVisible()
   await expect(kit.locator('.kit-booster')).toBeVisible()
+  const armorBox = await kit.locator('.kit-armor').boundingBox()
+  const boosterBox = await kit.locator('.kit-booster').boundingBox()
+  expect(boosterBox!.height).toBeCloseTo(armorBox!.height, 0)
   await expect(claim).toContainText('Claim kit')
 
   // A kit missing armor and a booster still shows their faded shape silhouettes.

@@ -794,9 +794,9 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   --booster-shape: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   display: grid;
   place-items: center;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 40px;
+  flex: 0 0 53px;
+  width: 53px;
+  height: 46px;
   padding: 2px;
   background: var(--cat-booster);
   clip-path: var(--booster-shape);
@@ -934,7 +934,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   .kit-preview { gap: 5px; padding: 2px; }
   .tile,
   .kit-armor { flex-basis: 38px; width: 38px; height: 38px; }
-  .kit-booster { flex-basis: 38px; width: 38px; height: 33px; }
+  .kit-booster { flex-basis: 44px; width: 44px; height: 38px; }
   .kit-specials { gap: 4px; padding-left: 6px; }
   .tile-more { min-width: 1.05rem; padding: 0 2px; font-size: 9px; }
 }
