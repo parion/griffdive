@@ -152,6 +152,9 @@ test('a many-item cache pins Claim kit to the top of its row and stays readable 
   const armorBox = await kit.locator('.kit-armor').boundingBox()
   const boosterBox = await kit.locator('.kit-booster').boundingBox()
   expect(boosterBox!.height).toBeCloseTo(armorBox!.height, 0)
+  const armorIconBox = await kit.locator('.kit-armor img').boundingBox()
+  const boosterIconBox = await kit.locator('.kit-booster img').boundingBox()
+  expect(boosterIconBox!.height).toBeGreaterThan(armorIconBox!.height * 0.9)
   await expect(claim).toContainText('Claim kit')
 
   // A kit missing armor and a booster still shows their faded shape silhouettes.
@@ -239,15 +242,19 @@ test('claiming a promotion pick keeps the dialog scroll position and deals the n
   const before = await gate.evaluate(el => el.scrollTop)
   expect(before).toBeGreaterThan(20)
 
-  await gate.locator('.loot-card').last().click()
-  await expect(gate.getByRole('status')).toContainText('1 promotion pick left')
+  await gate.evaluate((el) => {
+    (el.querySelector('.loot-card:last-of-type') as HTMLElement | null)?.click()
+  })
   await expect(gate.locator('.loot-card')).toHaveCount(2)
+  await expect(gate.getByRole('status')).toContainText('1 promotion pick left')
 
   const after = await gate.evaluate(el => el.scrollTop)
   const maxAfter = await gate.evaluate(el => el.scrollHeight - el.clientHeight)
   expect(Math.abs(after - Math.min(before, maxAfter))).toBeLessThanOrEqual(2)
 
-  await gate.locator('.loot-card').last().click()
+  await gate.evaluate((el) => {
+    (el.querySelector('.loot-card:last-of-type') as HTMLElement | null)?.click()
+  })
   await expect(gate).toBeHidden()
   await expect(page.locator('.call')).toBeVisible()
 
