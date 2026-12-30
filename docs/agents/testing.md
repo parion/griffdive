@@ -82,7 +82,10 @@
   and on a phone, the squad's loot sitting under your own, and, with motion on, the honors reel visibly spinning for host and squadmate;
   `e2e/warbonds.spec.ts` covers whole normal warbond toggles, special-row expansion to per-item
   toggles for Superstore / Super Citizen, and persistence across a fresh dive);
-  the Armor Pack and achievement specs cover escalation/reveal bounds and the compact recap.
+  the Armor Pack, solo-dive, sidebar and achievement specs cover the shut counter across every
+  dive phase (`expectShopShut`: the grille, the reason where the button goes, nothing to press; the loot → bank → Brasch's
+  Bargains → next mission path, and the closed run's sign), plus pick-then-buy, pinning, the sheet's bounds, Armor Pack escalation/reveal bounds
+  and the compact recap.
   The stratagem arcade is played for real: `e2e/arcade.ts` reads `data-code` off the board and
   types each arrow at a human pace (the replay refuses a machine-fast median gap).
   `drill.spec.ts` clears a round, keeps a personal best across a reload, restarts a code on a wrong

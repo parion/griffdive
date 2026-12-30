@@ -147,6 +147,10 @@ export interface BargainDeal {
   // operation and a failure restart, so the price keeps climbing across rounds;
   // each pack's price is derived from how many precede it (see armorPackPrice).
   packs: ArmorPackDeal[]
+  // Shelf items held by a reward token, slot id → item id. Kept through every
+  // restock until the item joins the diver's kit or they unpin it. Absent when
+  // nothing was ever pinned.
+  pins?: Record<string, string>
 }
 
 export interface WheelResult {
@@ -305,6 +309,8 @@ export type EngineAction
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }
     | { type: 'BUY_ARMOR_PACK', playerId: string }
+    | { type: 'PIN_ITEM', playerId: string, itemId: string }
+    | { type: 'UNPIN_ITEM', playerId: string, itemId: string }
     | { type: 'CLAIM_CATCHUP_OPTION', playerId: string, optionId: string }
     | { type: 'CLAIM_CACHE', playerId: string, cacheOwnerId: string }
     | { type: 'DEAL_REWARDS' }

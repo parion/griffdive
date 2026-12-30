@@ -12,6 +12,7 @@ import type { TierList } from './tierList'
 import {
   ARMOR_PACK_ODDS,
   ARMOR_PACK_SIZE,
+  BARGAIN_PIN_COST,
   BARGAIN_SLOTS,
   BARGAIN_STREAM,
   FRONT_ROLL_RISK,
@@ -615,11 +616,15 @@ export function dealBargain(
   previous: BargainDeal | null,
   newOperation: boolean,
 ): BargainDeal {
+  const excludedIds = [...(state.personalInventories[diver.id] ?? []), ...diver.bannedItemIds]
+  // A pin ends once its item is the diver's (bought, or won elsewhere) or banned.
+  const pins = Object.entries(previous?.pins ?? {}).filter(([, itemId]) => !excludedIds.includes(itemId))
   return {
-    excludedIds: [...(state.personalInventories[diver.id] ?? []), ...diver.bannedItemIds],
+    excludedIds,
     boughtItemId: null,
     boughtKinds: newOperation ? [] : previous?.boughtKinds ?? [],
     packs: previous?.packs ?? [],
+    ...(pins.length > 0 ? { pins: Object.fromEntries(pins) } : {}),
   }
 }
 
@@ -639,6 +644,7 @@ export type BargainSlotStatus = 'open' | 'bought' | 'locked' | 'heldBack'
 
 export interface BargainShelfSlot extends BargainSlot {
   status: BargainSlotStatus
+  pinned: boolean
 }
 
 // The diver's Brasch's Bargains shelf for the mission: one random item per
@@ -647,7 +653,8 @@ export interface BargainShelfSlot extends BargainSlot {
 // Derived from the mission's bargain seed folded with the diver id —
 // deterministic, never stored. The shelf keeps its layout all mission: a buy
 // marks its slot bought and locks the rest, and a kind bought earlier this
-// operation stays on the shelf as an empty held-back slot.
+// operation stays on the shelf as a held-back slot, empty unless pinned. A
+// pinned item holds its slot while it is in the diver's declared pool.
 export function bargainShelfFor(state: DiveState, diver: DiverState): BargainShelfSlot[] {
   const deal = diver.bargain
   if (state.bargainSeed === null || !deal) {
@@ -658,17 +665,26 @@ export function bargainShelfFor(state: DiveState, diver: DiverState): BargainShe
   const nowKind = boughtNow ? bargainKindOf(boughtNow) : null
   const heldBack = new Set(deal.boughtKinds.filter(kind => kind !== nowKind))
   const kinds = bargainSlotKinds(state.difficulty)
+  const pool = catalogPoolFor(
+    diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
+    tierListOf(state),
+    state.difficulty,
+    diver.specialItemIds ?? [],
+  )
+  const pins = new Map<string, Item>()
+  for (const [slotId, itemId] of Object.entries(deal.pins ?? {})) {
+    const item = pool.find(entry => entry.id === itemId)
+    if (item) {
+      pins.set(slotId, item)
+    }
+  }
   const rolled = rollBargainShelf(
     deriveSeed(deriveSeed(state.bargainSeed, BARGAIN_STREAM), hashString(diver.id)),
     state.difficulty,
     kinds.filter(kind => !heldBack.has(kind)),
-    catalogPoolFor(
-      diver.warbondCodes ?? DEFAULT_OWNED_WARBOND_CODES,
-      tierListOf(state),
-      state.difficulty,
-      diver.specialItemIds ?? [],
-    ),
+    pool,
     new Set(deal.excludedIds),
+    pins,
   )
   const counts = new Map<BargainSlotKind, number>()
   let next = 0
@@ -676,14 +692,16 @@ export function bargainShelfFor(state: DiveState, diver: DiverState): BargainShe
     const nth = (counts.get(kind) ?? 0) + 1
     counts.set(kind, nth)
     if (heldBack.has(kind)) {
-      return { slotId: nth === 1 ? kind : `${kind}-${nth}`, kind, item: null, status: 'heldBack' as const }
+      const slotId = nth === 1 ? kind : `${kind}-${nth}`
+      const pin = pins.get(slotId) ?? null
+      return { slotId, kind, item: pin, status: 'heldBack' as const, pinned: pin !== null }
     }
     const slot = rolled[next++]!
     let status: BargainSlotStatus = 'open'
     if (boughtItemId) {
       status = slot.item?.id === boughtItemId ? 'bought' : 'locked'
     }
-    return { ...slot, status }
+    return { ...slot, status, pinned: pins.has(slot.slotId) }
   })
 }
 
@@ -721,6 +739,9 @@ export function bargainsClosedReason(state: DiveState): string | null {
   return null
 }
 
+// The one refusal a price tag can show by itself.
+export const NOT_ENOUGH_CREDITS = 'Not enough credits'
+
 // Whether a diver can buy an item from their Brasch's Bargains shelf: the shop
 // is open, they haven't bought this mission, the item is on their shelf and
 // not gained since the deal, and they can afford it.
@@ -747,7 +768,55 @@ export function canBuyItem(
     return { allowed: false, reason: 'Banned for this crusade' }
   }
   if (itemPrice(slot.item) > diver.credits) {
-    return { allowed: false, reason: 'Not enough credits' }
+    return { allowed: false, reason: NOT_ENOUGH_CREDITS }
+  }
+  return { allowed: true, reason: null }
+}
+
+// Whether a diver can spend a reward token to hold a shelf item: any item on
+// the open shelf they haven't bought, the rest of a shelf locked by this
+// mission's buy included — that is when the one they're saving for matters.
+export function canPinItem(
+  state: DiveState,
+  diver: DiverState,
+  itemId: string,
+): { allowed: boolean, reason: string | null } {
+  const closed = bargainsClosedReason(state)
+  if (closed) {
+    return { allowed: false, reason: closed }
+  }
+  const slot = bargainShelfFor(state, diver).find(entry => entry.item?.id === itemId)
+  if (!slot || slot.status === 'bought') {
+    return { allowed: false, reason: 'Not on your shelf' }
+  }
+  if (slot.pinned) {
+    return { allowed: false, reason: 'Already pinned' }
+  }
+  if ((state.personalInventories[diver.id] ?? []).includes(itemId)) {
+    return { allowed: false, reason: 'Already in your kit' }
+  }
+  if (diver.bannedItemIds.includes(itemId)) {
+    return { allowed: false, reason: 'Banned for this crusade' }
+  }
+  if (diver.rewardTokens < BARGAIN_PIN_COST) {
+    return { allowed: false, reason: 'No reward tokens' }
+  }
+  return { allowed: true, reason: null }
+}
+
+// Unpinning frees the slot for the next restock; the token stays spent.
+export function canUnpinItem(
+  state: DiveState,
+  diver: DiverState,
+  itemId: string,
+): { allowed: boolean, reason: string | null } {
+  const closed = bargainsClosedReason(state)
+  if (closed) {
+    return { allowed: false, reason: closed }
+  }
+  const slot = bargainShelfFor(state, diver).find(entry => entry.item?.id === itemId)
+  if (!slot?.pinned || slot.status === 'bought') {
+    return { allowed: false, reason: 'Not pinned' }
   }
   return { allowed: true, reason: null }
 }
@@ -861,7 +930,7 @@ export function canBuyArmorPack(
   }
   const price = armorPackPrice(state.difficulty, diver.bargain.packs.length)
   if (price > diver.credits) {
-    return { allowed: false, reason: 'Not enough credits' }
+    return { allowed: false, reason: NOT_ENOUGH_CREDITS }
   }
   return { allowed: true, reason: null }
 }

@@ -382,6 +382,10 @@ export function bargainStratagemSlotsFor(difficulty: number): number {
   return Math.max(0, maxStarsFor(difficulty) - BARGAIN_BASE_STARS)
 }
 
+// Reward tokens to hold one shelf item in its slot across restocks until it is
+// bought, so an expensive one can be saved for.
+export const BARGAIN_PIN_COST = 1
+
 // Stream salt 5 off the mission's bargain seed.
 export const BARGAIN_STREAM = 5
 

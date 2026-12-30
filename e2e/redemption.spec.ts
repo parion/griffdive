@@ -42,6 +42,12 @@ test('redemption: a diver down under Martyrdom earns their reinforce back', asyn
   const board = dialog.locator('.board')
   await expect(dialog).toContainText('Clear round 3 to earn your reinforce')
 
+  // The cabinet is the whole screen, not a boxed modal.
+  await expect.poll(async () => {
+    const box = (await dialog.boundingBox())!
+    return [box.x, box.y, box.width, box.height].map(Math.round)
+  }).toEqual([0, 0, page.viewportSize()!.width, page.viewportSize()!.height])
+
   // Closing before the first arrow deals the same run again.
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toBeHidden()

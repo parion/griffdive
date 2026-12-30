@@ -277,6 +277,13 @@ function sanitizeBargain(raw: unknown): BargainDeal | null {
     boughtKinds: stringArray(deal.boughtKinds, 10)
       .filter((kind): kind is BargainSlotKind => kinds.has(kind)),
     packs,
+    ...(deal.pins && typeof deal.pins === 'object'
+      ? {
+          pins: Object.fromEntries(Object.entries(deal.pins)
+            .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+            .slice(0, 10)),
+        }
+      : {}),
   }
 }
 

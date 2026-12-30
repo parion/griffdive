@@ -116,7 +116,7 @@ const reached = computed(() => hero.run.value?.round ?? 1)
     title="Redemption"
     hide-title
     :show-close="false"
-    fullscreen="always"
+    fullscreen
     content-class="redemption-dialog"
     @open-auto-focus="focusStage"
   >

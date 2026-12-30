@@ -176,8 +176,9 @@ export interface PeerLike {
 export interface PeerDirectory {
   // Set once the process is shutting down (see drainPeers).
   draining: boolean
-  // Presence grace timers are process-local; a server restart uses the away
-  // grace after peers reconnect rather than persisting timers in room records.
+  // Presence grace timers are process-local; after a server restart the next
+  // hello re-arms the host reconnect grace or the away grace rather than
+  // persisting timers in room records.
   awayTimers: Map<string, ReturnType<typeof setTimeout>>
   hostReconnectTimers: Map<string, ReturnType<typeof setTimeout>>
   add(roomCode: string, peer: PeerLike): void
@@ -750,13 +751,19 @@ export async function processHello(
     }
 
     // Divers who dropped while the server was down never sent a close: give
-    // them the same grace, then stop waiting on them.
+    // the host its longer reconnect grace and everyone else the away grace,
+    // then stop waiting on them.
     for (const diver of room.state.divers) {
       if (!diver.away && !isOnline(peers, requested, diver.id)) {
-        if (diver.id === room.state.hostId && hasHostReconnectTimer(peers, requested, diver.id)) {
-          continue
+        if (diver.id === room.state.hostId) {
+          if (hasHostReconnectTimer(peers, requested, diver.id)) {
+            continue
+          }
+          scheduleHostReconnect(kv, peers, requested, diver.id)
         }
-        scheduleAway(kv, peers, requested, diver.id)
+        else {
+          scheduleAway(kv, peers, requested, diver.id)
+        }
       }
     }
 
@@ -791,6 +798,8 @@ function enforceSelf(action: EngineAction, playerId: string): EngineAction {
     || action.type === 'FORFEIT_ITEM'
     || action.type === 'BUY_ITEM'
     || action.type === 'BUY_ARMOR_PACK'
+    || action.type === 'PIN_ITEM'
+    || action.type === 'UNPIN_ITEM'
     || action.type === 'SET_NAME'
     || action.type === 'CLAIM_CATCHUP_OPTION'
     || action.type === 'CLAIM_CACHE'
@@ -1275,6 +1284,7 @@ function clearHostReconnectTimer(peers: PeerDirectory, roomCode: string, playerI
 
 function scheduleHostReconnect(kv: RoomKV, peers: PeerDirectory, roomCode: string, playerId: string): void {
   clearHostReconnectTimer(peers, roomCode, playerId)
+  clearAwayTimer(peers, roomCode, playerId)
   const key = roomPlayerTimerKey(roomCode, playerId)
   const timer = setTimeout(() => {
     if (peers.hostReconnectTimers.get(key) !== timer) {

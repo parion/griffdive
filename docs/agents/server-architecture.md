@@ -25,7 +25,7 @@ app/
                    scrolling stage · squad dock, DiveTopBar + DivePhaseTabs — identity and the
                    Call/Pacts/Dive/Loot beats, DiveMenu — Bridge, tutorial, pin, new session,
                    leave/end, DiveSidebar — the persistent tool rail (Kit, Armory and Warbonds
-                   share one non-modal panel; Brasch's Bargains opens its own counter dialog),
+                   share one non-modal panel; Brasch's Bargains opens its own bottom sheet),
                    DivePhaseLobby — the
                    standalone Hellpod Bays setup page, DivePhaseWheel/Diving/Rewards/Forfeit —
                    one panel per engine phase, each owning its local form state and
@@ -67,18 +67,20 @@ app/
                    SquadBankedTile — what a seat banked, SquadOffers — the squad's loot under
                    yours, SquadForfeitBoard), forfeit/ (ForfeitPicker),
                    field-promotion/ (FieldPromotionGate — the mid-crusade catch-up gate, FieldPromotionPicks),
-                   brasch/ (BraschBargains — the counter modal/fullscreen shop,
+                   brasch/ (BraschBargains — the counter, a sheet from the bottom of the screen,
                    BraschNote — the button to the counter once loot is banked,
                    BraschSign — the shop lettering both share,
-                   BraschShelfSlot/BraschArmorPack — the shelf cards,
+                   BraschCard — one card and its price tag, BraschShelfSlot/BraschArmorPack — what
+                   goes on it, BraschShutter — the grille over a closed counter,
                    BraschPackReveal — the sealed-pack fan), credit/ (CreditAmount),
                    feedback/ (FeedbackSheet — the no-account feedback form, see Feedback inbox),
                    steam/ (SteamLobbyBar/Box), codex/ (CodexBrowser, CodexDrawer), warbond/
                    (WarbondBrowser, WarbondDrawer), item/ (ItemCard,
                    ItemTierBadge), icon/ (Icon* glyphs),
                    app/ (themed Reka primitives and app chrome: AppDialog — the modal shell,
-                   `size` plus a `fullscreen` mode for phone takeovers, AppDrawer — the
-                   right-hand slide-over shell that keeps the dive mounted,
+                   `size` or `fullscreen` (the Redemption cabinet),
+                   AppDrawer — the
+                   slide-over shell (right or bottom, optional `#head`/`#foot`) that keeps the dive mounted,
                    AppTooltip, AppToastStack, AppHoldButton — press-and-hold confirm (early releases shake and nudge; keyboard/AT confirm directly),
                    AppStarRating, AppBrandMark — the griffin mark rendered from
                    utils/brandMark.ts, AppBootScreen, AppChangelogModal — GitHub release log
@@ -91,7 +93,7 @@ app/
                    useDrawers (the one open sidebar panel; `codexOpen`/`warbondsOpen` are
                    flags over it, so the dive can open Warbonds without unmounting — the
                    global drawers in `app.vue` only render where no sidebar is mounted;
-                   `bargainsOpen` is its own flag for the counter modal), useWarbondIntro (one-shot
+                   `bargainsOpen` is its own flag for the counter's sheet), useWarbondIntro (one-shot
                    dive-start Warbonds prompt memory), useDiveIntro (one-shot dive-start
                    "How a dive works" primer memory), useOwnedWarbonds (localStorage-backed
                    warbond declaration shared by the Warbonds drawer, the home setup and every
@@ -334,11 +336,12 @@ earliest connected diver gets `TRANSFER_HOST`; if nobody is online, the room hib
 with a TTL and the first diver back takes host once the seat is away. Other divers still use the
 ordinary `AWAY_GRACE_MS` (30s). An extra live tab prevents either timer from starting. These timers
 are not stored: during a server restart,
-`peers.draining` keeps the room record unchanged and the existing away-grace path hands over only
-after a returning peer marks the absent host away. A diver whose last connection stays down for
-`AWAY_GRACE_MS` is marked away (`SET_AWAY`, issued by the server; also re-checked on every `hello`
-so divers dropped across a server restart are caught) — see Mid-crusade joining. Reconnect =
-re-`hello` with stored playerId → server replays snapshot.
+`peers.draining` keeps the room record unchanged; the next `hello` re-arms the absent host with a
+fresh `HOST_RECONNECT_GRACE_MS` (90s) and any other absent divers with `AWAY_GRACE_MS` (30s), so a
+returning guest does not take the crown before the host's grace ends. A diver whose last connection
+stays down past their grace is marked away (`SET_AWAY`, issued by the server; also re-checked on
+every `hello` so divers dropped across a server restart are caught) — see Mid-crusade joining.
+Reconnect = re-`hello` with stored playerId → server replays snapshot.
 `KICK_DIVER` (host, any phase, lobby included) removes a diver who left or is blocking the
 squad: their pending pact lock or reward pick stops gating progress, their personal inventory
 leaves with them, and the host can never be kicked. It always bars the removed seat id for the
