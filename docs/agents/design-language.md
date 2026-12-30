@@ -650,6 +650,24 @@ manual**.
 
 There is no More fold, odds dial or deck-plan diagram.
 
+#### Field Promotion gate — `FieldPromotionGate`
+
+A joiner owed a promotion chooses between a fallen diver's whole kit and their own promotion picks. The
+choice is two panels divided by `or` on desktop and stacked on phones, with one plain line stating what
+each side gives; with no kits available, the kit panel disappears for one quick line and the promotion
+picks stand alone. Each cache card pins its header — salute, diver name, item count, top tier and the
+**Claim kit** action — to the top of the row. Beneath it, the kit is one single-row preview: the best item
+of each category (primary, secondary, throwables, and the four stratagem categories) with a gold `+X`
+overlay counting the other items in that category, followed at the far right by the diver's best armor
+passive in a gold-edged square and best booster in an orange-edged frame cut to the booster icon's own
+hexagon silhouette. When one is missing, a faded silhouette of that shape stays in its slot so the absence
+reads at a glance. Hover, focus and `title`/labels name the full items; the preview scrolls inside its own
+strip if a phone runs out of room, never wrapping into a tall stack. Long diver names truncate without
+moving the claim action. The kits list owns one scroll on
+desktop (the dialog itself on phones), keeps its scroll position across updates, and claiming a promotion
+pick re-deals in place without dropping the dialog scroll or focus position. Rows only stagger in as
+presentation; reduced motion lands them at once.
+
 #### Tier Maker — `pages/tiers.vue`
 
 A drag-and-drop tier board in the tiermaker mould, built for a phone first.
