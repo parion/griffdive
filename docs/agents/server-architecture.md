@@ -325,7 +325,14 @@ new session; an achieved crusade stays complete until endless mode. Saved dives 
 diver, `unsave-dive` is host-only; the Steam lobby link is likewise outside the union and
 host-only (`set-steam`, blank clears).
 `FAIL_PACT` is sent by the target diver or the host (server refuses everyone else; the debrief lets the host mark any diver's stats pact);
-`FAIL_MISFORTUNE` is host-only, since the directive binds the whole squad. A
+`FAIL_MISFORTUNE` is host-only, since the directive binds the whole squad.
+`TRANSFER_HOST` has one server-authorized exception: a present seated diver may send it for
+themselves when the current host is `away` or has no live socket (`isOnline` against the peer
+directory). On that claim the server ignores any target id and coerces it to the sender, runs the
+check inside the room lock so a reconnecting host or a racing claimant settles deterministically,
+refuses kicked/non-seated/away requesters and host-online claims (`not-in-room` / `not-host`), and
+records `griffdive_host_transfers_total{reason="take_host"}`. A host whose socket is live but idle
+counts as present, so this is not an AFK takeover. A
 host's last socket closing starts a process-local `HOST_RECONNECT_GRACE_MS` (90s): the host seat
 stays put through a refresh or brief network loss, and a `hello` with the same stored playerId
 cancels the pending timer. At the end of that window, `SET_AWAY` marks the host away and the

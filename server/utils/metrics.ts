@@ -42,7 +42,7 @@ export interface RoomMetrics {
   recordJoin(kind: 'new' | 'mid_crusade' | 'reclaim'): void
   recordDeparture(kind: 'left' | 'kicked'): void
   recordPresence(direction: 'away' | 'returned'): void
-  recordHostTransfer(reason: 'disconnect' | 'offline_host'): void
+  recordHostTransfer(reason: 'disconnect' | 'offline_host' | 'take_host'): void
   recordDiveStarted(): void
   recordRoomsSwept(count: number): void
   recordPeersReaped(count: number): void

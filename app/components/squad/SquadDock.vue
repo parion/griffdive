@@ -17,6 +17,9 @@ const props = withDefaults(defineProps<{
   mode: 'local' | 'room'
   isHost?: boolean
   canControl?: boolean
+  canTakeHost?: boolean
+  hostName?: string
+  takeHostReason?: 'away' | 'offline'
   slotName?: string
   steam?: SteamLobbyInfo | null
   steamPanelOpen?: boolean
@@ -27,6 +30,9 @@ const props = withDefaults(defineProps<{
   online: () => [],
   isHost: false,
   canControl: false,
+  canTakeHost: false,
+  hostName: '',
+  takeHostReason: 'offline',
   slotName: '',
   steam: null,
   steamPanelOpen: false,
@@ -35,6 +41,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   transferHost: [diverId: string]
+  takeHost: []
   kick: [diverId: string]
   copyInvite: []
   openSteam: []
@@ -92,9 +99,32 @@ function kick(diverId: string): void {
 <template>
   <footer
     class="dock"
-    :class="{ sheet: inlineManage }"
+    :class="{ 'sheet': inlineManage, 'has-take-host': canTakeHost }"
     aria-label="Squad"
   >
+    <div
+      v-if="canTakeHost"
+      class="take-host-bar"
+      role="status"
+    >
+      <span class="take-host-copy">
+        <b>{{ upperName(hostName) || 'The host' }} is {{ takeHostReason }}.</b>
+        <span>Take the helm so the squad can keep playing — they keep their seat.</span>
+      </span>
+      <button
+        class="link-btn take-host-btn"
+        type="button"
+        :aria-label="`Take host — ${upperName(hostName) || 'the host'} is ${takeHostReason}`"
+        @click="emit('takeHost')"
+      >
+        <Icon
+          name="lucide:crown"
+          size="16"
+        />
+        <span>Take host</span>
+      </button>
+    </div>
+
     <div class="squad-side">
       <span class="cap squad-label">Squad</span>
 
@@ -254,6 +284,44 @@ function kick(diverId: string): void {
 }
 .squad-label { margin-right: 4px; }
 
+.take-host-bar {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--gold) 8%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--line-4);
+}
+.take-host-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--khaki);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.take-host-copy b {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.link-btn.take-host-btn {
+  background: var(--gold);
+  color: var(--on-gold);
+  box-shadow: none;
+  font-weight: 800;
+}
+.link-btn.take-host-btn:hover {
+  background: var(--gold);
+  color: var(--on-gold);
+  box-shadow: none;
+  filter: brightness(1.08);
+}
+
 .seat {
   display: flex;
   align-items: center;
@@ -367,26 +435,28 @@ function kick(diverId: string): void {
   cursor: pointer;
 }
 .manage-inline .manage-item.danger { color: var(--red); }
-.manage-menu {
+/* Dropdown content is portaled to <body>, outside this component's scope. */
+:global(.manage-menu) {
   z-index: 100;
   min-width: 150px;
   padding: 4px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line-4), 0 10px 28px rgba(0, 0, 0, 0.6);
 }
-.manage-item {
+:global(.manage-menu .manage-item) {
   padding: 9px 11px;
   color: var(--text);
   font-size: 13px;
   cursor: pointer;
   outline: none;
 }
-.manage-item[data-highlighted] { background: var(--panel); color: var(--gold); }
-.manage-item.danger { color: var(--red); }
+:global(.manage-menu .manage-item[data-highlighted]) { background: var(--panel); color: var(--gold); }
+:global(.manage-menu .manage-item.danger) { color: var(--red); }
 
 /* One row at any squad size: a second would eat the stage above it. */
 .dock:not(.sheet),
 .dock:not(.sheet) .squad-side { flex-wrap: nowrap; }
+.dock:not(.sheet).has-take-host { flex-wrap: wrap; }
 .dock:not(.sheet) .squad-side { flex: 1 1 auto; }
 .dock:not(.sheet) .seat { flex: 0 1 224px; }
 .dock:not(.sheet) .link-side { flex: none; }
