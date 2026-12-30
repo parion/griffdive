@@ -96,10 +96,9 @@ set; extracted references are git-ignored and presentation-only. Nothing here to
   when the message stands until the state changes. `/kit` (05b) shows every tone, the narrow
   layout, the floating banner and the toasts.
 - **The fallen**: a departed diver's kit in the Field Promotion gate stands beside
-  `IconFallenDiver`, a battlefield cross: a helmet on a planted rifle, one flat silhouette on a
-  setting sun. It is a memorial, so keep it sober and sparse: no outlines, no interior detail beyond the
-  cut-through visor. The diver's name is always on show, never hover-only. Reaching for the kit
-  raises the light (`--memorial-light`).
+  `IconFallenDiver`: their helmet laid on the ground, two flat shapes in one colour. Keep it that
+  plain: no scene, gradient or extra gear. It turns gold as the diver reaches for the kit. The
+  fallen diver's name is always on show, never hover-only.
 - **Motion**: ambient loops are CSS classes (`.pulse/.rise/.stamp/.slam/.glow/.blinkc/.glitch/…`);
   one-shot reveals use `motion-v` presets in `app/utils/motion.ts` (`riseIn/slamIn`, `SPRING_SNAP`,
   `SPRING_POP`). Animation is presentation, never rules; every effect honors

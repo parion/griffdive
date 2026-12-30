@@ -621,9 +621,9 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 
 .kit-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
 .kit-who { display: flex; align-items: center; gap: 0.65rem; flex: 1 1 12rem; min-width: 0; }
-.kit-memorial { flex-shrink: 0; width: 4.25rem; height: 3.4rem; }
-.kit:hover,
-.kit:focus-within { --memorial-light: 1; }
+.kit-memorial { flex-shrink: 0; color: var(--text); transition: color var(--dur-fast); }
+.kit:hover .kit-memorial,
+.kit:focus-within .kit-memorial { color: var(--gold); }
 .kit-ident { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
 .kit-name {
   display: block;
