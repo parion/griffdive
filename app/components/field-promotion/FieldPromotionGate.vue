@@ -770,6 +770,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   border-left: 1px solid var(--line-2);
 }
 .kit-armor {
+  position: relative;
   display: grid;
   place-items: center;
   flex: 0 0 46px;
@@ -779,8 +780,19 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--cat-armor) 18%, var(--ground)), var(--ground));
   border: 2px solid var(--cat-armor);
-  box-shadow: inset 0 -3px 0 var(--tier, var(--line-3));
   transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), filter var(--dur-fast);
+}
+.kit-armor::after,
+.kit-booster-inner::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 3px;
+  background: var(--tier, var(--line-3));
+  pointer-events: none;
 }
 .kit-armor:not(.is-empty):hover,
 .kit-armor:not(.is-empty):focus-visible { transform: translateY(-2px); border-color: var(--gold-bright); filter: brightness(1.1); }
@@ -788,9 +800,10 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 .kit-armor.is-empty {
   background: color-mix(in srgb, var(--cat-armor) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--cat-armor) 32%, transparent);
-  box-shadow: none;
   opacity: 0.5;
 }
+.kit-armor.is-empty::after,
+.kit-booster.is-empty .kit-booster-inner::after { display: none; }
 .kit-booster {
   --booster-shape: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   display: grid;
@@ -806,6 +819,7 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 .kit-booster:not(.is-empty):hover,
 .kit-booster:not(.is-empty):focus-visible { transform: translateY(-2px); filter: brightness(1.15); }
 .kit-booster-inner {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -814,7 +828,6 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--cat-booster) 18%, var(--ground)), var(--ground));
   clip-path: var(--booster-shape);
-  box-shadow: inset 0 -3px 0 var(--tier, var(--line-3));
 }
 .kit-booster img { width: 100%; height: 100%; padding: 3px; object-fit: contain; pointer-events: none; }
 .kit-booster.is-empty {
@@ -823,7 +836,6 @@ function claimLabel(cache: { name: string, items: Item[] }): string {
 }
 .kit-booster.is-empty .kit-booster-inner {
   background: color-mix(in srgb, var(--cat-booster) 8%, var(--ground));
-  box-shadow: none;
 }
 
 .kits-none {
