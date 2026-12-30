@@ -787,15 +787,16 @@ would make those hauls unreportable. The filed count remains honor-system: the e
 to a non-negative integer. The debrief's sliders run only to the spawn count, for finer control; a
 higher haul is typed.
 
-**Brasch's Bargains opens once the squad has completed an operation**, then stays open between
-missions in every phase from `spin` to `rewards`. Credits bank from the first mission, so the first
-purchase is a real saving. Until then it is shut (`'Opens after your first operation'`); the
-clearing mission's `rewards` screen counts as complete, since that screen is the operation's last
-call at the shop (`operationCompleted`: the difficulty is past the variant's start, or the last
-mission of the operation is in `rewards`). It also closes in the `lobby`, while `diving`, while a failure's `forfeit` settles (a buy would
-reshuffle the forfeit offers, which derive from the live kit) and once the crusade is `complete`
-(`bargainsClosedReason`). It is the one deliberate exception to design principle 4 (it names
-items):
+**Brasch's Bargains opens for buying once the squad has completed an operation**, then stays open
+between missions in every phase from `spin` to `rewards`. Credits bank from the first mission, so
+the first purchase is a real saving. Until then buying is shut (`'Opens after your first operation'`);
+the clearing mission's `rewards` screen counts as complete, since that screen is the operation's
+last call at the shop (`operationCompleted`: the difficulty is past the variant's start, or the
+last mission of the operation is in `rewards`). Buying also closes in the `lobby`, while `diving`,
+while a failure's `forfeit` settles (a buy would reshuffle the forfeit offers, which derive from the
+live kit) and once the crusade is `complete` (`bargainsClosedReason`). The counter itself stays
+openable in every dive phase: a dealt shelf shows behind a shut grille with the engine's reason in
+place of the buy button and nothing on it to press, while phases with no deal show empty bays. It is the one deliberate exception to design principle 4 (it names items):
 
 - **Slots:** one item each for **primary**, **secondary** and **throwable** (`BARGAIN_SLOTS`).
   Difficulties where a mission can award a 4th star (diff 5+) add one random **stratagem** slot,
@@ -828,8 +829,18 @@ items):
 - **A bought kind waits for the next operation:** the purchase's kind joins `bargain.boughtKinds` and
   that slot stays on the shelf empty, as `heldBack`, until a new operation begins (a failure restart keeps it). Stratagems
   are one kind, so buying one holds back both stratagem slots.
-- **Soft:** buying never gates any phase. A diver who can't buy sees each card disabled with the
-  engine's reason (`canBuyItem`).
+- **Pins:** while the shop is open a diver may spend `BARGAIN_PIN_COST` (1) reward token to
+  **pin** a shelf item (`PIN_ITEM`, self-service) — so an expensive one can be saved for. It holds
+  its slot through every restock, operations and failure restarts included, at the usual price and
+  the usual one-buy limit. A slot locked by this mission's buy can still be pinned; a bought or empty
+  one can't. Pinning never reshuffles the rest of the shelf. A pinned item whose kind is held back
+  stays on show but waits like any other. The pin ends when the item joins the diver's kit (bought,
+  or won elsewhere — no refund), is banned, or is unpinned (`UNPIN_ITEM`, no refund). If the diver
+  un-declares its warbond the slot rolls normally until they declare it again. Pins are stored in
+  `DiverState.bargain.pins` (slot id → item id; optional and additive, so no schema bump) and, unlike
+  tokens, survive a forked session.
+- **Soft:** buying never gates any phase. A diver who can't buy sees each card greyed out with its
+  price in red, or the engine's reason if it isn't credits (`canBuyItem`).
 
 #### Brasch's Armor Pack — passives on the side
 
@@ -872,8 +883,8 @@ a fifth pack bought at band B costs 35 × 1.5⁴ = 177, not the band's 35.
   foil floats on a dark stage, tap/Enter tears it, a three-card deck appears and each card flies out
   and flips into a hand fan, with an S pull getting a gold burst and holo wash. On desktop it is a
   contained stage over the shop; on a phone it takes the whole screen. It is low-text: the pack
-  label, the tier and name on each card, and one "To the shelf" control. The pull is already
-  banked; the shop's pack card keeps a replay control for the newest pull.
+  label, the tier and name on each card, and one "Back to the shelf" control. The pull is already
+  banked; the shop's pack card keeps a replay control for the newest pull while the shop is open.
 
 **Tuning check:** `node --experimental-strip-types scripts/simulate-economy.mjs` Monte-Carlos a
 full 3→10 climb (20 missions, 8 operations) for four collection profiles against the live
@@ -945,7 +956,7 @@ still-seated winner **one flexible reward token** (capped at `REWARD_TOKEN_CAP`,
 final report still qualifies. When only one diver can win (solo, or a squad where everyone else has
 stepped away) the spin names them.
 
-A token is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
+A token buys a shelf **pin** in Brasch's Bargains (see Pins) or is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
 diver's own offer. A reroll must move (a seed that re-derives the same offer is refused, mirroring
 `REROLL_WHEEL`), and the single offer stream turns both the rolled faces and the items. **Ban**
 (`BAN_REWARDS`) remains in the engine for older sessions and saves, but the lit-pass UI no longer

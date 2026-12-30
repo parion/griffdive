@@ -6,9 +6,26 @@ const props = withDefaults(defineProps<{
   title: string
   description?: string
   side?: 'right' | 'bottom'
-}>(), { side: 'right' })
+  // False while a layer above it owns Escape and outside taps.
+  dismissible?: boolean
+  contentClass?: string
+}>(), { description: undefined, side: 'right', dismissible: true, contentClass: undefined })
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
+
+// Opened by state, never by a DrawerTrigger, so it has to remember who to hand focus back to.
+const opener = shallowRef<HTMLElement>()
+watch(() => props.open, (open) => {
+  if (open && document.activeElement instanceof HTMLElement) {
+    opener.value = document.activeElement
+  }
+}, { flush: 'sync', immediate: true })
+
+function blockDismiss(event: Event): void {
+  if (!props.dismissible) {
+    event.preventDefault()
+  }
+}
 </script>
 
 <template>
@@ -22,14 +39,26 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
       <DrawerOverlay class="drawer-overlay" />
       <DrawerContent
         class="drawer"
-        :class="`from-${props.side}`"
+        :class="[`from-${props.side}`, props.contentClass]"
+        aria-modal="true"
+        :final-focus="opener"
+        @escape-key-down="blockDismiss"
+        @pointer-down-outside="blockDismiss"
       >
         <span
           v-if="props.side === 'bottom'"
           class="drawer-grip"
           aria-hidden="true"
         />
-        <header class="row spread drawer-head">
+        <!-- A drawer with its own identity brings the whole header, DrawerTitle and DrawerClose included. -->
+        <slot
+          v-if="$slots.head"
+          name="head"
+        />
+        <header
+          v-else
+          class="row spread drawer-head"
+        >
           <DrawerTitle
             as="h2"
             class="drawer-title"
@@ -53,6 +82,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
         <div class="drawer-body">
           <slot />
         </div>
+        <slot name="foot" />
       </DrawerContent>
     </DrawerPortal>
   </DrawerRoot>

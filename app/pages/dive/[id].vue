@@ -425,6 +425,18 @@ function buyItem(itemId: string): void {
   }
 }
 
+function pinItem(itemId: string): void {
+  if (selfId.value) {
+    dispatch({ type: 'PIN_ITEM', playerId: selfId.value, itemId })
+  }
+}
+
+function unpinItem(itemId: string): void {
+  if (selfId.value) {
+    dispatch({ type: 'UNPIN_ITEM', playerId: selfId.value, itemId })
+  }
+}
+
 // The Armor Pack is side stock: repeatable, at a rising price, from the same purse.
 function openPack(): void {
   if (selfId.value) {
@@ -745,6 +757,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
     <DiveCompleteOverlay
       v-else-if="state && state.phase === 'complete'"
       :state="state"
+      :self-id="selfId"
       :crusade-label="crusadeLabel"
       :mode="session.mode"
       :slot-name="session.slotName.value"
@@ -1123,6 +1136,8 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :self="self"
       @buy="buyItem"
       @open-pack="openPack"
+      @pin="pinItem"
+      @unpin="unpinItem"
     />
   </div>
 </template>

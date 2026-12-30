@@ -110,3 +110,16 @@ export async function bankFirst(page: Page): Promise<void> {
   await page.locator('.loot-card').first().click()
   await page.getByRole('button', { name: 'Bank it' }).click()
 }
+
+// A closed counter shows its stock behind the grille with nothing to press, and
+// says why where the buy button would be.
+export async function expectShopShut(page: Page, reason: string): Promise<void> {
+  const shop = page.getByRole('dialog', { name: 'Brasch\'s Bargains' })
+  await expect(shop.getByRole('status')).toHaveText(reason)
+  await expect(shop.locator('.shutter')).toBeVisible()
+  expect(await shop.locator('.shelf .slot').count()).toBeGreaterThanOrEqual(3)
+  await expect(shop.locator('.pack-card')).toBeVisible()
+  await expect(shop.getByRole('button')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Close Brasch\'s Bargains' }).click()
+  await expect(shop).toBeHidden()
+}

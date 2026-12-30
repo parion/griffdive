@@ -6,13 +6,12 @@
 // open at a time. `codexOpen` / `warbondsOpen` stay writable flags over that
 // slot: the global drawers in `app.vue` read them wherever no sidebar is
 // mounted (the Bridge, the lobby, the briefings). Brasch's Bargains is its own
-// modal/fullscreen experience, so it gets a flag rather than a panel slot.
+// sheet from the bottom of the screen, so it gets a flag rather than a panel slot.
 export type SidePanel = 'kit' | 'codex' | 'warbonds'
 
 const sidePanel = ref<SidePanel | null>(null)
 const sidebarHosts = ref(0)
-// The shop is a modal on desktop and a full-viewport takeover on a phone. It is
-// hosted once per dive shell, not inside the sidebar panel.
+// Hosted once per dive page, not inside the sidebar panel.
 const bargainsOpen = ref(false)
 // A full-screen experience can be teleported out of the sidebar. While one is
 // open, a phone tap on it must not count as a click outside the dock.

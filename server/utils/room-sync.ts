@@ -798,6 +798,8 @@ function enforceSelf(action: EngineAction, playerId: string): EngineAction {
     || action.type === 'FORFEIT_ITEM'
     || action.type === 'BUY_ITEM'
     || action.type === 'BUY_ARMOR_PACK'
+    || action.type === 'PIN_ITEM'
+    || action.type === 'UNPIN_ITEM'
     || action.type === 'SET_NAME'
     || action.type === 'CLAIM_CATCHUP_OPTION'
     || action.type === 'CLAIM_CACHE'

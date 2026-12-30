@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissWarbondIntro, fileCallsign } from './helpers'
+import { dismissWarbondIntro, fileCallsign, expectShopShut } from './helpers'
 
 test('Griffdive Achieved shows the run record', async ({ page }) => {
   await page.goto('/')
@@ -64,4 +64,10 @@ test('an ended crusade lands on the same record with the file closed', async ({ 
   await expect(page.getByText('Finished on the starting kit.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Delete save' })).toBeVisible()
   await expect(page.getByRole('button', { name: /endless mode/ })).toHaveCount(0)
+
+  // The closed run still opens Brasch's counter, shut for good.
+  const sign = page.getByRole('button', { name: /Brasch's Bargains.*The crusade is over/ })
+  await expect(sign).toBeVisible()
+  await sign.click()
+  await expectShopShut(page, 'The crusade is over')
 })
