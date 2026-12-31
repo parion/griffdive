@@ -349,17 +349,12 @@ export const SAMPLE_CREDITS: Readonly<Record<'common' | 'rare' | 'super', number
 // 0.5 at no time remaining, 1.0 at a full clock.
 export const TIME_HAUL_FLOOR = 0.5
 
-// Short missions (Blitz, Eradicate, …) run their clock out by design and yield
-// far fewer samples, so the host flags one in the debrief and the clock stops
-// counting. Several have a sample count tied to the map layout, whatever the
-// difficulty, while a full map's worth climbs more than tenfold — so no flat
-// multiple fits. Common samples are exchanged at SHORT_MISSION_SAMPLE_MULTIPLIER
-// (rares and supers are worth enough as they are), but the boost stops at SHORT_MISSION_HAUL_SHARE of the difficulty's full-map
-// value: about three quarters of what a squad banks from a full-length mission
-// (some 60% of the map at a middling clock), since a short one should pay less,
-// though not by much. A haul already worth more than that is paid as filed.
-export const SHORT_MISSION_SAMPLE_MULTIPLIER = 6
-export const SHORT_MISSION_HAUL_SHARE = 0.35
+// Short missions (Blitz, Eradicate, …) run their clock out by design and leave
+// less time or room for samples, so the host flags one in the debrief: the clock
+// stops counting and common samples are exchanged at this multiple. Rares and
+// supers are worth enough at face value. Layout-tied maps hold about the same
+// commons at any difficulty, so they pay well early and modestly up high.
+export const SHORT_MISSION_COMMON_MULTIPLIER = 3
 
 // Brasch's Bargains prices: tier first, then type. Tier dominates (a C primary
 // is far cheaper than an S stratagem); the type multiplier is how a primary

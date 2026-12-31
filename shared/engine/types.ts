@@ -192,7 +192,7 @@ export interface MissionReport {
   stars: number
   timePct?: number
   samples?: SampleCounts
-  // Blitz, Eradicate and the like: see SHORT_MISSION_SAMPLE_MULTIPLIER.
+  // Blitz, Eradicate and the like: see SHORT_MISSION_COMMON_MULTIPLIER.
   shortMission?: boolean
 }
 

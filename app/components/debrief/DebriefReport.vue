@@ -20,7 +20,7 @@ const NO_SAMPLES: SampleCounts = { common: 0, rare: 0, super: 0 }
 const maxStars = computed(() => maxStarsFor(props.difficulty))
 const samples = computed(() => props.report.samples ?? NO_SAMPLES)
 const short = computed(() => props.report.shortMission === true)
-const haul = computed(() => missionHaul(props.report, props.difficulty))
+const haul = computed(() => missionHaul(props.report))
 const kinds = computed(() => {
   const spawned = sampleAvailability(props.difficulty, short.value)
   const ceiling = sampleReportCeiling(props.difficulty, short.value)

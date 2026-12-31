@@ -39,29 +39,22 @@ describe('haulValue / timeHaulMultiplier / missionHaul', () => {
   })
 
   it('banks the floored haul, zero without a report or samples', () => {
-    expect(missionHaul(null, 3)).toBe(0)
-    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 100, samples: { common: 18, rare: 0, super: 0 } }, 3)).toBe(18)
-    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 0, samples: { common: 18, rare: 0, super: 0 } }, 3)).toBe(9)
-    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 50, samples: { common: 0, rare: 2, super: 0 } }, 3)).toBe(4)
+    expect(missionHaul(null)).toBe(0)
+    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 100, samples: { common: 18, rare: 0, super: 0 } })).toBe(18)
+    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 0, samples: { common: 18, rare: 0, super: 0 } })).toBe(9)
+    expect(missionHaul({ outcome: 'success', stars: 3, timePct: 50, samples: { common: 0, rare: 2, super: 0 } })).toBe(4)
   })
 
-  it('boosts a short mission up to a share of a full map at its difficulty, whatever the clock', () => {
+  it('triples a short mission\u2019s commons, whatever the clock', () => {
     const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 15, rare: 0, super: 0 } } as const
-    expect(missionHaul({ ...report, timePct: 0 }, 6)).toBe(51)
-    expect(missionHaul({ ...report, timePct: 100 }, 6)).toBe(51)
-    expect(missionHaul(report, 10)).toBe(86)
+    expect(missionHaul({ ...report, timePct: 0 })).toBe(45)
+    expect(missionHaul({ ...report, timePct: 100 })).toBe(45)
+    expect(missionHaul(report)).toBe(45)
   })
 
-  it('boosts only the commons of a short mission', () => {
-    const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 5, rare: 0, super: 2 } } as const
-    expect(missionHaul(report, 9)).toBe(54)
-    expect(missionHaul({ ...report, samples: { common: 0, rare: 2, super: 1 } }, 9)).toBe(18)
-  })
-
-  it('never pays a short mission less than its samples are worth', () => {
-    const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 15, rare: 0, super: 0 } } as const
-    expect(missionHaul(report, 3)).toBe(15)
-    expect(missionHaul({ ...report, samples: { common: 40, rare: 30, super: 4 } }, 7)).toBe(178)
+  it('pays a short mission\u2019s rares and supers at face value', () => {
+    const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 5, rare: 2, super: 1 } } as const
+    expect(missionHaul(report)).toBe(33)
   })
 })
 

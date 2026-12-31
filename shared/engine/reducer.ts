@@ -850,7 +850,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!debriefReady(state) || !state.wheel || !state.frontId) {
         return state
       }
-      const haul = missionHaul(state.lastReport, state.difficulty)
+      const haul = missionHaul(state.lastReport)
       const honored = bonusEligible(state) ? bonusWinners(state).map(diver => diver.id) : []
       return commit(state, {
         offerTeamRisk: teamRiskOf(state),
