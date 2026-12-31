@@ -769,12 +769,12 @@ Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in th
 ```text
 haulValue   = common × 1 + rare × 3 + super × 12   (SAMPLE_CREDITS)
 haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
-short haul  = common × 3 + rare × 3 + super × 12   (SHORT_MISSION_COMMON_MULTIPLIER)
+short haul  = common × 2 + rare × 3 + super × 12   (SHORT_MISSION_COMMON_MULTIPLIER)
 ```
 
 **Short missions** (Blitz, Eradicate and the like) run their clock out by design and leave less
 time or room for samples. The host flags one in the debrief (`MissionReport.shortMission`, per
-mission, off by default): time remaining is ignored and common samples are exchanged at ×3
+mission, off by default): time remaining is ignored and common samples are exchanged at ×2
 (`SHORT_MISSION_COMMON_MULTIPLIER`); rares and supers stay at face value. There is no cap.
 wiki.gg/Sample lists Evacuate High-Value Assets, Eradicate and Activate TCS+ as **layout tied**
 (sample counts don't follow difficulty), so those pay well early and modestly up high, by design.
