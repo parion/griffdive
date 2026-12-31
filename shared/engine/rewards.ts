@@ -11,6 +11,7 @@ import {
   CREDIT_PRICE_TYPE,
   CREDIT_PRICE_TYPE_DEFAULT,
   SAMPLE_CREDITS,
+  SHORT_MISSION_SAMPLE_MULTIPLIER,
   S_PLUS_OVERFLOW_CAP,
   S_PLUS_UPGRADE_DIVISOR,
   S_OVERFLOW_CAP,
@@ -118,7 +119,10 @@ export function missionHaul(report: MissionReport | null): number {
   if (!report) {
     return 0
   }
-  return Math.floor(haulValue(report.samples) * timeHaulMultiplier(report.timePct))
+  const multiplier = report.shortMission
+    ? SHORT_MISSION_SAMPLE_MULTIPLIER
+    : timeHaulMultiplier(report.timePct)
+  return Math.floor(haulValue(report.samples) * multiplier)
 }
 
 // Brasch's Bargains price: tier first, then type (a primary out-prices a

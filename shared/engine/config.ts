@@ -349,6 +349,12 @@ export const SAMPLE_CREDITS: Readonly<Record<'common' | 'rare' | 'super', number
 // 0.5 at no time remaining, 1.0 at a full clock.
 export const TIME_HAUL_FLOOR = 0.5
 
+// Short missions (Blitz, Eradicate, …) run their clock out by design and spawn
+// a fraction of a full map's samples. The host flags one in the debrief: the
+// clock counts as full and the samples are exchanged at this multiple, so a
+// short dive pays about what a full-length one does.
+export const SHORT_MISSION_SAMPLE_MULTIPLIER = 2
+
 // Brasch's Bargains prices: tier first, then type. Tier dominates (a C primary
 // is far cheaper than an S stratagem); the type multiplier is how a primary
 // out-prices a stratagem. The curve is steep through C/B/A (~2.8x per tier)

@@ -516,7 +516,7 @@ page (phase `rewards`, `lastReport` set, `offerSeed` unset, `debriefOpen`): it *
 host edits the draft report live and every diver watches it fill in; the host's `DEAL_REWARDS` closes
 the page and is the **only place a clear pays**.
 
-- **The report.** `SET_REPORT{stars,timePct?,samples?}` (host-only) replaces the draft. It opens at the
+- **The report.** `SET_REPORT{stars,timePct?,samples?,shortMission?}` (host-only) replaces the draft. It opens at the
   difficulty's maximum stars with no samples and 0% time, and the engine clamps every edit (stars,
   time, whole non-negative samples; see `settledReport`). An edit that changes nothing is a no-op, and
   consecutive edits collapse into one action-log entry, so the log keeps the final figure.
@@ -769,7 +769,14 @@ Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in th
 ```text
 haulValue   = common × 1 + rare × 3 + super × 12   (SAMPLE_CREDITS)
 haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
+short haul  = haulValue × 2   (SHORT_MISSION_SAMPLE_MULTIPLIER)
 ```
+
+**Short missions** (Blitz, Eradicate and the like) run their clock out by design and spawn a
+fraction of a full map's samples. The host flags one in the debrief (`MissionReport.shortMission`,
+per mission, off by default): time remaining is ignored (the clock counts as full) and the samples
+are exchanged at ×2. The flag is honor-system, like the rest of the report; the app never draws or
+knows the mission type. The canister ceilings are unchanged.
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a
 fast clear banks more credits. The purse persists across missions and operations, like reward tokens:

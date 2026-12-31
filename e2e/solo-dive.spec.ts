@@ -141,6 +141,13 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(time).toHaveValue('60')
   await expect(page.getByRole('region', { name: 'Rule check' })).toContainText(/No rules to check|counts as kept/)
   await expect(page.locator('.debrief').getByRole('img', { name: 'plus 9 credits' })).toBeVisible()
+  // A short mission waives the clock and exchanges the samples twice over.
+  const short = page.getByRole('switch', { name: /Short mission/ })
+  await short.click()
+  await expect(page.locator('.debrief').getByRole('img', { name: 'plus 24 credits' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Time remaining, percent: 100%' })).toBeVisible()
+  await short.click()
+  await expect(time).toHaveValue('60')
   await settleDebrief(page)
 
   await expect(page.getByRole('heading', { name: 'Bank one' })).toBeVisible()

@@ -68,12 +68,14 @@ function settledReport(state: DiveState, filed: MissionReport): MissionReport {
           super: count(filed.samples.super),
         }
       : undefined,
+    shortMission: filed.shortMission === true ? true : undefined,
   }
 }
 
 function sameReport(a: MissionReport, b: MissionReport): boolean {
   return a.stars === b.stars
     && a.timePct === b.timePct
+    && a.shortMission === b.shortMission
     && a.samples?.common === b.samples?.common
     && a.samples?.rare === b.samples?.rare
     && a.samples?.super === b.samples?.super
@@ -620,6 +622,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         stars: action.stars,
         timePct: action.timePct,
         samples: action.samples,
+        shortMission: action.shortMission,
       })
       if (sameReport(report, state.lastReport)) {
         return state

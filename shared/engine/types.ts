@@ -192,6 +192,8 @@ export interface MissionReport {
   stars: number
   timePct?: number
   samples?: SampleCounts
+  // Blitz, Eradicate and the like: see SHORT_MISSION_SAMPLE_MULTIPLIER.
+  shortMission?: boolean
 }
 
 // A fallen diver's kit: who carried it (so the squad knows whose gear it is)
@@ -286,8 +288,8 @@ export type EngineAction
     | { type: 'FAIL_PACT', playerId: string, pactId: string, undo?: boolean }
     | { type: 'FAIL_MISFORTUNE', undo?: boolean }
     | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[], specialItemIds?: string[] }
-    | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
-    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
+    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
     | { type: 'RESUME_MISSION' }
     | { type: 'RESUME_CRUSADE' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }

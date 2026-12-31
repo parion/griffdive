@@ -43,6 +43,13 @@ describe('haulValue / timeHaulMultiplier / missionHaul', () => {
     expect(missionHaul({ outcome: 'success', stars: 3, timePct: 100, samples: { common: 18, rare: 0, super: 0 } })).toBe(18)
     expect(missionHaul({ outcome: 'success', stars: 3, timePct: 0, samples: { common: 18, rare: 0, super: 0 } })).toBe(9)
     expect(missionHaul({ outcome: 'success', stars: 3, timePct: 50, samples: { common: 0, rare: 2, super: 0 } })).toBe(4)
+  })
+
+  it('pays a short mission a full clock and multiplied samples, whatever the time', () => {
+    const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 9, rare: 1, super: 0 } } as const
+    expect(missionHaul({ ...report, timePct: 0 })).toBe(24)
+    expect(missionHaul({ ...report, timePct: 100 })).toBe(24)
+    expect(missionHaul(report)).toBe(24)
     expect(missionHaul({ outcome: 'success', stars: 3, timePct: 100 })).toBe(0)
   })
 })

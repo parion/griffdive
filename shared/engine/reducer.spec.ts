@@ -2717,6 +2717,14 @@ describe('the debrief', () => {
     expect(reduce(dealt, { type: 'SET_REPORT', stars: 1 })).toBe(dealt)
   })
 
+  it('keeps the short-mission flag on the draft report and drops it when switched off', () => {
+    const report = { type: 'SET_REPORT', stars: 2, timePct: 0, samples: { common: 10, rare: 0, super: 0 } } as const
+    const short = reduce(reported([]), { ...report, shortMission: true })
+    expect(short.lastReport?.shortMission).toBe(true)
+    expect(reduce(short, { ...report, shortMission: true })).toBe(short)
+    expect(reduce(short, { ...report, shortMission: false }).lastReport?.shortMission).toBeUndefined()
+  })
+
   it('goes back to the field with nothing paid and no fresh contest', () => {
     const state = reduce(reported([]), { type: 'SET_REPORT', stars: 3, timePct: 100, samples: { common: 10, rare: 0, super: 0 } })
     const spun = reduce(state, { type: 'SPIN_BONUS', seed: 7 })
