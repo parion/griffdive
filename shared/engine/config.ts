@@ -353,8 +353,8 @@ export const TIME_HAUL_FLOOR = 0.5
 // far fewer samples, so the host flags one in the debrief and the clock stops
 // counting. Several have a sample count tied to the map layout, whatever the
 // difficulty, while a full map's worth climbs more than tenfold — so no flat
-// multiple fits. Samples are exchanged at SHORT_MISSION_SAMPLE_MULTIPLIER, but
-// the boost stops at SHORT_MISSION_HAUL_SHARE of the difficulty's full-map
+// multiple fits. Common samples are exchanged at SHORT_MISSION_SAMPLE_MULTIPLIER
+// (rares and supers are worth enough as they are), but the boost stops at SHORT_MISSION_HAUL_SHARE of the difficulty's full-map
 // value: about three quarters of what a squad banks from a full-length mission
 // (some 60% of the map at a middling clock), since a short one should pay less,
 // though not by much. A haul already worth more than that is paid as filed.

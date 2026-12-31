@@ -769,19 +769,20 @@ Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in th
 ```text
 haulValue   = common × 1 + rare × 3 + super × 12   (SAMPLE_CREDITS)
 haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
-short haul  = floor(max(haulValue, min(haulValue × 6, fullMapValue(difficulty) × 0.35)))
+short haul  = floor(max(haulValue, min(haulValue + common × 5, fullMapValue(difficulty) × 0.35)))
 ```
 
 **Short missions** (Blitz, Eradicate and the like) run their clock out by design and yield far
 fewer samples. The host flags one in the debrief (`MissionReport.shortMission`, per mission, off by
 default) and time remaining is ignored. wiki.gg/Sample lists Evacuate High-Value Assets, Eradicate
 and Activate TCS+ as **layout tied**: their sample counts don't follow difficulty, while a full
-map's worth climbs more than tenfold. So samples are exchanged at ×6
-(`SHORT_MISSION_SAMPLE_MULTIPLIER`), the boost stops at 35% of the difficulty's full-map value (about three quarters of a typical
-full-length haul)
-(`SHORT_MISSION_HAUL_SHARE` of `SAMPLE_AVAILABILITY`), and a haul already worth more than that pays
-as filed. Blitz is not in the wiki's layout-tied list; the cap is what keeps a sample-rich Blitz
-from being multiplied. The flag is honor-system; the app never draws or knows the mission type.
+map's worth climbs more than tenfold. So common samples are exchanged at ×6
+(`SHORT_MISSION_SAMPLE_MULTIPLIER`; rares and supers stay at face value), the boost stops at 35% of
+the difficulty's full-map value (about three quarters of a typical full-length haul;
+`SHORT_MISSION_HAUL_SHARE` of `SAMPLE_AVAILABILITY`), and a haul already worth more than that pays
+as filed. Low difficulties may pay more for a short map than a typical full one, by design. Blitz
+is not layout tied: it spawns the difficulty's normal mix with less time to collect it.
+The flag is honor-system; the app never draws or knows the mission type.
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a
 fast clear banks more credits. The purse persists across missions and operations, like reward tokens:

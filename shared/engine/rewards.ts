@@ -115,11 +115,14 @@ export function timeHaulMultiplier(timePct: number | undefined): number {
   return TIME_HAUL_FLOOR + (1 - TIME_HAUL_FLOOR) * fraction
 }
 
-// See SHORT_MISSION_SAMPLE_MULTIPLIER: boosted, capped by the difficulty, and
-// never less than the samples are worth.
-function shortMissionHaul(value: number, difficulty: number): number {
+// See SHORT_MISSION_SAMPLE_MULTIPLIER: commons boosted, capped by the
+// difficulty, and never less than the samples are worth.
+function shortMissionHaul(samples: SampleCounts | undefined, difficulty: number): number {
+  const value = haulValue(samples)
+  const commons = haulValue({ common: samples?.common ?? 0, rare: 0, super: 0 })
+  const boosted = value + commons * (SHORT_MISSION_SAMPLE_MULTIPLIER - 1)
   const cap = haulValue(sampleAvailability(difficulty)) * SHORT_MISSION_HAUL_SHARE
-  return Math.max(value, Math.min(value * SHORT_MISSION_SAMPLE_MULTIPLIER, cap))
+  return Math.max(value, Math.min(boosted, cap))
 }
 
 // Credits a successful mission banks into every diver's purse. Rounded down —
@@ -128,10 +131,9 @@ export function missionHaul(report: MissionReport | null, difficulty: number): n
   if (!report) {
     return 0
   }
-  const value = haulValue(report.samples)
   return Math.floor(report.shortMission
-    ? shortMissionHaul(value, difficulty)
-    : value * timeHaulMultiplier(report.timePct))
+    ? shortMissionHaul(report.samples, difficulty)
+    : haulValue(report.samples) * timeHaulMultiplier(report.timePct))
 }
 
 // Brasch's Bargains price: tier first, then type (a primary out-prices a

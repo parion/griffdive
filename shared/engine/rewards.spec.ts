@@ -52,6 +52,12 @@ describe('haulValue / timeHaulMultiplier / missionHaul', () => {
     expect(missionHaul(report, 10)).toBe(86)
   })
 
+  it('boosts only the commons of a short mission', () => {
+    const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 5, rare: 0, super: 2 } } as const
+    expect(missionHaul(report, 9)).toBe(54)
+    expect(missionHaul({ ...report, samples: { common: 0, rare: 2, super: 1 } }, 9)).toBe(18)
+  })
+
   it('never pays a short mission less than its samples are worth', () => {
     const report = { outcome: 'success', stars: 3, shortMission: true, samples: { common: 15, rare: 0, super: 0 } } as const
     expect(missionHaul(report, 3)).toBe(15)
