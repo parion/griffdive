@@ -769,14 +769,19 @@ Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in th
 ```text
 haulValue   = common × 1 + rare × 3 + super × 12   (SAMPLE_CREDITS)
 haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
-short haul  = haulValue × 2   (SHORT_MISSION_SAMPLE_MULTIPLIER)
+short haul  = floor(max(haulValue, min(haulValue × 6, fullMapValue(difficulty) × 0.35)))
 ```
 
-**Short missions** (Blitz, Eradicate and the like) run their clock out by design and spawn a
-fraction of a full map's samples. The host flags one in the debrief (`MissionReport.shortMission`,
-per mission, off by default): time remaining is ignored (the clock counts as full) and the samples
-are exchanged at ×2. The flag is honor-system, like the rest of the report; the app never draws or
-knows the mission type. The canister ceilings are unchanged.
+**Short missions** (Blitz, Eradicate and the like) run their clock out by design and yield far
+fewer samples. The host flags one in the debrief (`MissionReport.shortMission`, per mission, off by
+default) and time remaining is ignored. wiki.gg/Sample lists Evacuate High-Value Assets, Eradicate
+and Activate TCS+ as **layout tied**: their sample counts don't follow difficulty, while a full
+map's worth climbs more than tenfold. So samples are exchanged at ×6
+(`SHORT_MISSION_SAMPLE_MULTIPLIER`), the boost stops at 35% of the difficulty's full-map value (about three quarters of a typical
+full-length haul)
+(`SHORT_MISSION_HAUL_SHARE` of `SAMPLE_AVAILABILITY`), and a haul already worth more than that pays
+as filed. Blitz is not in the wiki's layout-tied list; the cap is what keeps a sample-rich Blitz
+from being multiplied. The flag is honor-system; the app never draws or knows the mission type.
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a
 fast clear banks more credits. The purse persists across missions and operations, like reward tokens:
@@ -786,6 +791,9 @@ the forking diver's purse and reward tokens across (sanitized on fork: credits c
 later rejoins starts empty. There is no gameplay cap. Other divers left behind by a fork drop their
 purses and tokens with their seats — legacy caches carry earned gear only. The game's own sample mix
 (commons dominate early, supers appear at diff 6) does the difficulty scaling.
+
+On a short mission the canisters also allow the layout-tied maxima (`LAYOUT_TIED_SAMPLE_MAX`,
+28 common / 10 rare), even at difficulties that spawn no rares.
 
 The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every

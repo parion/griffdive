@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
-import { SHORT_MISSION_SAMPLE_MULTIPLIER, maxStarsFor, sampleAvailability, sampleReportCeiling } from '~~/shared/engine/config'
+import { maxStarsFor, sampleAvailability, sampleReportCeiling } from '~~/shared/engine/config'
 import { missionHaul } from '~~/shared/engine/rewards'
 import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 
@@ -20,10 +20,10 @@ const NO_SAMPLES: SampleCounts = { common: 0, rare: 0, super: 0 }
 const maxStars = computed(() => maxStarsFor(props.difficulty))
 const samples = computed(() => props.report.samples ?? NO_SAMPLES)
 const short = computed(() => props.report.shortMission === true)
-const haul = computed(() => missionHaul(props.report))
+const haul = computed(() => missionHaul(props.report, props.difficulty))
 const kinds = computed(() => {
-  const spawned = sampleAvailability(props.difficulty)
-  const ceiling = sampleReportCeiling(props.difficulty)
+  const spawned = sampleAvailability(props.difficulty, short.value)
+  const ceiling = sampleReportCeiling(props.difficulty, short.value)
   return [
     { key: 'common' as const, label: 'Common samples', icon: '/images/svgs/Common_Sample_Icon.svg', tone: 'var(--sample-common)' },
     { key: 'rare' as const, label: 'Rare samples', icon: '/images/svgs/Rare_Sample_Icon.svg', tone: 'var(--sample-rare)' },
@@ -62,7 +62,7 @@ const kinds = computed(() => {
           aria-hidden="true"
         ><SwitchThumb class="thumb" /></span>
         <span class="short-name">Short mission</span>
-        <span class="short-note">{{ short ? `Full clock, samples ×${SHORT_MISSION_SAMPLE_MULTIPLIER}` : 'Blitz, Eradicate and the like' }}</span>
+        <span class="short-note">{{ short ? 'Clock waived, samples boosted' : 'Blitz, Eradicate and the like' }}</span>
       </SwitchRoot>
       <div class="counts">
         <DebriefSlider

@@ -349,11 +349,17 @@ export const SAMPLE_CREDITS: Readonly<Record<'common' | 'rare' | 'super', number
 // 0.5 at no time remaining, 1.0 at a full clock.
 export const TIME_HAUL_FLOOR = 0.5
 
-// Short missions (Blitz, Eradicate, …) run their clock out by design and spawn
-// a fraction of a full map's samples. The host flags one in the debrief: the
-// clock counts as full and the samples are exchanged at this multiple, so a
-// short dive pays about what a full-length one does.
-export const SHORT_MISSION_SAMPLE_MULTIPLIER = 2
+// Short missions (Blitz, Eradicate, …) run their clock out by design and yield
+// far fewer samples, so the host flags one in the debrief and the clock stops
+// counting. Several have a sample count tied to the map layout, whatever the
+// difficulty, while a full map's worth climbs more than tenfold — so no flat
+// multiple fits. Samples are exchanged at SHORT_MISSION_SAMPLE_MULTIPLIER, but
+// the boost stops at SHORT_MISSION_HAUL_SHARE of the difficulty's full-map
+// value: about three quarters of what a squad banks from a full-length mission
+// (some 60% of the map at a middling clock), since a short one should pay less,
+// though not by much. A haul already worth more than that is paid as filed.
+export const SHORT_MISSION_SAMPLE_MULTIPLIER = 6
+export const SHORT_MISSION_HAUL_SHARE = 0.35
 
 // Brasch's Bargains prices: tier first, then type. Tier dominates (a C primary
 // is far cheaper than an S stratagem); the type multiplier is how a primary
@@ -487,10 +493,25 @@ export const SAMPLE_AVAILABILITY: Readonly<Record<number, { common: number, rare
   10: { common: 40, rare: 41, super: 7 },
 }
 
+// wiki.gg/Sample "Layout Tied": the most Evacuate High-Value Assets, Eradicate
+// and Activate TCS+ maps hold at any difficulty (the highest of each range).
+export const LAYOUT_TIED_SAMPLE_MAX = { common: 28, rare: 10, super: 0 } as const
+
+// A short mission can be layout-tied, so it may bring home rarities and counts
+// its difficulty would not otherwise spawn.
 export function sampleAvailability(
   difficulty: number,
+  shortMission = false,
 ): { common: number, rare: number, super: number } {
-  return SAMPLE_AVAILABILITY[difficulty] ?? SAMPLE_AVAILABILITY[MAX_DIFFICULTY]!
+  const spawned = SAMPLE_AVAILABILITY[difficulty] ?? SAMPLE_AVAILABILITY[MAX_DIFFICULTY]!
+  if (!shortMission) {
+    return spawned
+  }
+  return {
+    common: Math.max(spawned.common, LAYOUT_TIED_SAMPLE_MAX.common),
+    rare: Math.max(spawned.rare, LAYOUT_TIED_SAMPLE_MAX.rare),
+    super: Math.max(spawned.super, LAYOUT_TIED_SAMPLE_MAX.super),
+  }
 }
 
 // wiki.gg/Sample Scanner: a 15% chance to receive twice the samples on every
@@ -501,8 +522,9 @@ export const SAMPLE_SCANNER_PICKUP_MULTIPLIER = 2
 
 export function sampleReportCeiling(
   difficulty: number,
+  shortMission = false,
 ): { common: number, rare: number, super: number } {
-  const available = sampleAvailability(difficulty)
+  const available = sampleAvailability(difficulty, shortMission)
   return {
     common: available.common * SAMPLE_SCANNER_PICKUP_MULTIPLIER,
     rare: available.rare * SAMPLE_SCANNER_PICKUP_MULTIPLIER,

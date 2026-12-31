@@ -11,7 +11,9 @@ import {
   CREDIT_PRICE_TYPE,
   CREDIT_PRICE_TYPE_DEFAULT,
   SAMPLE_CREDITS,
+  SHORT_MISSION_HAUL_SHARE,
   SHORT_MISSION_SAMPLE_MULTIPLIER,
+  sampleAvailability,
   S_PLUS_OVERFLOW_CAP,
   S_PLUS_UPGRADE_DIVISOR,
   S_OVERFLOW_CAP,
@@ -113,16 +115,23 @@ export function timeHaulMultiplier(timePct: number | undefined): number {
   return TIME_HAUL_FLOOR + (1 - TIME_HAUL_FLOOR) * fraction
 }
 
+// See SHORT_MISSION_SAMPLE_MULTIPLIER: boosted, capped by the difficulty, and
+// never less than the samples are worth.
+function shortMissionHaul(value: number, difficulty: number): number {
+  const cap = haulValue(sampleAvailability(difficulty)) * SHORT_MISSION_HAUL_SHARE
+  return Math.max(value, Math.min(value * SHORT_MISSION_SAMPLE_MULTIPLIER, cap))
+}
+
 // Credits a successful mission banks into every diver's purse. Rounded down —
 // a partial credit is not currency.
-export function missionHaul(report: MissionReport | null): number {
+export function missionHaul(report: MissionReport | null, difficulty: number): number {
   if (!report) {
     return 0
   }
-  const multiplier = report.shortMission
-    ? SHORT_MISSION_SAMPLE_MULTIPLIER
-    : timeHaulMultiplier(report.timePct)
-  return Math.floor(haulValue(report.samples) * multiplier)
+  const value = haulValue(report.samples)
+  return Math.floor(report.shortMission
+    ? shortMissionHaul(value, difficulty)
+    : value * timeHaulMultiplier(report.timePct))
 }
 
 // Brasch's Bargains price: tier first, then type (a primary out-prices a
