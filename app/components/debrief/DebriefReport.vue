@@ -9,7 +9,7 @@ import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 const props = defineProps<{
   report: MissionReport
   difficulty: number
-  // This operation's one short mission has already paid out.
+  // This operation's short missions have all paid out.
   shortSpent?: boolean
   editable: boolean
   phone?: boolean
@@ -64,7 +64,7 @@ const kinds = computed(() => {
           aria-hidden="true"
         ><SwitchThumb class="thumb" /></span>
         <span class="short-name">Short mission</span>
-        <span class="short-note">{{ shortSpent ? 'Already used this operation' : short ? 'Clock waived, samples boosted' : 'One per operation: Blitz, Eradicate and the like' }}</span>
+        <span class="short-note">{{ shortSpent ? 'Limit reached this operation' : short ? 'Clock waived, samples boosted' : 'Two per operation: Blitz, Eradicate and the like' }}</span>
       </SwitchRoot>
       <div class="counts">
         <DebriefSlider

@@ -2725,18 +2725,20 @@ describe('the debrief', () => {
     expect(reduce(short, { ...report, shortMission: false }).lastReport?.shortMission).toBeUndefined()
   })
 
-  it('allows one short mission per operation', () => {
+  it('allows two short mission per operation', () => {
     const report = { type: 'SET_REPORT', stars: 2, samples: { common: 10, rare: 0, super: 0 }, shortMission: true } as const
     const dealt = reduce(reduce(reported([]), report), { type: 'DEAL_REWARDS' })
-    expect(dealt.shortMissionSpent).toBe(true)
+    expect(dealt.shortMissionsPaid).toBe(1)
     expect(requireDiver(dealt).credits).toBe(20)
-    const second = reduce({ ...reported([]), shortMissionSpent: true }, report)
-    expect(second.lastReport?.shortMission).toBeUndefined()
+    const second = reduce({ ...reported([]), shortMissionsPaid: 1 }, report)
+    expect(reduce(second, { type: 'DEAL_REWARDS' }).shortMissionsPaid).toBe(2)
+    const third = reduce({ ...reported([]), shortMissionsPaid: 2 }, report)
+    expect(third.lastReport?.shortMission).toBeUndefined()
 
     const picked = reduce(dealt, { type: 'PICK_REWARD', playerId: 'p1', optionId: diverOptions(dealt, requireDiver(dealt))[0]!.optionId })
-    expect(reduce(picked, { type: 'ADVANCE' }).shortMissionSpent).toBe(true)
+    expect(reduce(picked, { type: 'ADVANCE' }).shortMissionsPaid).toBe(1)
     const lastMission = { ...picked, missionInOperation: missionsPerOperation(picked.difficulty) }
-    expect(reduce(lastMission, { type: 'ADVANCE' }).shortMissionSpent).toBeUndefined()
+    expect(reduce(lastMission, { type: 'ADVANCE' }).shortMissionsPaid).toBeUndefined()
   })
 
   it('goes back to the field with nothing paid and no fresh contest', () => {

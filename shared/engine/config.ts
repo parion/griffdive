@@ -355,6 +355,9 @@ export const TIME_HAUL_FLOOR = 0.5
 // supers are worth enough at face value. Layout-tied maps hold about the same
 // commons at any difficulty, so they pay well early and modestly up high.
 export const SHORT_MISSION_COMMON_MULTIPLIER = 2
+// How many short missions may pay out in one operation, so flagging every
+// mission can't be farmed.
+export const SHORT_MISSIONS_PER_OPERATION = 2
 
 // Brasch's Bargains prices: tier first, then type. Tier dominates (a C primary
 // is far cheaper than an S stratagem); the type multiplier is how a primary

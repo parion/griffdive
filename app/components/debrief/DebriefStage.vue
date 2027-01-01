@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { debriefReady, draftSizeFor } from '~~/shared/engine/selectors'
+import { debriefReady, draftSizeFor, shortMissionAvailable } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
 
 // HD2's stats screen is up: the host copies its numbers in, names Squad Honors
@@ -100,7 +100,7 @@ function back(): void {
       <DebriefReport
         :report="view.lastReport ?? draft"
         :difficulty="state.difficulty"
-        :short-spent="state.shortMissionSpent"
+        :short-spent="!shortMissionAvailable(state)"
         :editable="canControl"
         :phone="phone"
         @edit="edit"
