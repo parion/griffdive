@@ -488,25 +488,21 @@ export const SAMPLE_AVAILABILITY: Readonly<Record<number, { common: number, rare
   10: { common: 40, rare: 41, super: 7 },
 }
 
-// wiki.gg/Sample "Layout Tied": the most Evacuate High-Value Assets, Eradicate
-// and Activate TCS+ maps hold at any difficulty (the highest of each range).
-export const LAYOUT_TIED_SAMPLE_MAX = { common: 28, rare: 10, super: 0 } as const
+// wiki.gg/Sample "Layout Tied": the most commons an Evacuate High-Value Assets,
+// Eradicate or Activate TCS+ map holds whatever the difficulty (the highest of
+// each range). Rarities stay gated by difficulty: rares from 4, supers from 6.
+export const LAYOUT_TIED_COMMON_MAX = 28
 
-// A short mission can be layout-tied, so it may bring home rarities and counts
-// its difficulty would not otherwise spawn.
+// A short mission can be layout-tied, so it may bring home more commons than its
+// difficulty would otherwise spawn.
 export function sampleAvailability(
   difficulty: number,
   shortMission = false,
 ): { common: number, rare: number, super: number } {
   const spawned = SAMPLE_AVAILABILITY[difficulty] ?? SAMPLE_AVAILABILITY[MAX_DIFFICULTY]!
-  if (!shortMission) {
-    return spawned
-  }
-  return {
-    common: Math.max(spawned.common, LAYOUT_TIED_SAMPLE_MAX.common),
-    rare: Math.max(spawned.rare, LAYOUT_TIED_SAMPLE_MAX.rare),
-    super: Math.max(spawned.super, LAYOUT_TIED_SAMPLE_MAX.super),
-  }
+  return shortMission
+    ? { ...spawned, common: Math.max(spawned.common, LAYOUT_TIED_COMMON_MAX) }
+    : spawned
 }
 
 // wiki.gg/Sample Scanner: a 15% chance to receive twice the samples on every

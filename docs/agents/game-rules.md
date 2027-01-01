@@ -790,8 +790,8 @@ later rejoins starts empty. There is no gameplay cap. Other divers left behind b
 purses and tokens with their seats — legacy caches carry earned gear only. The game's own sample mix
 (commons dominate early, supers appear at diff 6) does the difficulty scaling.
 
-On a short mission the canisters also allow the layout-tied maxima (`LAYOUT_TIED_SAMPLE_MAX`,
-28 common / 10 rare), even at difficulties that spawn no rares.
+On a short mission the common canister also allows the layout-tied maximum
+(`LAYOUT_TIED_COMMON_MAX`, 28). Rare and super samples stay gated by difficulty.
 
 The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every
