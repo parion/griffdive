@@ -327,6 +327,45 @@ test('the host manages the Steam lobby from a dock bar', async ({ browser }) => 
   await contextB.close()
 })
 
+test('the hangar header pins the Steam lobby for the host and copies it for a squadmate', async ({ browser }) => {
+  const contextA = await browser.newContext(ownAddress)
+  const contextB = await browser.newContext({ ...ownAddress, permissions: ['clipboard-read', 'clipboard-write'] })
+  const page = await contextA.newPage()
+  const pageB = await contextB.newPage()
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Host an online dive' }).click()
+  await page.getByLabel('Your name').fill('Host')
+  await page.getByRole('button', { name: 'Start the dive' }).click()
+  await dismissWarbondIntro(page)
+
+  await pageB.goto(page.url())
+  await pageB.getByLabel('Your name').fill('Duo')
+  await pageB.getByRole('button', { name: 'Join the dive' }).click()
+  await expectJoinerLanded(pageB)
+  await expect(pageB.getByRole('heading', { name: 'Hellpod Bays' })).toBeVisible()
+  const copy = pageB.getByRole('button', { name: 'Copy Steam lobby link' })
+  await expect(copy).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Steam lobby settings' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Steam lobby' })
+  await expect(dialog.getByLabel('Steam lobby link')).toBeFocused()
+  await dialog.getByLabel('Steam lobby link').fill('steam://joinlobby/553850/42/7')
+  await dialog.getByRole('button', { name: 'Pin lobby' }).click()
+  await expect(dialog.getByRole('button', { name: 'Pinned' })).toBeDisabled()
+
+  await copy.click()
+  await expect.poll(() => pageB.evaluate(() => navigator.clipboard.readText()))
+    .toBe('steam://joinlobby/553850/42/7')
+
+  await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(dialog.getByLabel('Steam lobby link')).toHaveValue('')
+  await expect(copy).toHaveCount(0)
+
+  await contextA.close()
+  await contextB.close()
+})
+
 async function squadAtTheWheel(browser: Browser, viewport?: { width: number, height: number }) {
   const contextA = await browser.newContext({ ...ownAddress, ...(viewport ? { viewport } : {}) })
   const contextB = await browser.newContext(ownAddress)

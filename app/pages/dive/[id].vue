@@ -109,6 +109,7 @@ watch([phaseKey, debriefing, climbing], () => {
 const sessionMenuOpen = ref(false)
 const steamOpen = ref(false)
 const steamBarOpen = ref(false)
+const steamBox = useTemplateRef('steamBox')
 const kickTargetId = ref<string | null>(null)
 const kickTarget = computed(() =>
   state.value?.divers.find(diver => diver.id === kickTargetId.value) ?? null)
@@ -290,6 +291,7 @@ watch(
 watch(() => session.selfIsHost.value, (isHost) => {
   if (!isHost) {
     steamBarOpen.value = false
+    steamOpen.value = false
   }
 })
 
@@ -807,6 +809,9 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :take-host-reason="takeHostReason"
       :room-code="session.slotName.value"
       :last-error="session.lastError.value?.message ?? null"
+      :is-host="session.selfIsHost.value"
+      :steam="session.steam.value"
+      @open-steam="steamOpen = true"
       @start="launchCrusade"
       @set-tier-list="dispatch({ type: 'SET_TIER_LIST', tierList: $event })"
       @copy-invite="copyInvite"
@@ -1104,8 +1109,10 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       title="Steam lobby"
       description="Paste the join link from Helldivers 2 so the squad can meet in-game."
       size="sm"
+      @open-auto-focus="steamBox?.focusEmpty($event)"
     >
       <SteamLobbyBox
+        ref="steamBox"
         :steam="session.steam.value"
         @set-steam="session.setSteam"
       />

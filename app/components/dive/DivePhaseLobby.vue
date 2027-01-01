@@ -4,6 +4,7 @@ import { STARTING_KITS, VARIANTS } from '~~/shared/engine/progression'
 import { sameTierList } from '~~/shared/engine/tierList'
 import type { TierList } from '~~/shared/engine/tierList'
 import type { CrusadeMode, CrusadeSettings, CrusadeVariant, DiveState, MajorOrderSelection } from '~~/shared/engine/types'
+import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
 // The room's setup screen. It stands alone — no dive header or squad dock,
 // since there is no crusade to report on yet — on phone and desktop alike:
@@ -17,7 +18,11 @@ const props = withDefaults(defineProps<{
   takeHostReason?: 'away' | 'offline'
   roomCode: string
   lastError: string | null
+  isHost?: boolean
+  steam?: SteamLobbyInfo | null
 }>(), {
+  isHost: false,
+  steam: null,
   canTakeHost: false,
   takeHostReason: 'offline',
 })
@@ -26,6 +31,7 @@ const emit = defineEmits<{
   start: [settings: CrusadeSettings, majorOrder: MajorOrderSelection | null]
   setTierList: [tierList: TierList | null]
   copyInvite: []
+  openSteam: []
   openMenu: []
   transferHost: [playerId: string]
   takeHost: []
@@ -34,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const { ownedWarbonds } = useOwnedWarbonds()
+const copySteamLink = useCopySteamLink()
 const { openWarbonds } = useDrawers()
 const { picked: pickedTierList } = useTierLists()
 
@@ -49,6 +56,16 @@ const {
   pending: orderPending,
   refresh: refreshOrder,
 } = useFrontPlan()
+
+// The host edits the link; everyone else can only copy what is pinned.
+function pressSteam(): void {
+  if (props.isHost) {
+    emit('openSteam')
+  }
+  else if (props.steam) {
+    copySteamLink(props.steam.link)
+  }
+}
 
 const launched = ref(false)
 let launchTimer: ReturnType<typeof setTimeout> | undefined
@@ -215,6 +232,17 @@ function launch(): void {
           Hellpod Bays
         </h1>
       </div>
+      <button
+        v-if="isHost || steam"
+        class="bar-icon"
+        type="button"
+        :aria-label="isHost ? 'Steam lobby settings' : 'Copy Steam lobby link'"
+        :title="isHost ? 'Steam lobby' : 'Copy Steam lobby link'"
+        :aria-haspopup="isHost ? 'dialog' : undefined"
+        @click="pressSteam"
+      >
+        <Icon name="simple-icons:steam" />
+      </button>
       <button
         class="bar-room"
         type="button"
@@ -782,6 +810,7 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 @container hangar (max-width: 420px) {
   .bar { gap: 6px; padding-inline: 10px; }
   .bar-id .lbl { display: none; }
+  .bar-title { line-height: 1.05; white-space: normal; }
   .bar-room { padding: 0 8px; }
   .bar-room-code { font-size: 0.78rem; letter-spacing: 0.12em; }
   .bar-room svg { display: none; }
