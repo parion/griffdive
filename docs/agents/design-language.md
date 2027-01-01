@@ -161,7 +161,8 @@ merge with them.
   direct **Join Game** link to the pinned lobby instead, and no Steam control at all while the
   host hasn't pinned one. Steam lives on those two dock controls, never on an individual seat.
   The host on a phone (which has no squad bar) gets the dialog instead. The Hellpod Bays header
-  carries the same Steam control left of the room code: it opens that dialog for the host, copies
+  carries the same Steam control left of the room code: for the host it toggles that same bar,
+  docked above the launch bar (on a phone too), and for a squadmate it copies
   the pinned link for a squadmate, and is absent for a squadmate until a link is pinned. The bar and
   the dialog use the terminal's own surfaces, lines and `.btn`s — only the mark says Steam. `DiveMenu` holds
   tutorial/field manual, Bridge, pin/unpin, new session, leave and end. On a phone the same dock

@@ -348,18 +348,20 @@ test('the hangar header pins the Steam lobby for the host and copies it for a sq
   await expect(copy).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Steam lobby settings' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Steam lobby' })
-  await expect(dialog.getByLabel('Steam lobby link')).toBeFocused()
-  await dialog.getByLabel('Steam lobby link').fill('steam://joinlobby/553850/42/7')
-  await dialog.getByRole('button', { name: 'Pin lobby' }).click()
-  await expect(dialog.getByRole('button', { name: 'Pinned' })).toBeDisabled()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const bar = page.getByRole('region', { name: 'Steam Lobby' })
+  await expect(bar.getByLabel('Steam lobby link')).toBeFocused()
+  await bar.getByLabel('Steam lobby link').fill('steam://joinlobby/553850/42/7')
+  await bar.getByRole('button', { name: 'Pin lobby' }).click()
+  await expect(bar.getByRole('link', { name: /Join Lobby/ }))
+    .toHaveAttribute('href', 'steam://joinlobby/553850/42/7')
 
   await copy.click()
   await expect.poll(() => pageB.evaluate(() => navigator.clipboard.readText()))
     .toBe('steam://joinlobby/553850/42/7')
 
-  await dialog.getByRole('button', { name: 'Remove' }).click()
-  await expect(dialog.getByLabel('Steam lobby link')).toHaveValue('')
+  await bar.getByRole('button', { name: 'Remove' }).click()
+  await expect(bar).toBeHidden()
   await expect(copy).toHaveCount(0)
 
   await contextA.close()

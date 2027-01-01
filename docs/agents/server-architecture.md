@@ -535,8 +535,8 @@ Griffdive relays that link — the host pastes it, every seated diver clicks it 
   scans the pasted text for the Helldivers 2 pattern (app id `553850`) and returns the normalized
   link or `null`, so surrounding chat paste never fails and another game's link never lands. The
   server re-validates; a non-link is refused (`bad-action`) before it reaches storage.
-- **Presentation:** the host edits the link in the desktop dock's `SteamLobbyBar`, or in the
-  `SteamLobbyBox` dialog (phone dive, and the Hellpod Bays header on any screen). Squadmates get
+- **Presentation:** the host edits the link in `SteamLobbyBar` (desktop dive dock, and the Hellpod
+  Bays on any screen), or in the `SteamLobbyBox` dialog on a phone dive. Squadmates get
   **Join Game** on the squad dock and a copy control in the Hellpod Bays header. The Steam mark
   comes from Simple Icons (CC0).
 - **Undecorated by the engine:** no TTL weight, no reroll economy, no game-rule bearing. It rides

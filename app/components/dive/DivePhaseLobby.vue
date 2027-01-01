@@ -31,7 +31,7 @@ const emit = defineEmits<{
   start: [settings: CrusadeSettings, majorOrder: MajorOrderSelection | null]
   setTierList: [tierList: TierList | null]
   copyInvite: []
-  openSteam: []
+  setSteam: [link: string]
   openMenu: []
   transferHost: [playerId: string]
   takeHost: []
@@ -57,10 +57,18 @@ const {
   refresh: refreshOrder,
 } = useFrontPlan()
 
-// The host edits the link; everyone else can only copy what is pinned.
+// The host edits the link in the same bar the dive docks; everyone else can
+// only copy what is pinned.
+const steamBarOpen = ref(false)
+watch(() => props.isHost, (isHost) => {
+  if (!isHost) {
+    steamBarOpen.value = false
+  }
+})
+
 function pressSteam(): void {
   if (props.isHost) {
-    emit('openSteam')
+    steamBarOpen.value = !steamBarOpen.value
   }
   else if (props.steam) {
     copySteamLink(props.steam.link)
@@ -238,7 +246,8 @@ function launch(): void {
         type="button"
         :aria-label="isHost ? 'Steam lobby settings' : 'Copy Steam lobby link'"
         :title="isHost ? 'Steam lobby' : 'Copy Steam lobby link'"
-        :aria-haspopup="isHost ? 'dialog' : undefined"
+        :aria-expanded="isHost ? steamBarOpen : undefined"
+        :aria-controls="isHost && steamBarOpen ? 'steam-lobby-bar' : undefined"
         @click="pressSteam"
       >
         <Icon name="simple-icons:steam" />
@@ -467,39 +476,49 @@ function launch(): void {
       </div>
     </main>
 
-    <footer
-      class="launch"
-      aria-label="Launch"
-    >
-      <span
-        class="launch-notch"
-        aria-hidden="true"
-      />
-      <RiskSetup
-        v-if="canControl"
-        class="launch-risk"
-        :settings="settings"
-        compact
-      />
-      <div
-        v-else
-        class="launch-sum"
+    <div class="dock">
+      <Transition name="steam-bar">
+        <SteamLobbyBar
+          v-if="steamBarOpen && isHost"
+          :steam="steam"
+          @set-steam="emit('setSteam', $event)"
+          @close="steamBarOpen = false"
+        />
+      </Transition>
+      <footer
+        class="launch"
+        aria-label="Launch"
       >
-        <span class="lbl">Waiting on the host</span>
-        <span class="launch-line">{{ hostName }} launches the crusade</span>
-      </div>
-      <AppHoldButton
-        v-if="canControl"
-        class="launch-btn"
-        :class="{ 'cta-sweep': !launched }"
-        label="Launch crusade"
-        :hint="launched ? 'DROPPING' : 'HOLD TO LAUNCH'"
-        tone="gold"
-        :disabled="launched"
-        :aria-label="`Launch crusade: ${summary}. Press and hold.`"
-        @confirm="launch"
-      />
-    </footer>
+        <span
+          class="launch-notch"
+          aria-hidden="true"
+        />
+        <RiskSetup
+          v-if="canControl"
+          class="launch-risk"
+          :settings="settings"
+          compact
+        />
+        <div
+          v-else
+          class="launch-sum"
+        >
+          <span class="lbl">Waiting on the host</span>
+          <span class="launch-line">{{ hostName }} launches the crusade</span>
+        </div>
+        <AppHoldButton
+          v-if="canControl"
+          class="launch-btn"
+          :class="{ 'cta-sweep': !launched }"
+          label="Launch crusade"
+          :hint="launched ? 'DROPPING' : 'HOLD TO LAUNCH'"
+          tone="gold"
+          :disabled="launched"
+          :aria-label="`Launch crusade: ${summary}. Press and hold.`"
+          @confirm="launch"
+        />
+      </footer>
+    </div>
 
     <AppDialog
       v-model:open="manageOpen"
@@ -776,6 +795,19 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 .standby-cta svg { width: 18px; height: 18px; }
 
 /* Launch ------------------------------------------------------------------ */
+.dock { min-width: 0; }
+/* One gold notch per stack: the open bar's takes over from the launch bar's. */
+.dock:has(.steam-bar) .launch-notch { display: none; }
+.steam-bar-enter-active,
+.steam-bar-leave-active {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.steam-bar-enter-from,
+.steam-bar-leave-to { transform: translateY(8px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .steam-bar-enter-active,
+  .steam-bar-leave-active { transition: none; }
+}
 .launch {
   position: relative;
   display: flex;

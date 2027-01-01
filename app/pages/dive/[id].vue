@@ -291,7 +291,6 @@ watch(
 watch(() => session.selfIsHost.value, (isHost) => {
   if (!isHost) {
     steamBarOpen.value = false
-    steamOpen.value = false
   }
 })
 
@@ -811,7 +810,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :last-error="session.lastError.value?.message ?? null"
       :is-host="session.selfIsHost.value"
       :steam="session.steam.value"
-      @open-steam="steamOpen = true"
+      @set-steam="session.setSteam"
       @start="launchCrusade"
       @set-tier-list="dispatch({ type: 'SET_TIER_LIST', tierList: $event })"
       @copy-invite="copyInvite"
