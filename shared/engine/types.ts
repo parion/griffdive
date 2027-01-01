@@ -262,6 +262,9 @@ export interface DiveState {
   offerTeamRisk: number | null
   offerSeed: number | null
   lastReport: MissionReport | null
+  // A short mission already paid out this operation: one is all it allows.
+  // Absent reads as unused.
+  shortMissionSpent?: boolean
   // Bonus honors for the current mission's debrief: the host's contest seed
   // (spins are seeds) and the divers the host named. Honors can be shared — a
   // tie names every tied diver — so the winners are a list, renameable until

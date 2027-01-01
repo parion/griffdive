@@ -68,7 +68,7 @@ function settledReport(state: DiveState, filed: MissionReport): MissionReport {
           super: count(filed.samples.super),
         }
       : undefined,
-    shortMission: filed.shortMission === true ? true : undefined,
+    shortMission: filed.shortMission === true && !state.shortMissionSpent ? true : undefined,
   }
 }
 
@@ -857,6 +857,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         offerSeed: deriveSeed(state.wheel.seed, state.missionIndex),
         bonusSeed: honored.length > 0 ? state.bonusSeed : null,
         bonusWinnerIds: honored,
+        shortMissionSpent: state.lastReport?.shortMission ? true : state.shortMissionSpent,
         divers: state.divers.map(diver => ({
           ...diver,
           credits: diver.credits + haul,
@@ -908,6 +909,8 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
           missionInOperation: 1,
           rerollTokens: REROLL_TOKENS_PER_OPERATION
             + (state.majorOrder?.live ? MAJOR_ORDER_REROLL_BONUS : 0),
+          // Not reset by resetOperation: a failure restart can't buy a second.
+          shortMissionSpent: undefined,
           ...next,
           ...redealBargains(state, next.divers!, true),
           misfortuneHistory: [],

@@ -9,6 +9,8 @@ import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 const props = defineProps<{
   report: MissionReport
   difficulty: number
+  // This operation's one short mission has already paid out.
+  shortSpent?: boolean
   editable: boolean
   phone?: boolean
 }>()
@@ -54,7 +56,7 @@ const kinds = computed(() => {
       <SwitchRoot
         class="short"
         :model-value="short"
-        :disabled="!editable"
+        :disabled="!editable || shortSpent"
         @update:model-value="emit('edit', { ...report, shortMission: $event })"
       >
         <span
@@ -62,7 +64,7 @@ const kinds = computed(() => {
           aria-hidden="true"
         ><SwitchThumb class="thumb" /></span>
         <span class="short-name">Short mission</span>
-        <span class="short-note">{{ short ? 'Clock waived, samples boosted' : 'Blitz, Eradicate and the like' }}</span>
+        <span class="short-note">{{ shortSpent ? 'Already used this operation' : short ? 'Clock waived, samples boosted' : 'One per operation: Blitz, Eradicate and the like' }}</span>
       </SwitchRoot>
       <div class="counts">
         <DebriefSlider
@@ -138,6 +140,7 @@ const kinds = computed(() => {
   cursor: pointer;
 }
 .short:disabled { cursor: default; }
+.short:disabled .track { opacity: 0.4; }
 .track { flex: none; width: 34px; height: 18px; border: 1px solid var(--line-3); background: var(--panel); }
 .thumb { display: block; width: 12px; height: 12px; margin: 2px; background: var(--khaki); transition: transform var(--dur-fast) var(--ease-out); }
 .short[data-state='checked'] .track { border-color: var(--gold); background: var(--gold); }

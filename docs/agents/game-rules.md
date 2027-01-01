@@ -779,6 +779,9 @@ mission, off by default): time remaining is ignored and common samples are excha
 wiki.gg/Sample lists Evacuate High-Value Assets, Eradicate and Activate TCS+ as **layout tied**
 (sample counts don't follow difficulty), so those pay well early and modestly up high, by design.
 Blitz is not layout tied: it spawns the difficulty's normal mix with less time to collect it.
+**One per operation:** once a short mission has paid (`DiveState.shortMissionSpent`), the switch is locked and the engine drops the flag until the next
+operation. A failure restart doesn't give it back.
+
 The flag is honor-system; the app never draws or knows the mission type.
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a

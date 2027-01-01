@@ -557,6 +557,7 @@ export function forkCrusade(
       : null,
     offerSeed: typeof state.offerSeed === 'number' && Number.isFinite(state.offerSeed) ? state.offerSeed : null,
     lastReport: state.lastReport ?? null,
+    shortMissionSpent: state.shortMissionSpent === true ? true : undefined,
     bonusSeed: typeof state.bonusSeed === 'number' && Number.isFinite(state.bonusSeed) ? state.bonusSeed : null,
     bonusWinnerIds: stringArray(state.bonusWinnerIds),
     bargainSeed: typeof state.bargainSeed === 'number' && Number.isFinite(state.bargainSeed) ? state.bargainSeed : null,

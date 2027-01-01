@@ -391,7 +391,8 @@ saying what to do there, worded for whoever is reading (the host is told to matc
 squadmate that the host fills it in). The boxes never disappear; one with nothing to do says so.
 
 - **Mission report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
-  a **Short mission** switch (Reka `Switch`, the whole row; its note says what it does to the haul), then
+  a **Short mission** switch (Reka `Switch`, the whole row; its note says what it does to the haul, and it locks once this
+  operation's one short mission has paid), then
   four fixed tubes, one `DebriefSlider` (Reka `Slider`) each for the samples and the time left. Drag or
   tap along the tube, use the arrow keys, or type the count next to its icon (`DebriefField`). A sample
   tube is full at what the difficulty spawns (`sampleAvailability`), so a small drag is a small change;

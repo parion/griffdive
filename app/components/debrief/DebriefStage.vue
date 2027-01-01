@@ -100,6 +100,7 @@ function back(): void {
       <DebriefReport
         :report="view.lastReport ?? draft"
         :difficulty="state.difficulty"
+        :short-spent="state.shortMissionSpent"
         :editable="canControl"
         :phone="phone"
         @edit="edit"
