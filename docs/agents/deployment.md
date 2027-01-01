@@ -67,6 +67,19 @@ against production, pull it off the volume and pipe it in:
 fly ssh console --app griffdive -C 'cat /app/.data/feedback/inbox' | pnpm feedback:export -
 ```
 
+**Bot feed.** A bot reads the inbox over HTTPS instead of the volume. Turn it on once with a random
+secret (use a different one on staging, whose password gate also wants the `Authorization` header,
+so the feed is effectively production-only):
+
+```sh
+fly secrets set --app griffdive FEEDBACK_TOKEN="$(openssl rand -hex 32)"
+curl -H "Authorization: Bearer $FEEDBACK_TOKEN" 'https://griffdive.com/api/feedback?since=0'
+```
+
+`fly secrets set` restarts the machine, and Fly will not show the value again, so save it where the
+bot reads it. `fly secrets unset` closes the feed. Public board posts need no token:
+`https://feedback.griffdive.com/api/v1/posts?view=all`.
+
 The in-app sheet is the no-account path. The **public board** is a separate Fly app running
 [self-hosted Fider](../deploy/fider/README.md) (`griffdive-feedback`, region `ams`, its own Postgres
 and certificate). It is never contacted by the game app: the only coupling is the

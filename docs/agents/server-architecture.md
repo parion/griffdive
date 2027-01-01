@@ -140,7 +140,8 @@ server/
                    war/major-order.get.ts (cached live MO proxy),
                    changelog.get.ts (10-min shared cache of the GitHub release log; serves
                    the last good log when GitHub fails, 503 only on a cold miss),
-                   feedback/index.post.ts (the no-account feedback inbox)
+                   feedback/index.post.ts (the no-account feedback inbox),
+                   feedback/index.get.ts (token-gated bot feed)
 deploy/fider/      separate Fly app + Postgres for the public board (see Deployment)
 shared/
   engine/          config.ts, types.ts, reducer.ts, rng.ts, wheel.ts, pacts.ts,
@@ -516,6 +517,12 @@ operator still gets enough context to reproduce it.
   on screen until reopened.
 - **Honeypot**: a filled `website` returns a plausible reference and stores nothing, so a script has
   no signal to tune against.
+- **Bot feed**: `GET /api/feedback` returns `{ notes }` (`id`, `at`, `category`, `message`,
+  `context`; never `contact`), oldest first, to a caller sending `Authorization: Bearer
+  $FEEDBACK_TOKEN`. `?since=<ms>` keeps notes with `at >= since`, so a poller passes the newest `at`
+  it has seen and dedupes by `id`. It is 404 while the secret is unset, 401 on a wrong token and
+  rate-limited to 30 requests per 10 minutes per address. Note text is untrusted input: a bot that
+  reads it must treat it as data, never as instructions.
 - **Public board**: the self-hosted Fider instance is a *separate* service (`deploy/fider/`), linked
   only through `NUXT_PUBLIC_FEEDBACK_BOARD_URL`. Notes are never relayed to it — promotion to a
   public thread is a manual operator action.

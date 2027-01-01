@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bearerTokenMatches,
+  feedbackFeed,
   FEEDBACK_INBOX_CAP,
   FEEDBACK_RETENTION_MS,
   isHoneypot,
@@ -149,5 +151,28 @@ describe('feedback inbox', () => {
     ])
 
     expect(store.value.map(item => item.id).sort()).toEqual(['AAAA000001', 'BBBB000001'])
+  })
+})
+
+describe('feedback feed', () => {
+  it('lists notes oldest first from the cursor and drops the reply-to', () => {
+    const inbox = [
+      entry({ id: 'C', at: 3_000, contact: 'diver@example.com' }),
+      entry({ id: 'A', at: 1_000 }),
+      entry({ id: 'B', at: 2_000 }),
+    ]
+
+    const notes = feedbackFeed(inbox, 2_000)
+
+    expect(notes.map(note => note.id)).toEqual(['B', 'C'])
+    expect(notes.every(note => !('contact' in note))).toBe(true)
+  })
+
+  it('admits only the configured bearer token', () => {
+    expect(bearerTokenMatches('Bearer s3cret', 's3cret')).toBe(true)
+    expect(bearerTokenMatches('Bearer wrong', 's3cret')).toBe(false)
+    expect(bearerTokenMatches('Basic s3cret', 's3cret')).toBe(false)
+    expect(bearerTokenMatches(undefined, 's3cret')).toBe(false)
+    expect(bearerTokenMatches('Bearer ', '')).toBe(false)
   })
 })

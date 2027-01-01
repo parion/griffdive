@@ -20,7 +20,8 @@
   TTL pruning, metrics gauges/counters and session length (`metrics.spec.ts`). The feedback inbox
   (`feedback.spec.ts`) is tested at its seams: message/category normalization, control-character
   and length caps, the context allowlist (unknown paths and phases are dropped), honeypot
-  detection, reference formatting, retention/cap pruning and serialized concurrent writes. The
+  detection, reference formatting, retention/cap pruning, serialized concurrent writes, and the bot feed (cursor order, reply-to
+  omitted, bearer-token check). The
   staging password check (`staging-auth.spec.ts`) covers right, wrong, missing and unset credentials.
   (`@nuxt/test-utils` +
   Playwright browser flows land in Phase 3+.)

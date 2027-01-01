@@ -5,7 +5,7 @@ cookies, no analytics and no advertising. This page is a plain-language descript
 the code stores, where, for how long, and how to get rid of it. It is mirrored in the app at
 [`/privacy`](./app/pages/privacy.vue).
 
-_Last updated: 29 December 2026._
+_Last updated: 1 January 2027._
 
 ## What is stored
 
@@ -91,7 +91,8 @@ Nothing is archived or sold. A room that a squad leaves is simply left to age ou
   long the squad has been away). It carries no name, seat id or address.
 - A kick bar is private to the server. The removed browser (or a fresh browser on the same network)
   sees a refusal; other divers only see that the seat is gone.
-- Feedback notes are readable by the operators — that is what they are for. They never enter
+- Feedback notes are readable by the operators — that is what they are for — including through a
+  token-protected feed that an automated tool of theirs may poll. The feed leaves out your reply-to. They never enter
   metrics or logs, and only the category is counted.
 - Griffdive operators can reach the room state on the server (for example to debug or operate the
   service). No one reads it routinely.
