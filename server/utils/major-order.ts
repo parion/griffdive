@@ -139,9 +139,9 @@ function warPlanetIndex(planets: unknown): Map<number, WarPlanet> | null {
   return map.size > 0 ? map : null
 }
 
-// A planet is open for liberation when a warp link on the target itself comes
-// from a Super Earth world (the game exposes the attack route on the target,
-// not only on the source). A defense is playable even while the target is still
+// A planet is open for liberation when it shares a warp link with a Super Earth
+// world. The roster lists each link on one end only, in either direction, so
+// both the target's links and the links pointing at it count. A defense is playable even while the target is still
 // Human-held. Unknown roster data stays undefined so callers can keep the
 // unfiltered draw rather than silently drop the order.
 function planetAvailability(info: PlanetInfo, war: Map<number, WarPlanet> | null): boolean | undefined {
@@ -161,10 +161,11 @@ function planetAvailability(info: PlanetInfo, war: Map<number, WarPlanet> | null
   if (target.owner && FRIENDLY_OWNERS.has(target.owner)) {
     return false
   }
-  return target.waypoints.some((index) => {
-    const neighbour = war.get(index)
-    return Boolean(neighbour && !neighbour.disabled && neighbour.owner && FRIENDLY_OWNERS.has(neighbour.owner))
-  })
+  return [...war].some(([index, neighbour]) =>
+    !neighbour.disabled
+    && neighbour.owner !== null
+    && FRIENDLY_OWNERS.has(neighbour.owner)
+    && (target.waypoints.includes(index) || neighbour.waypoints.includes(info.index)))
 }
 
 function planetComplete(info: PlanetInfo): boolean {
