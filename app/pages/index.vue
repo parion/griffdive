@@ -15,6 +15,7 @@ import { storeSeat, storedDiverName, storedSeat } from '~/composables/useGameSoc
 const saves = useSaves()
 const sessions = useSessionSaves()
 const recentRooms = useRecentRooms()
+const forget = useForgetDive()
 const { push: pushToast } = useToasts()
 const { ownedWarbonds: myWarbonds, specialItemIds: mySpecialItems } = useOwnedWarbonds()
 const { picked: pickedTierList } = useTierLists()
@@ -222,8 +223,16 @@ function removeSlot(id: string): void {
   slotList.value = saves.listSaves()
 }
 
-function forgetDive(code: string): void {
+// An unreachable room may only be down, so dismissing its card keeps the
+// session save, which then stands on the record by itself.
+function dismissDive(code: string): void {
   recentRooms.forgetRoom(code)
+  onlineDives.value = onlineDives.value.filter(dive => dive.code !== code)
+}
+
+function forgetDive(code: string): void {
+  forget(code)
+  sessionList.value = sessions.listSessions()
   onlineDives.value = onlineDives.value.filter(dive => dive.code !== code)
 }
 
@@ -343,6 +352,7 @@ const facts = [
           @export-slot="saves.exportSave"
           @remove-slot="removeSlot"
           @forget="forgetDive"
+          @dismiss="dismissDive"
         />
         <BridgeWheel
           v-else-if="heroSide === 'wheel'"

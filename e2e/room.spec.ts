@@ -204,6 +204,14 @@ test('host kicks a stuck diver and the dive continues', async ({ browser }) => {
   await expect(pageB.getByRole('heading', { name: 'Removed from this dive' })).toBeVisible()
   await expect(pageB.getByText('You were removed from this dive by the host.')).toBeVisible()
 
+  // The removed diver can still take the dive off their own record.
+  const code = new URL(pageB.url()).pathname.split('/').pop()
+  await pageB.getByRole('button', { name: 'Forget this dive' }).click()
+  await pageB.getByRole('dialog', { name: `Forget dive ${code}?` })
+    .getByRole('button', { name: 'Forget dive' }).click()
+  await expect(pageB).toHaveURL(/\/$/)
+  await expect(pageB.locator('.record-card')).toHaveCount(0)
+
   // …and the dive no longer waits on them: the host locks pacts alone.
   await swearFirst(pageA)
   await pageA.getByRole('button', { name: /^Swear 1 pact/ }).click()

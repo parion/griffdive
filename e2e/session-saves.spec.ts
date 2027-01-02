@@ -88,3 +88,25 @@ test('a solo save hosts an online session from the home record', async ({ browse
   await context.close()
   await contextB.close()
 })
+
+test('a dive is forgotten from the home record', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Host an online dive' }).click()
+  await page.getByLabel('Your name').fill('Host')
+  await page.getByRole('button', { name: 'Start the dive' }).click()
+  await dismissWarbondIntro(page)
+  await page.getByRole('button', { name: 'Launch crusade' }).press('Enter')
+  await expect(page.getByRole('heading', { name: /Make the squad/ })).toBeVisible()
+  const code = new URL(page.url()).pathname.split('/').pop()
+
+  await page.goto('/')
+  await page.getByRole('button', { name: `Forget dive ${code}` }).click()
+  await page.getByRole('dialog', { name: `Forget dive ${code}?` })
+    .getByRole('button', { name: 'Forget dive' }).click()
+  await expect(page.locator('.record-card')).toHaveCount(0)
+
+  // Neither the room nor its session save comes back on the next visit.
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Solo drop' })).toBeVisible()
+  await expect(page.locator('.record-card')).toHaveCount(0)
+})

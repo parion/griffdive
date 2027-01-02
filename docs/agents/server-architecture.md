@@ -431,6 +431,12 @@ reducer.
   fake in-memory KV. The same single-machine constraint as live rooms applies (see Deployment);
   Redis remains the swap for horizontal scale.
 
+**Forgetting a dive** is browser-local: a live or idle room card, and the removed diver's screen,
+drop both the recent-room entry and this browser's session save after a confirmation
+(`useForgetDive`, `DiveForgetDialog`). The room, its pin, its bans and the stored seat id are left
+alone, so rejoining by code still works where it did before. An unreachable card's Forget drops only
+the recent-room entry.
+
 ### Personal session saves
 
 A crusade can take hours, and the exact same friend group will rarely all be back online at once —
