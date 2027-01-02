@@ -537,7 +537,7 @@ Griffdive relays that link — the host pastes it, every seated diver clicks it 
   server re-validates; a non-link is refused (`bad-action`) before it reaches storage.
 - **Presentation:** the host edits the link in `SteamLobbyBar` (desktop dive dock, and the Hellpod
   Bays on any screen), or in the `SteamLobbyBox` dialog on a phone dive. Squadmates get
-  **Join Game** on the squad dock and a copy control in the Hellpod Bays header. The Steam mark
+  **Join Game** on the squad dock and in the Hellpod Bays header. The Steam mark
   comes from Simple Icons (CC0).
 - **Undecorated by the engine:** no TTL weight, no reroll economy, no game-rule bearing. It rides
   `welcome`/`state` snapshots like `saved`.

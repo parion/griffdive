@@ -40,7 +40,6 @@ const emit = defineEmits<{
 }>()
 
 const { ownedWarbonds } = useOwnedWarbonds()
-const copySteamLink = useCopySteamLink()
 const { openWarbonds } = useDrawers()
 const { picked: pickedTierList } = useTierLists()
 
@@ -57,23 +56,14 @@ const {
   refresh: refreshOrder,
 } = useFrontPlan()
 
-// The host edits the link in the same bar the dive docks; everyone else can
-// only copy what is pinned.
+// The host edits the link in the same bar the dive docks, dropped under the
+// header beside its button; squadmates get a plain link into the lobby.
 const steamBarOpen = ref(false)
 watch(() => props.isHost, (isHost) => {
   if (!isHost) {
     steamBarOpen.value = false
   }
 })
-
-function pressSteam(): void {
-  if (props.isHost) {
-    steamBarOpen.value = !steamBarOpen.value
-  }
-  else if (props.steam) {
-    copySteamLink(props.steam.link)
-  }
-}
 
 const launched = ref(false)
 let launchTimer: ReturnType<typeof setTimeout> | undefined
@@ -223,60 +213,87 @@ function launch(): void {
     class="hangar"
     :class="{ launched }"
   >
-    <header class="bar">
-      <NuxtLink
-        to="/"
-        class="bar-back"
-        aria-label="Back to the Bridge"
-      >
-        <Icon
-          name="lucide:chevron-left"
-          size="18"
+    <div class="top">
+      <header class="bar">
+        <NuxtLink
+          to="/"
+          class="bar-back"
+          aria-label="Back to the Bridge"
+        >
+          <Icon
+            name="lucide:chevron-left"
+            size="18"
+          />
+        </NuxtLink>
+        <div class="bar-id">
+          <span class="lbl">Destroyer hangar</span>
+          <h1 class="disp bar-title">
+            Hellpod Bays
+          </h1>
+        </div>
+        <button
+          v-if="isHost"
+          class="bar-steam"
+          :class="{ open: steamBarOpen }"
+          type="button"
+          aria-label="Steam link settings"
+          title="Steam lobby"
+          :aria-expanded="steamBarOpen"
+          :aria-controls="steamBarOpen ? 'steam-lobby-bar' : undefined"
+          @click="steamBarOpen = !steamBarOpen"
+        >
+          <Icon name="simple-icons:steam" />
+          <span class="bar-steam-label">Steam link</span>
+        </button>
+        <a
+          v-else-if="steam"
+          class="bar-steam join cut-sm"
+          :href="steam.link"
+          rel="noopener"
+          aria-label="Join Game"
+          title="Join Game"
+        >
+          <Icon name="simple-icons:steam" />
+          <span class="bar-steam-label">Join Game</span>
+          <Icon
+            name="lucide:arrow-up-right"
+            class="bar-steam-arrow"
+          />
+        </a>
+        <button
+          class="bar-room"
+          type="button"
+          :aria-label="`Copy invite link, room ${roomCode}`"
+          @click="emit('copyInvite')"
+        >
+          <span class="bar-room-code">{{ roomCode }}</span>
+          <Icon
+            name="lucide:copy"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          class="bar-icon"
+          type="button"
+          aria-label="Session menu"
+          aria-haspopup="dialog"
+          @click="emit('openMenu')"
+        >
+          <Icon
+            name="lucide:ellipsis"
+            size="20"
+          />
+        </button>
+      </header>
+      <Transition name="steam-bar">
+        <SteamLobbyBar
+          v-if="steamBarOpen && isHost"
+          :steam="steam"
+          @set-steam="emit('setSteam', $event)"
+          @close="steamBarOpen = false"
         />
-      </NuxtLink>
-      <div class="bar-id">
-        <span class="lbl">Destroyer hangar</span>
-        <h1 class="disp bar-title">
-          Hellpod Bays
-        </h1>
-      </div>
-      <button
-        v-if="isHost || steam"
-        class="bar-icon"
-        type="button"
-        :aria-label="isHost ? 'Steam lobby settings' : 'Copy Steam lobby link'"
-        :title="isHost ? 'Steam lobby' : 'Copy Steam lobby link'"
-        :aria-expanded="isHost ? steamBarOpen : undefined"
-        :aria-controls="isHost && steamBarOpen ? 'steam-lobby-bar' : undefined"
-        @click="pressSteam"
-      >
-        <Icon name="simple-icons:steam" />
-      </button>
-      <button
-        class="bar-room"
-        type="button"
-        :aria-label="`Copy invite link, room ${roomCode}`"
-        @click="emit('copyInvite')"
-      >
-        <span class="bar-room-code">{{ roomCode }}</span>
-        <Icon
-          name="lucide:copy"
-          aria-hidden="true"
-        />
-      </button>
-      <button
-        class="bar-icon"
-        type="button"
-        aria-label="Session menu"
-        aria-haspopup="dialog"
-        @click="emit('openMenu')"
-      >
-        <Icon
-          name="lucide:ellipsis"
-          size="20"
-        />
-      </button>
-    </header>
+      </Transition>
+    </div>
 
     <main
       id="main-content"
@@ -476,49 +493,39 @@ function launch(): void {
       </div>
     </main>
 
-    <div class="dock">
-      <Transition name="steam-bar">
-        <SteamLobbyBar
-          v-if="steamBarOpen && isHost"
-          :steam="steam"
-          @set-steam="emit('setSteam', $event)"
-          @close="steamBarOpen = false"
-        />
-      </Transition>
-      <footer
-        class="launch"
-        aria-label="Launch"
+    <footer
+      class="launch"
+      aria-label="Launch"
+    >
+      <span
+        class="launch-notch"
+        aria-hidden="true"
+      />
+      <RiskSetup
+        v-if="canControl"
+        class="launch-risk"
+        :settings="settings"
+        compact
+      />
+      <div
+        v-else
+        class="launch-sum"
       >
-        <span
-          class="launch-notch"
-          aria-hidden="true"
-        />
-        <RiskSetup
-          v-if="canControl"
-          class="launch-risk"
-          :settings="settings"
-          compact
-        />
-        <div
-          v-else
-          class="launch-sum"
-        >
-          <span class="lbl">Waiting on the host</span>
-          <span class="launch-line">{{ hostName }} launches the crusade</span>
-        </div>
-        <AppHoldButton
-          v-if="canControl"
-          class="launch-btn"
-          :class="{ 'cta-sweep': !launched }"
-          label="Launch crusade"
-          :hint="launched ? 'DROPPING' : 'HOLD TO LAUNCH'"
-          tone="gold"
-          :disabled="launched"
-          :aria-label="`Launch crusade: ${summary}. Press and hold.`"
-          @confirm="launch"
-        />
-      </footer>
-    </div>
+        <span class="lbl">Waiting on the host</span>
+        <span class="launch-line">{{ hostName }} launches the crusade</span>
+      </div>
+      <AppHoldButton
+        v-if="canControl"
+        class="launch-btn"
+        :class="{ 'cta-sweep': !launched }"
+        label="Launch crusade"
+        :hint="launched ? 'DROPPING' : 'HOLD TO LAUNCH'"
+        tone="gold"
+        :disabled="launched"
+        :aria-label="`Launch crusade: ${summary}. Press and hold.`"
+        @confirm="launch"
+      />
+    </footer>
 
     <AppDialog
       v-model:open="manageOpen"
@@ -566,6 +573,7 @@ function launch(): void {
   border-bottom: 1px solid var(--line-2);
   background: var(--rail);
 }
+.bar-steam,
 .bar-back,
 .bar-icon,
 .bar-room {
@@ -584,9 +592,11 @@ function launch(): void {
   cursor: pointer;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
+.bar-steam:hover,
 .bar-back:hover,
 .bar-icon:hover,
 .bar-room:hover { border-color: var(--gold); color: var(--gold); }
+.bar-steam svg,
 .bar-icon svg,
 .bar-room svg { width: 18px; height: 18px; }
 .bar-id { display: grid; gap: 2px; min-width: 0; margin-right: auto; padding-left: 4px; }
@@ -601,6 +611,42 @@ function launch(): void {
   white-space: nowrap;
 }
 .bar-room-code { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.2em; color: var(--text); }
+
+.bar-steam { padding: 0 12px; text-decoration: none; }
+.bar-steam-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.bar-steam.open { border-color: var(--gold); color: var(--gold); }
+/* The squad dock's Join Game, at header height. */
+.bar-steam.join {
+  --steam-deep: #171a21;
+  gap: 8px;
+  border: 0;
+  background: linear-gradient(180deg, #67c1f5 0%, #417a9b 100%);
+  color: var(--steam-deep);
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+.bar-steam.join:hover { color: var(--steam-deep); filter: brightness(1.08); }
+.bar-steam .bar-steam-arrow { width: 14px; height: 14px; }
+
+/* The Steam bar hangs off the header, so its seam and notch face down. */
+.top { min-width: 0; }
+.top :deep(.steam-bar) { border-top: 0; border-bottom: 1px solid var(--line-2); }
+.top :deep(.steam-bar)::before { top: auto; bottom: -1px; }
+.steam-bar-enter-active,
+.steam-bar-leave-active {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.steam-bar-enter-from,
+.steam-bar-leave-to { transform: translateY(-8px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .steam-bar-enter-active,
+  .steam-bar-leave-active { transition: none; }
+}
 
 /* Body -------------------------------------------------------------------- */
 .body {
@@ -795,19 +841,6 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 .standby-cta svg { width: 18px; height: 18px; }
 
 /* Launch ------------------------------------------------------------------ */
-.dock { min-width: 0; }
-/* One gold notch per stack: the open bar's takes over from the launch bar's. */
-.dock:has(.steam-bar) .launch-notch { display: none; }
-.steam-bar-enter-active,
-.steam-bar-leave-active {
-  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
-}
-.steam-bar-enter-from,
-.steam-bar-leave-to { transform: translateY(8px); opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .steam-bar-enter-active,
-  .steam-bar-leave-active { transition: none; }
-}
 .launch {
   position: relative;
   display: flex;
@@ -846,6 +879,12 @@ button.bay.open:hover .tag-name { color: var(--gold); }
   .bar-room { padding: 0 8px; }
   .bar-room-code { font-size: 0.78rem; letter-spacing: 0.12em; }
   .bar-room svg { display: none; }
+  /* The words stay, under the mark, so the title keeps its room. */
+  .bar-steam { flex-direction: column; gap: 1px; padding: 0 4px; }
+  .bar-steam-label { width: min-content; font-size: 8px; letter-spacing: 0.08em; line-height: 1.05; text-align: center; }
+  .bar-steam svg { width: 14px; height: 14px; }
+  .bar-steam .bar-steam-arrow { display: none; }
+  .bar-title { font-size: clamp(0.8rem, 3.8cqi, 0.95rem); }
   .tag { padding: 6px 6px 8px; }
   .tag-bay { display: none; }
   .tag-name { font-size: 0.74rem; }

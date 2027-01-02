@@ -327,9 +327,9 @@ test('the host manages the Steam lobby from a dock bar', async ({ browser }) => 
   await contextB.close()
 })
 
-test('the hangar header pins the Steam lobby for the host and copies it for a squadmate', async ({ browser }) => {
+test('the hangar header pins the Steam lobby for the host and links a squadmate into it', async ({ browser }) => {
   const contextA = await browser.newContext(ownAddress)
-  const contextB = await browser.newContext({ ...ownAddress, permissions: ['clipboard-read', 'clipboard-write'] })
+  const contextB = await browser.newContext(ownAddress)
   const page = await contextA.newPage()
   const pageB = await contextB.newPage()
 
@@ -344,10 +344,10 @@ test('the hangar header pins the Steam lobby for the host and copies it for a sq
   await pageB.getByRole('button', { name: 'Join the dive' }).click()
   await expectJoinerLanded(pageB)
   await expect(pageB.getByRole('heading', { name: 'Hellpod Bays' })).toBeVisible()
-  const copy = pageB.getByRole('button', { name: 'Copy Steam lobby link' })
-  await expect(copy).toHaveCount(0)
+  const join = pageB.getByRole('link', { name: 'Join Game' })
+  await expect(join).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Steam lobby settings' }).click()
+  await page.getByRole('button', { name: 'Steam link settings' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const bar = page.getByRole('region', { name: 'Steam Lobby' })
   await expect(bar.getByLabel('Steam lobby link')).toBeFocused()
@@ -356,13 +356,11 @@ test('the hangar header pins the Steam lobby for the host and copies it for a sq
   await expect(bar.getByRole('link', { name: /Join Lobby/ }))
     .toHaveAttribute('href', 'steam://joinlobby/553850/42/7')
 
-  await copy.click()
-  await expect.poll(() => pageB.evaluate(() => navigator.clipboard.readText()))
-    .toBe('steam://joinlobby/553850/42/7')
+  await expect(join).toHaveAttribute('href', 'steam://joinlobby/553850/42/7')
 
   await bar.getByRole('button', { name: 'Remove' }).click()
   await expect(bar).toBeHidden()
-  await expect(copy).toHaveCount(0)
+  await expect(join).toHaveCount(0)
 
   await contextA.close()
   await contextB.close()
