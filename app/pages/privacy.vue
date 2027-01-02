@@ -61,6 +61,7 @@ const SECTIONS: Section[] = [
     h: 'Feedback',
     list: [
       'In the app, Send feedback writes the note to this server only. No account, no email required, no third-party request.',
+      'Operators can read notes through a token-protected feed that an automated tool of theirs may poll. The feed leaves out your reply-to.',
       'The public board at feedback.griffdive.com is a separate self-hosted service. Posting or voting there needs an emailed sign-in link or OAuth, and nothing from your dive is sent with you. Its emails are delivered by Resend, which sees the address and the message.',
       'Notes filed in the app are never published on the board.',
     ],

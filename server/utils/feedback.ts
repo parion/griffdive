@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import type { FeedbackCategory, FeedbackContext, FeedbackDraft } from '~~/shared/types/feedback'
 import { MAX_DIFFICULTY, MIN_DIFFICULTY } from '~~/shared/engine/config'
 import { DIVE_PHASES } from '~~/shared/engine/types'
@@ -148,6 +149,26 @@ export async function readInbox(kv: FeedbackKV, now = Date.now()): Promise<Feedb
     return []
   }
   return raw.filter(entry => isEntry(entry) && now - entry.at < FEEDBACK_RETENTION_MS)
+}
+
+// The reply-to is the one field that can identify a diver, so it never leaves
+// through the feed.
+export type FeedbackFeedNote = Omit<FeedbackEntry, 'contact'>
+
+export function feedbackFeed(inbox: FeedbackEntry[], since = 0): FeedbackFeedNote[] {
+  return inbox
+    .filter(entry => entry.at >= since)
+    .sort((a, b) => a.at - b.at)
+    .map(({ id, at, category, message, context }) => ({ id, at, category, message, context }))
+}
+
+// Hashing both sides keeps the comparison constant-time whatever their lengths.
+export function bearerTokenMatches(header: string | undefined, expected: string): boolean {
+  if (!expected || !header?.startsWith('Bearer ')) {
+    return false
+  }
+  const digest = (value: string) => createHash('sha256').update(value).digest()
+  return timingSafeEqual(digest(header.slice('Bearer '.length).trim()), digest(expected))
 }
 
 // Writes are serialized for the process: read-modify-write on one key would
