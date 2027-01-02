@@ -307,7 +307,7 @@ Canonical engine actions (the reducer union; keep names stable):
 
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
 `DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes,specialItemIds?}`
-`REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
+`REPORT_RESULT{outcome,stars,timePct?,samples?,shortMission?}` `SET_REPORT{stars,timePct?,samples?,shortMission?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
 `AWARD_BONUS{playerIds}` `CLAIM_CATCHUP_OPTION{playerId,optionId}` `CLAIM_CACHE{playerId,cacheOwnerId}`

@@ -703,7 +703,7 @@ export function createRoomMetrics(): RoomMetrics {
       samplesHaul.observe({ rarity: 'rare' }, report.samples.rare)
       samplesHaul.observe({ rarity: 'super' }, report.samples.super)
     }
-    if (typeof report.timePct === 'number') {
+    if (typeof report.timePct === 'number' && !report.shortMission) {
       reportTimePct.observe(report.timePct)
     }
     for (const diver of state.divers) {

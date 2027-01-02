@@ -36,6 +36,7 @@ import {
   penanceValorAt,
   seafSupportValorAt,
   VEHICLE_UNLOCK_DIFFICULTY,
+  SHORT_MISSIONS_PER_OPERATION,
 } from './config'
 import type { BonusStat } from './config'
 import {
@@ -1201,6 +1202,10 @@ export function canFailMisfortune(state: DiveState): boolean {
 // and seeds the offer, which is what closes it.
 export function debriefOpen(state: DiveState): boolean {
   return state.phase === 'rewards' && state.offerSeed === null
+}
+
+export function shortMissionAvailable(state: DiveState): boolean {
+  return (state.shortMissionsPaid ?? 0) < SHORT_MISSIONS_PER_OPERATION
 }
 
 // Rules only HD2's stats screen can prove. Unmarked means held.

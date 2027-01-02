@@ -391,6 +391,8 @@ saying what to do there, worded for whoever is reading (the host is told to matc
 squadmate that the host fills it in). The boxes never disappear; one with nothing to do says so.
 
 - **Mission report** (`DebriefReport`): bare stars with the credits they come to beside them, live, then
+  a **Short mission** switch (Reka `Switch`, the whole row; its note says what it does to the haul, and it locks once this
+  operation's two short missions have paid), then
   four fixed tubes, one `DebriefSlider` (Reka `Slider`) each for the samples and the time left. Drag or
   tap along the tube, use the arrow keys, or type the count next to its icon (`DebriefField`). A sample
   tube is full at what the difficulty spawns (`sampleAvailability`), so a small drag is a small change;
@@ -398,7 +400,8 @@ squadmate that the host fills it in). The boxes never disappear; one with nothin
   stays full beside the real number, focus or a tap at the top never lowers it, and the down key steps
   from the real number. A squadmate sees the same tubes without the handle. A sample the difficulty
   never spawns reads **None**, its tube dimmed. **Samples** is written once under the three sample
-  tubes and **Time remaining** under the clock; stacked on a phone, each label closes its own group.
+  tubes and **Time remaining** under the clock (on a short mission the clock tube reads a full 100%
+  with no handle, labelled **Clock waived**); stacked on a phone, each label closes its own group.
 - **Squad Honors** (`DebriefHonors`): the `HonorsReel` opens parked on its own title, "Squad Honors",
   then spins itself onto the stat for every diver at once. It must read as a spin: never park the band
   on a real stat before the draw, keep the passing rows at full contrast, and let the last few tick

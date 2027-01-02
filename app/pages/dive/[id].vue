@@ -405,8 +405,8 @@ function missionFailed(): void {
   dispatch({ type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
 }
 
-function setReport({ stars, timePct, samples }: MissionReport): void {
-  dispatch({ type: 'SET_REPORT', stars, timePct, samples })
+function setReport({ stars, timePct, samples, shortMission }: MissionReport): void {
+  dispatch({ type: 'SET_REPORT', stars, timePct, samples, shortMission })
 }
 
 function resumeMission(): void {

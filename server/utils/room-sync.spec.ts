@@ -4,7 +4,7 @@ import { createDiveState, reduce } from '~~/shared/engine/reducer'
 import { joinDiver } from '~~/shared/engine/room'
 import { createSaveDoc } from '~~/shared/engine/saves'
 import { forfeitOptionsFor, pactOfferFor } from '~~/shared/engine/selectors'
-import type { DiveState } from '~~/shared/engine/types'
+import type { DiveState, EngineAction } from '~~/shared/engine/types'
 import { AWAY_GRACE_MS, CRUSADE_TTL_MS, HOST_RECLAIM_WINDOW_MS, HOST_RECONNECT_GRACE_MS, InvalidSaveError, ROOM_TTL_MS, RoomLimitError, censusRooms, createPeerDirectory, createRoom, createRoomFromSave, drainPeers, enforceSaveCap, loadRoom, markAwayIfOffline, processAction, processClose, processHello, processSave, processSetSteam, processUnsave, reapSilentPeers, sweepRooms } from './room-sync'
 import type { PeerLike, RoomKV, StoredRoom } from './room-sync'
 import { PEER_SILENCE_MS } from './peer-presence'
@@ -271,7 +271,25 @@ describe('room-sync', () => {
 
     // Launch, spin, accept, and get both divers into the diving phase.
     await processAction(kv, peers, host, { action: { type: 'START_DIVE', settings: { variant: 'medium' } } })
-    await processAction(kv, peers, host, { action: { type: 'SPIN_WHEEL', seed: 42 } })
+    // Offers roll per random diver id and some hands can't be sworn whole, so
+    // find a spin that deals this joiner one that can.
+    const started = await lastSnapshot(joiner)
+    const dealsWholeHand = (seed: number): boolean => {
+      const actions: EngineAction[] = [
+        { type: 'SPIN_WHEEL', seed },
+        { type: 'ACCEPT_MISFORTUNE', accepted: true },
+        { type: 'ACCEPT_STRAIN', accepted: false },
+        { type: 'DEAL_PACTS' },
+      ]
+      const dealt = actions.reduce(reduce, started)
+      const pactIds = pactOfferFor(dealt, joinerId).map(pact => pact.id)
+      return pactIds.length >= 2 && reduce(dealt, { type: 'SET_PACTS', playerId: joinerId, pactIds }) !== dealt
+    }
+    let seed = 42
+    while (!dealsWholeHand(seed)) {
+      seed++
+    }
+    await processAction(kv, peers, host, { action: { type: 'SPIN_WHEEL', seed } })
     await processAction(kv, peers, host, { action: { type: 'ACCEPT_MISFORTUNE', accepted: true } })
     await processAction(kv, peers, host, { action: { type: 'ACCEPT_STRAIN', accepted: false } })
     await processAction(kv, peers, host, { action: { type: 'DEAL_PACTS' } })

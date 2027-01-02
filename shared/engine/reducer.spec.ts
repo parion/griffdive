@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL_ITEMS, ALL_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
 import type { FrontId } from '../data/fronts'
 import { PACTS } from '../data/pacts'
-import { BONUS_STATS, FRONT_ROLL_RISK, MAJOR_ORDER_REROLL_BONUS, MAJOR_ORDER_RISK, PENANCE_VALOR, REWARD_TOKEN_CAP, STRAIN_RISK, baseTierFor, directiveValorAt, maxStarsFor, armorPackPrice, seafSupportValorAt } from './config'
+import { BONUS_STATS, FRONT_ROLL_RISK, MAJOR_ORDER_REROLL_BONUS, MAJOR_ORDER_RISK, PENANCE_VALOR, REWARD_TOKEN_CAP, STRAIN_RISK, baseTierFor, directiveValorAt, maxStarsFor, armorPackPrice, seafSupportValorAt, missionsPerOperation } from './config'
 import { startingItemIds } from './progression'
 import { rollSupportKit } from './support'
 import { DIVERS_CHOICE_OPTION_ID, bargainKindOf, itemPrice, maxCeiling } from './rewards'
@@ -2715,6 +2715,30 @@ describe('the debrief', () => {
     const dealt = settleDebrief(state)
     expect(requireDiver(dealt).credits).toBe(10)
     expect(reduce(dealt, { type: 'SET_REPORT', stars: 1 })).toBe(dealt)
+  })
+
+  it('keeps the short-mission flag on the draft report and drops it when switched off', () => {
+    const report = { type: 'SET_REPORT', stars: 2, timePct: 0, samples: { common: 10, rare: 0, super: 0 } } as const
+    const short = reduce(reported([]), { ...report, shortMission: true })
+    expect(short.lastReport?.shortMission).toBe(true)
+    expect(reduce(short, { ...report, shortMission: true })).toBe(short)
+    expect(reduce(short, { ...report, shortMission: false }).lastReport?.shortMission).toBeUndefined()
+  })
+
+  it('allows two short mission per operation', () => {
+    const report = { type: 'SET_REPORT', stars: 2, samples: { common: 10, rare: 0, super: 0 }, shortMission: true } as const
+    const dealt = reduce(reduce(reported([]), report), { type: 'DEAL_REWARDS' })
+    expect(dealt.shortMissionsPaid).toBe(1)
+    expect(requireDiver(dealt).credits).toBe(20)
+    const second = reduce({ ...reported([]), shortMissionsPaid: 1 }, report)
+    expect(reduce(second, { type: 'DEAL_REWARDS' }).shortMissionsPaid).toBe(2)
+    const third = reduce({ ...reported([]), shortMissionsPaid: 2 }, report)
+    expect(third.lastReport?.shortMission).toBeUndefined()
+
+    const picked = reduce(dealt, { type: 'PICK_REWARD', playerId: 'p1', optionId: diverOptions(dealt, requireDiver(dealt))[0]!.optionId })
+    expect(reduce(picked, { type: 'ADVANCE' }).shortMissionsPaid).toBe(1)
+    const lastMission = { ...picked, missionInOperation: missionsPerOperation(picked.difficulty) }
+    expect(reduce(lastMission, { type: 'ADVANCE' }).shortMissionsPaid).toBeUndefined()
   })
 
   it('goes back to the field with nothing paid and no fresh contest', () => {
