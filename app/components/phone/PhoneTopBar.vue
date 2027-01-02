@@ -17,6 +17,7 @@ const emit = defineEmits<{
   openMenu: []
 }>()
 
+const { lit } = useRedeemedLamps()
 const diffName = computed(() => difficultyName(props.state.difficulty))
 const front = computed(() => props.state.frontId ? factionImageUrl(props.state.frontId) : null)
 const opLength = computed(() => missionsPerOperation(props.state.difficulty))
@@ -59,6 +60,7 @@ const opNumber = computed(() =>
       <span class="grow" />
       <button
         class="squad-btn"
+        :class="{ redeemed: lit.length > 0 }"
         type="button"
         @click="emit('openSquad')"
       >
@@ -117,6 +119,12 @@ const opNumber = computed(() =>
 .pips i.on { background: var(--gold); box-shadow: 0 0 4px rgba(255, 214, 66, 0.5); }
 .front { width: 18px; height: 18px; object-fit: contain; }
 .grow { flex: 1; }
+.squad-btn.redeemed {
+  background: var(--gold);
+  color: var(--on-gold);
+  box-shadow: 0 0 14px rgba(255, 214, 66, 0.65);
+}
+.squad-btn.redeemed .squad-lamp { background: var(--on-gold); box-shadow: none; }
 .squad-btn,
 .icon-btn {
   display: inline-flex;

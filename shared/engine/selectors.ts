@@ -22,6 +22,11 @@ import {
   OPTIONS_LOST_PER_FAILED_DIRECTIVE,
   FORFEIT_STREAM,
   OPTIONS_LOST_PER_FAILED_PACT,
+  REDEMPTION_CLASSIC_MAX_DIFFICULTY,
+  REDEMPTION_DIRECTIVES,
+  REDEMPTION_ESCALATION,
+  REDEMPTION_PACTS,
+  REDEMPTION_TARGET_MAX,
   SQUAD_SIZE_MAX,
   STRAIN_RISK,
   bargainStratagemSlotsFor,
@@ -53,7 +58,9 @@ import { STARTING_KITS, catchUpOpsBehind, startingItemIds } from './progression'
 import { itemPrice, maxCeiling, missionHaul, oddsToReach, optionsForDiver, optionsForStars, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
 import type { BargainSlot, RewardOption } from './rewards'
 import { deriveSeed, hashString, mulberry32 } from './rng'
-import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, MissionReport, RewardTier } from './types'
+import { CLASSIC_HERO_IDS, FOOT_HERO_IDS } from '../data/stratagemCodes'
+import type { HeroOptions } from './hero'
+import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, RedemptionState, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, MissionReport, RewardTier } from './types'
 import { isSpecialWarbondCode } from './warbonds'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
@@ -1378,4 +1385,55 @@ export function pactOfferFor(state: DiveState, diverId: string): Pact[] {
     squadSize(state),
     state.debug?.pactOffer ?? undefined,
   )
+}
+
+// Redemption ---------------------------------------------------------------
+
+export function redemptionOf(diver: DiverState): RedemptionState {
+  return diver.redemption ?? { earned: 0, run: null }
+}
+
+// The rules standing between a fallen diver and a reinforce: the accepted
+// directive, then the diver's own pacts. A rule already marked broken binds
+// nobody, so it offers no Redemption.
+export function reinforceBlockersFor(state: DiveState, diver: DiverState): string[] {
+  if (state.phase !== 'diving') {
+    return []
+  }
+  const directive = activeMisfortune(state)
+  const blockers: string[] = []
+  if (directive && REDEMPTION_DIRECTIVES.includes(directive.id) && !state.misfortuneFailed) {
+    blockers.push(directive.id)
+  }
+  for (const pactId of diver.pactIds) {
+    if (REDEMPTION_PACTS.includes(pactId) && !diver.failedPactIds.includes(pactId)) {
+      blockers.push(pactId)
+    }
+  }
+  return blockers
+}
+
+export function reinforceBlockedFor(state: DiveState, diver: DiverState): boolean {
+  return reinforceBlockersFor(state, diver).length > 0
+}
+
+// Reinforces earned by the squad this mission: one per cleared run, however
+// many divers it brought back.
+export function redemptionsEarned(state: DiveState): number {
+  return state.divers.reduce((sum, diver) => sum + redemptionOf(diver).earned, 0)
+}
+
+// The round a Redemption run must clear: the mission difficulty, one higher for
+// each redemption anyone in the squad already earned this mission, capped.
+export function redemptionTargetFor(state: DiveState): number {
+  return Math.min(state.difficulty + redemptionsEarned(state) * REDEMPTION_ESCALATION, REDEMPTION_TARGET_MAX)
+}
+
+// The arcade a Redemption run plays, shared by the screen and the server's
+// replay: the pool widens with the difficulty, which is fixed for the mission.
+export function redemptionHeroOptions(difficulty: number, targetRound: number): HeroOptions {
+  if (difficulty <= REDEMPTION_CLASSIC_MAX_DIFFICULTY) {
+    return { targetRound, pool: CLASSIC_HERO_IDS }
+  }
+  return difficulty < VEHICLE_UNLOCK_DIFFICULTY ? { targetRound, pool: FOOT_HERO_IDS } : { targetRound }
 }

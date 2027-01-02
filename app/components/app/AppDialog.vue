@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<{
   // Keeps the title for assistive tech but drops the header row, for content
   // that brings its own heading.
   hideTitle?: boolean
+  // Takes the whole viewport; the content owns its header and safe areas.
+  fullscreen?: boolean
   contentClass?: string
 }>(), {
   description: undefined,
@@ -21,6 +23,7 @@ const props = withDefaults(defineProps<{
   dismissible: true,
   showClose: true,
   hideTitle: false,
+  fullscreen: false,
   contentClass: undefined,
 })
 
@@ -60,6 +63,7 @@ function blockDismiss(event: Event): void {
             class="app-dialog cut"
             :class="[
               `app-dialog--${size}`,
+              fullscreen ? 'app-dialog--fullscreen' : null,
               contentClass,
             ]"
             :initial="{ opacity: 0, y: 24, scale: 0.97 }"
@@ -147,6 +151,25 @@ function blockDismiss(event: Event): void {
 .app-dialog--md { width: min(42rem, calc(100vw - 2rem)); }
 .app-dialog--lg { width: min(52rem, calc(100vw - 2rem)); }
 .app-dialog--xl { width: min(64rem, calc(100vw - 2rem)); }
+
+.app-dialog--fullscreen {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: none;
+  display: flex;
+  flex-direction: column;
+}
+.app-dialog--fullscreen .app-dialog-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
 
 .app-dialog-head {
   display: flex;

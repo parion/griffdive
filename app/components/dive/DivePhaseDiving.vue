@@ -6,8 +6,10 @@ import {
   activeStrain,
   currentMisfortune,
   pactRiskOf,
+  reinforceBlockersFor,
   teamRiskOf,
 } from '~~/shared/engine/selectors'
+import type { HeroTranscript } from '~~/shared/engine/hero'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const props = withDefaults(defineProps<{
@@ -30,6 +32,8 @@ const emit = defineEmits<{
   missionFailed: []
   fail: [playerId: string, pactId: string]
   failDirective: []
+  beginRedemption: [playerId: string]
+  submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
   takeHost: []
 }>()
 
@@ -40,6 +44,7 @@ const strain = computed(() => activeStrain(props.state))
 const strainImage = computed(() => (strain.value ? strainImageUrl(strain.value.id) : undefined))
 
 const directiveFailed = computed(() => props.state.misfortuneFailed)
+const blockers = computed(() => (props.self ? reinforceBlockersFor(props.state, props.self) : []))
 const confirmFail = ref(false)
 
 const lockedValor = computed(() =>
@@ -105,15 +110,24 @@ function toggleFail(): void {
               v-else-if="misfortune"
               class="gain"
             >Boosting everyone’s loot</span>
-            <button
-              v-if="canControl && misfortune && !directiveFailed"
-              class="mark"
-              :class="{ armed: confirmFail }"
-              type="button"
-              @click="toggleFail"
-            >
-              {{ confirmFail ? 'Confirm — void it?' : 'Mark broken' }}
-            </button>
+            <div class="dc-actions">
+              <RedemptionButton
+                v-if="self && misfortune && blockers.includes(misfortune.id)"
+                :state="state"
+                :self="self"
+                @begin="playerId => emit('beginRedemption', playerId)"
+                @submit="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
+              />
+              <button
+                v-if="canControl && misfortune && !directiveFailed"
+                class="mark"
+                :class="{ armed: confirmFail }"
+                type="button"
+                @click="toggleFail"
+              >
+                {{ confirmFail ? 'Confirm — void it?' : 'Mark broken' }}
+              </button>
+            </div>
           </div>
         </article>
 
@@ -139,6 +153,8 @@ function toggleFail(): void {
         :self-id="selfId"
         :is-host="isHost"
         @fail="(diverId, pactId) => emit('fail', diverId, pactId)"
+        @begin-redemption="playerId => emit('beginRedemption', playerId)"
+        @submit-redemption="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
       />
 
       <ValorRoll
@@ -282,6 +298,7 @@ function toggleFail(): void {
 }
 .gain { color: var(--muted); font-size: 12px; }
 .void { color: var(--red); font-size: 12px; }
+.dc-actions { display: flex; gap: 8px; margin-left: auto; }
 .mark {
   min-height: 44px;
   padding: 0 12px;

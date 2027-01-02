@@ -6,7 +6,7 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
-import { actingDiverIds, debriefOpen } from '~~/shared/engine/selectors'
+import { actingDiverIds, debriefOpen, redemptionOf } from '~~/shared/engine/selectors'
 import type { DiveState, DiverState } from '~~/shared/engine/types'
 import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
@@ -69,7 +69,10 @@ function statusOf(diver: DiverState): string {
     case 'strain':
     case 'deal': return diver.id === host.value ? 'Host · calling' : 'Listening'
     case 'pacts': return diver.pactsLocked ? 'Sworn ✓' : 'Swearing'
-    case 'diving': return 'In game'
+    case 'diving': {
+      const redemption = redemptionOf(diver)
+      return redemption.run ? `Redeeming · R${redemption.run.target}` : 'In game'
+    }
     case 'rewards':
       if (debriefOpen(props.state)) return diver.id === host.value ? 'Host · debriefing' : 'Ready'
       if (diver.rewardBanned) return 'Banned'
@@ -83,8 +86,12 @@ function statusOf(diver: DiverState): string {
   }
 }
 
+const { lit } = useRedeemedLamps()
+
 function lampClass(diver: DiverState): string {
   if (diver.away) return 'dim'
+  if (lit.value.includes(diver.id)) return 'gold pulse'
+  if (props.state.phase === 'diving' && redemptionOf(diver).run) return 'gold pulse'
   return acting.value.has(diver.id) ? 'gold pulse' : 'teal'
 }
 
@@ -132,7 +139,7 @@ function kick(diverId: string): void {
         v-for="diver in state.divers"
         :key="diver.id"
         class="seat"
-        :class="{ self: isSelf(diver), away: diver.away }"
+        :class="{ self: isSelf(diver), away: diver.away, redeemed: lit.includes(diver.id) }"
       >
         <span
           class="lamp"
@@ -335,6 +342,10 @@ function kick(diverId: string): void {
 }
 .seat.self { box-shadow: inset 0 0 0 1px var(--line-4); }
 .seat.away { opacity: 0.55; }
+.seat.redeemed {
+  background: color-mix(in srgb, var(--gold) 20%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px rgba(255, 214, 66, 0.55);
+}
 .seat-copy { display: flex; flex-direction: column; gap: 1px; flex: 1; line-height: 1.2; min-width: 0; }
 .seat-copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-copy b { font-size: 14px; font-weight: 700; color: var(--text); }

@@ -659,3 +659,47 @@ export const STRAIN_MIN_DIFFICULTY: Readonly<Record<string, number>> = {
   appropriators: 3,
   voteSnatchers: 5,
 }
+
+// The stratagem arcade (Redemption and Drill), modelled on the ship's Stratagem
+// Hero cabinet: round r deals min(base + r − 1, max) codes against a countdown
+// that shortens each round, loses time on a wrong arrow and refills a little per
+// finished code. All times are integer ms.
+export const HERO_BASE_CODES = 6
+export const HERO_MAX_CODES = 16
+// The full bar: timed on the ship's cabinet at 10 s, 9.5 s and 9 s for rounds
+// 1–3, and carried on at the same step down to the floor.
+export const HERO_ROUND_MS = 10_000
+export const HERO_ROUND_MS_STEP = 500
+export const HERO_ROUND_MS_MIN = 5_000
+// Taken off the bar by each wrong arrow. Harsher than the ship's cabinet, on
+// purpose: Redemption was too easy to win.
+export const HERO_ERROR_PENALTY_MS = 500
+// Time refilled per arrow of a finished code, so a long code buys back the time
+// it took. The bar never overfills past the round's full time.
+export const HERO_ARROW_BONUS_MS = 250
+export const HERO_INTERMISSION_MS = 2_000
+export const HERO_ROUND_STREAM = 8
+export const HERO_ARROW_POINTS = 5
+export const HERO_ROUND_BONUS_BASE = 75
+export const HERO_ROUND_BONUS_STEP = 25
+// Points per full 100 ms left on the bar when a round clears.
+export const HERO_TIME_POINTS_PER_100MS = 1
+export const HERO_PERFECT_BONUS = 100
+// Sanity bounds on a submitted run. They stop trivial fakes, not a determined
+// cheat: like REPORT_RESULT, a run is honor-system but replayable.
+export const HERO_MAX_INPUTS = 4_000
+export const HERO_MAX_GAP_MS = 60_000
+export const HERO_MIN_MEDIAN_GAP_MS = 50
+
+// Redemption: the rules that keep a fallen diver down, and the round a run must
+// clear to lift them. The target is the mission difficulty, plus one per
+// redemption the squad already earned this mission, never past the cap.
+export const REDEMPTION_PACTS: readonly string[] = ['deadWeight']
+export const REDEMPTION_DIRECTIVES: readonly string[] = ['noReserves']
+export const REDEMPTION_ESCALATION = 1
+export const REDEMPTION_TARGET_MAX = 10
+// Up to this difficulty a run deals only what the ship's own cabinet does.
+// Vehicles join at VEHICLE_UNLOCK_DIFFICULTY, with the rest of the game.
+export const REDEMPTION_CLASSIC_MAX_DIFFICULTY = 5
+// Sanity bound on a carried-over count of redemptions earned.
+export const REDEMPTION_EARNED_MAX = 20

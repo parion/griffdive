@@ -94,6 +94,15 @@
   dive phase (`expectShopShut`: the grille, the reason where the button goes, nothing to press; the loot → bank → Brasch's
   Bargains → next mission path, and the closed run's sign), plus pick-then-buy, pinning, the sheet's bounds, Armor Pack escalation/reveal bounds
   and the compact recap.
+  The stratagem arcade is played for real: `e2e/arcade.ts` reads `data-code` off the board and
+  types each arrow at a human pace (the replay refuses a machine-fast median gap).
+  `drill.spec.ts` clears a round, keeps a personal best across a reload, restarts a code on a wrong
+  arrow, checks sound stays silent until switched on, and drives the touch d-pad on a phone; `redemption.spec.ts` pins Martyrdom onto a solo save
+  (the wheel is random), closes and reopens the cabinet, clears round 3 and sees the next target climb
+  to 4; a second test lets the timer run out and goes again. The engine side —
+  round derivation, split-invariant timing, expiry at the edge, replay refusals and the
+  `hero-rounds` golden — lives in `shared/engine/hero.spec.ts` and `redemption.spec.ts`, and the
+  target-or-host rule in `room-sync.spec.ts`.
   Room creation is
   rate-limited per address (10/min in production) and the whole suite shares one address, as are WebSocket joins (20/min), so the e2e server runs with `ROOM_CREATE_LIMIT=200` and
   `ROOM_JOIN_LIMIT=400` (`playwright.config.ts`) — a capped join looks like a page stuck on

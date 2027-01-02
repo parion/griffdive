@@ -2,6 +2,8 @@
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'
 import { conditionRiskAt } from '~~/shared/engine/config'
 import { pactById, pactName } from '~~/shared/data/pacts'
+import type { HeroTranscript } from '~~/shared/engine/hero'
+import { reinforceBlockersFor } from '~~/shared/engine/selectors'
 import type { DiveState } from '~~/shared/engine/types'
 
 // The field's "Pacts sworn" ledger, shared by the desktop and phone screens.
@@ -13,7 +15,16 @@ const props = defineProps<{
   isHost: boolean
 }>()
 
-const emit = defineEmits<{ fail: [playerId: string, pactId: string] }>()
+const emit = defineEmits<{
+  fail: [playerId: string, pactId: string]
+  beginRedemption: [playerId: string]
+  submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
+}>()
+
+const self = computed(() => props.state.divers.find(diver => diver.id === props.selfId) ?? null)
+// Your Dead Weight row carries "I'm down", unless the squad directive (listed
+// first, with its own button) already holds you down.
+const downPactId = computed(() => (self.value ? reinforceBlockersFor(props.state, self.value)[0] : undefined))
 
 const pactsByDiver = computed(() =>
   props.state.divers.map(diver => ({
@@ -105,20 +116,29 @@ function markPact(diverId: string, pactId: string): void {
               />
             </AccordionTrigger>
           </AccordionHeader>
-          <span
-            v-if="pact.failed"
-            class="pact-void"
-          >Broken</span>
-          <button
-            v-else-if="canMark(diver.id)"
-            class="mark-pact"
-            :class="{ armed: armedPact === pact.key, own: diver.id === selfId }"
-            type="button"
-            @click="markPact(diver.id, pact.id)"
-          >
-            {{ armedPact === pact.key ? 'Confirm?' : 'Mark broken' }}
-          </button>
-          <span v-else />
+          <div class="row-actions">
+            <RedemptionButton
+              v-if="self && diver.id === selfId && pact.id === downPactId"
+              :state="state"
+              :self="self"
+              @begin="playerId => emit('beginRedemption', playerId)"
+              @submit="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
+            />
+            <span
+              v-if="pact.failed"
+              class="pact-void"
+            >Broken</span>
+            <button
+              v-else-if="canMark(diver.id)"
+              class="mark-pact"
+              :class="{ armed: armedPact === pact.key, own: diver.id === selfId }"
+              type="button"
+              @click="markPact(diver.id, pact.id)"
+            >
+              {{ armedPact === pact.key ? 'Confirm?' : 'Mark broken' }}
+            </button>
+            <span v-else />
+          </div>
           <AccordionContent class="body">
             <div class="body-inner">
               <p class="vow">
@@ -214,6 +234,8 @@ function markPact(diverId: string, pactId: string): void {
 .row.failed .pact-name { color: var(--muted); text-decoration: line-through; }
 .row.failed :deep(.pips) { opacity: 0.4; }
 .pact-void { color: var(--red); font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
 .mark-pact {
   min-height: 44px;

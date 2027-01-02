@@ -78,6 +78,7 @@ app/
                    (WarbondBrowser, WarbondDrawer), item/ (ItemCard,
                    ItemTierBadge), icon/ (Icon* glyphs),
                    app/ (themed Reka primitives and app chrome: AppDialog — the modal shell,
+                   `size` or `fullscreen` (the Redemption cabinet),
                    AppDrawer — the
                    slide-over shell (right or bottom, optional `#head`/`#foot`) that keeps the dive mounted,
                    AppTooltip, AppToastStack, AppHoldButton — press-and-hold confirm (early releases shake and nudge; keyboard/AT confirm directly),
@@ -307,6 +308,7 @@ Canonical engine actions (the reducer union; keep names stable):
 
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
 `DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes,specialItemIds?}`
+`BEGIN_REDEMPTION{playerId,seed}` `SUBMIT_REDEMPTION{playerId,seed,transcript}`
 `REPORT_RESULT{outcome,stars,timePct?,samples?,shortMission?}` `SET_REPORT{stars,timePct?,samples?,shortMission?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
@@ -325,6 +327,7 @@ new session; an achieved crusade stays complete until endless mode. Saved dives 
 diver, `unsave-dive` is host-only; the Steam lobby link is likewise outside the union and
 host-only (`set-steam`, blank clears).
 `FAIL_PACT` is sent by the target diver or the host (server refuses everyone else; the debrief lets the host mark any diver's stats pact);
+`BEGIN_REDEMPTION` and `SUBMIT_REDEMPTION` follow the same target-or-host rule (a diver without a device runs Redemption on the host's screen). The reducer replays the submitted transcript, so the server verifies a run with no extra code, and the logged copy carries `transcript: null`;
 `FAIL_MISFORTUNE` is host-only, since the directive binds the whole squad.
 `TRANSFER_HOST` has one server-authorized exception: a present seated diver may send it for
 themselves when the current host is `away` or has no live socket (`isOnline` against the peer

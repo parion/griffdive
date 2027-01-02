@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DiveSessionStatus } from '~/composables/useDiveSession'
 import { debriefOpen, operationCleared } from '~~/shared/engine/selectors'
+import type { HeroTranscript } from '~~/shared/engine/hero'
 import type { DiverState, DiveState, MissionReport } from '~~/shared/engine/types'
 import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
@@ -44,6 +45,8 @@ const emit = defineEmits<{
   resumeMission: []
   failPact: [playerId: string, pactId: string, undo?: boolean]
   failDirective: [undo?: boolean]
+  beginRedemption: [playerId: string]
+  submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
   pick: [optionId: string, choiceItemId?: string]
   rerollRewards: []
   spinBonus: []
@@ -161,6 +164,8 @@ const climbing = computed(() => operationCleared(props.state))
           @mission-failed="emit('missionFailed')"
           @fail="(playerId, pactId) => emit('failPact', playerId, pactId)"
           @fail-directive="emit('failDirective')"
+          @begin-redemption="emit('beginRedemption', $event)"
+          @submit-redemption="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
           @take-host="emit('takeHost')"
         />
 

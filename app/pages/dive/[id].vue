@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useIntervalFn, useMediaQuery } from '@vueuse/core'
+import type { HeroTranscript } from '~~/shared/engine/hero'
 import { createSaveDoc } from '~~/shared/engine/saves'
 import { maxStarsFor } from '~~/shared/engine/config'
-import { debriefOpen, diverOptions, majorOrderFronts, operationCleared, promotionPending, squadInventories } from '~~/shared/engine/selectors'
+import { debriefOpen, diverOptions, majorOrderFronts, operationCleared, promotionPending, squadInventories, redemptionOf } from '~~/shared/engine/selectors'
 import { VARIANTS } from '~~/shared/engine/progression'
 import { deriveFront, deriveMisfortune, deriveStrain } from '~~/shared/engine/wheel'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from '~~/shared/engine/types'
@@ -298,6 +299,33 @@ watch(
   },
 )
 
+// A Redemption is only useful if whoever holds the reinforce hears about it:
+// light every seat it calls back (whoever cleared it, and squadmates with a run
+// open), and announce it.
+const { light } = useRedeemedLamps()
+watch(
+  () => (state.value?.divers ?? []).map((diver) => {
+    const { earned, run } = redemptionOf(diver)
+    return { id: diver.id, earned, running: !!run }
+  }),
+  (now, before) => {
+    const previous = new Map((before ?? []).map(entry => [entry.id, entry]))
+    const winners = now.filter(entry => entry.earned > (previous.get(entry.id)?.earned ?? entry.earned))
+    if (!winners.length) {
+      return
+    }
+    const joined = now.filter(entry => !entry.running && previous.get(entry.id)?.running && !winners.includes(entry))
+    const back = [...winners, ...joined].map(entry => entry.id)
+    back.forEach(light)
+    if (joined.some(entry => entry.id === selfId.value)) {
+      pushToast(`${diverName(winners[0]!.id)} cleared it: you're redeemed.`)
+    }
+    else if (!winners.some(entry => entry.id === selfId.value)) {
+      pushToast(`Reinforce authorized: call ${back.map(diverName).join(' and ')} in.`)
+    }
+  },
+)
+
 // The Steam editor is the host's dock, so the crown moving away closes it.
 watch(() => session.selfIsHost.value, (isHost) => {
   if (!isHost) {
@@ -389,6 +417,16 @@ function failPact(playerId: string, pactId: string, undo = false): void {
   dispatch(undo
     ? { type: 'FAIL_PACT', playerId, pactId, undo }
     : { type: 'FAIL_PACT', playerId, pactId })
+}
+
+// Redemption: a fresh seed commits each run before a code is shown; the
+// reducer replays the submitted run against it.
+function beginRedemption(playerId: string): void {
+  dispatch({ type: 'BEGIN_REDEMPTION', playerId, seed: session.newSeed() })
+}
+
+function submitRedemption(playerId: string, seed: number, transcript: HeroTranscript): void {
+  dispatch({ type: 'SUBMIT_REDEMPTION', playerId, seed, transcript })
 }
 
 function dealRewards(): void {
@@ -878,6 +916,8 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @resume-mission="resumeMission"
       @fail-pact="failPact"
       @fail-directive="failDirective"
+      @begin-redemption="beginRedemption"
+      @submit-redemption="submitRedemption"
       @deal-rewards="dealRewards"
       @pick="pick"
       @reroll-rewards="rerollRewards"
@@ -995,6 +1035,8 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
             @mission-failed="missionFailed"
             @fail="failPact"
             @fail-directive="failDirective"
+            @begin-redemption="beginRedemption"
+            @submit-redemption="submitRedemption"
             @take-host="takeHost"
           />
 

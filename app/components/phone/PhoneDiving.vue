@@ -3,7 +3,9 @@ import {
   activeMisfortune,
   activeStrain,
   currentMisfortune,
+  reinforceBlockersFor,
 } from '~~/shared/engine/selectors'
+import type { HeroTranscript } from '~~/shared/engine/hero'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const props = withDefaults(defineProps<{
@@ -26,6 +28,8 @@ const emit = defineEmits<{
   missionFailed: []
   fail: [playerId: string, pactId: string]
   failDirective: []
+  beginRedemption: [playerId: string]
+  submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
   takeHost: []
 }>()
 
@@ -34,6 +38,7 @@ const directiveSkipped = computed(() =>
   Boolean(currentMisfortune(props.state) && !props.state.misfortuneAccepted))
 const strain = computed(() => activeStrain(props.state))
 const directiveFailed = computed(() => props.state.misfortuneFailed)
+const blockers = computed(() => (props.self ? reinforceBlockersFor(props.state, props.self) : []))
 const confirmFail = ref(false)
 
 const ownPacts = computed(() =>
@@ -109,15 +114,24 @@ function toggleFail(): void {
       <div class="dc-foot">
         <span v-if="directiveFailed">Broken · everyone loses a loot option</span>
         <span v-else-if="misfortune">Boosting everyone’s loot</span>
-        <button
-          v-if="canControl && misfortune && !directiveFailed"
-          class="mark"
-          :class="{ armed: confirmFail }"
-          type="button"
-          @click="toggleFail"
-        >
-          {{ confirmFail ? 'Confirm?' : 'Mark broken' }}
-        </button>
+        <div class="dc-actions">
+          <RedemptionButton
+            v-if="self && misfortune && blockers.includes(misfortune.id)"
+            :state="state"
+            :self="self"
+            @begin="playerId => emit('beginRedemption', playerId)"
+            @submit="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
+          />
+          <button
+            v-if="canControl && misfortune && !directiveFailed"
+            class="mark"
+            :class="{ armed: confirmFail }"
+            type="button"
+            @click="toggleFail"
+          >
+            {{ confirmFail ? 'Confirm?' : 'Mark broken' }}
+          </button>
+        </div>
       </div>
     </article>
 
@@ -135,6 +149,8 @@ function toggleFail(): void {
       :self-id="selfId"
       :is-host="isHost"
       @fail="(diverId, pactId) => emit('fail', diverId, pactId)"
+      @begin-redemption="playerId => emit('beginRedemption', playerId)"
+      @submit-redemption="(playerId, seed, transcript) => emit('submitRedemption', playerId, seed, transcript)"
     />
 
     <PhoneActionBar v-if="canControl">
@@ -242,6 +258,7 @@ function toggleFail(): void {
 .dc-rule { margin: 0; color: var(--khaki); font-size: var(--fs-body); line-height: 1.4; }
 .dc-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -250,6 +267,7 @@ function toggleFail(): void {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+.dc-actions { display: flex; gap: 8px; margin-left: auto; }
 .mark {
   min-width: 44px;
   min-height: 44px;

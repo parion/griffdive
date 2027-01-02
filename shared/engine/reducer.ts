@@ -1,5 +1,6 @@
 import { DEFAULT_OWNED_WARBOND_CODES } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
+import { heroReplay } from './hero'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, BARGAIN_PIN_COST, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
 import { applyDebug } from './debug'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
@@ -7,7 +8,7 @@ import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, haulFor, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, haulFor, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
 import { bargainKindOf, itemPrice, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -137,6 +138,7 @@ function resetDivers(state: DiveState): DiverState[] {
     rewardRerollSeed: null,
     rewardBanned: false,
     draftExcludedIds: null,
+    redemption: undefined,
   }))
 }
 
@@ -566,6 +568,52 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         return state
       }
       return commit(state, { misfortuneFailed: true }, action)
+    }
+
+    case 'BEGIN_REDEMPTION': {
+      // Opening a run commits its seed, so the attempt is on record before the
+      // diver sees a code. A new run replaces an open one: retries are free.
+      const diver = state.divers.find(candidate => candidate.id === action.playerId)
+      if (!diver || !Number.isInteger(action.seed) || !reinforceBlockedFor(state, diver)) {
+        return state
+      }
+      const current = redemptionOf(diver)
+      const run = {
+        seed: action.seed >>> 0,
+        target: redemptionTargetFor(state),
+        tries: (current.run?.tries ?? 0) + 1,
+      }
+      const divers = state.divers.map(candidate =>
+        candidate.id === diver.id ? { ...candidate, redemption: { ...current, run } } : candidate)
+      return commit(state, { divers, seedHistory: [...state.seedHistory, run.seed] }, { ...action, seed: run.seed })
+    }
+
+    case 'SUBMIT_REDEMPTION': {
+      // The server replays the run through the same arcade rules the client
+      // played; only a clear of the committed target counts. Redemption is
+      // free: pacts, the directive, Valor and options are untouched.
+      const diver = state.divers.find(candidate => candidate.id === action.playerId)
+      const current = diver ? redemptionOf(diver) : null
+      const run = current?.run
+      if (!diver || !current || !run || state.phase !== 'diving' || run.seed !== action.seed || !action.transcript) {
+        return state
+      }
+      const replay = heroReplay(run.seed, redemptionHeroOptions(state.difficulty, run.target), action.transcript)
+      if (!replay.ok || replay.run?.status !== 'cleared') {
+        return state
+      }
+      // A reinforce calls in every diver who is down, so one clear closes the
+      // squadmates' open runs too. It counts once, for whoever cleared it.
+      const divers = state.divers.map((candidate) => {
+        if (candidate.id === diver.id) {
+          return { ...candidate, redemption: { earned: current.earned + 1, run: null } }
+        }
+        const other = redemptionOf(candidate)
+        return other.run ? { ...candidate, redemption: { ...other, run: null } } : candidate
+      })
+      // The transcript is verified, not kept: the seed already fixes the run,
+      // and the log rides every save.
+      return commit(state, { divers }, { ...action, transcript: null })
     }
 
     case 'SET_WARBONDS': {

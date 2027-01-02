@@ -1,4 +1,5 @@
 import type { FrontId } from '../data/fronts'
+import type { HeroTranscript } from './hero'
 import type { TierList } from './tierList'
 
 export type BargainSlotKind = 'primary' | 'secondary' | 'throwable' | 'armorPassive' | 'stratagem'
@@ -110,9 +111,21 @@ export interface DiverState {
   // never waits on them: pact lock-in, reward picks and squad size count only
   // divers who are present. Cleared the moment they reconnect.
   away: boolean
+  // Redemption: a diver down under a no-reinforce rule earns their reinforce
+  // back by clearing an arcade run (see shared/engine/hero.ts). Absent = none
+  // earned and no run open. Reset with the pacts every mission.
+  redemption?: RedemptionState
   // A stand-in seated by the debug console (debug.ts): no browser sits behind
   // it, so it never counts as offline and never takes host. Absent on people.
   bot?: true
+}
+
+export interface RedemptionState {
+  // Redemptions earned this mission; each raises the next run's target.
+  earned: number
+  // The open run: its committed seed, the round it must clear, and how many
+  // runs this diver has opened since their last redemption. null = none open.
+  run: { seed: number, target: number, tries: number } | null
 }
 
 // The Armor Packs a diver opened this crusade, in purchase order. The seed is
@@ -363,6 +376,8 @@ export type EngineAction
     | { type: 'SET_PACTS', playerId: string, pactIds: string[] }
     | { type: 'FAIL_PACT', playerId: string, pactId: string, undo?: boolean }
     | { type: 'FAIL_MISFORTUNE', undo?: boolean }
+    | { type: 'BEGIN_REDEMPTION', playerId: string, seed: number }
+    | { type: 'SUBMIT_REDEMPTION', playerId: string, seed: number, transcript: HeroTranscript | null }
     | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[], specialItemIds?: string[] }
     | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
     | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
