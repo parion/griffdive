@@ -50,10 +50,10 @@ import {
 } from './pacts'
 import type { StratagemBanSource } from './pacts'
 import { STARTING_KITS, catchUpOpsBehind, startingItemIds } from './progression'
-import { itemPrice, maxCeiling, oddsToReach, optionsForDiver, optionsForStars, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
+import { itemPrice, maxCeiling, missionHaul, oddsToReach, optionsForDiver, optionsForStars, bargainKindOf, rollBargainShelf, rollBonus, rollCeiling, rollRewardOffer, rollRewardOptions, topTierOf, valorOf } from './rewards'
 import type { BargainSlot, RewardOption } from './rewards'
 import { deriveSeed, hashString, mulberry32 } from './rng'
-import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, RewardTier } from './types'
+import type { ArmorPackDeal, BargainDeal, BargainSlotKind, CrusadeMode, CrusadeSettings, DiveState, DivePhase, DiverState, FrontPlan, MajorOrderPlanet, MissionReport, RewardTier } from './types'
 import { isSpecialWarbondCode } from './warbonds'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
@@ -234,6 +234,7 @@ export function teamRiskBreakdown(state: DiveState): TeamRiskBreakdown {
   const majorOrderRisk = state.majorOrder?.live ? MAJOR_ORDER_RISK : 0
   const frontRollRisk = state.settings?.front === 'rolled' ? FRONT_ROLL_RISK : 0
   const modeValor = modeValorOf(state)
+  const debugValor = state.debug?.extraValor ?? 0
   return {
     misfortuneRisk,
     strainRisk,
@@ -241,7 +242,7 @@ export function teamRiskBreakdown(state: DiveState): TeamRiskBreakdown {
     frontRollRisk,
     mode: state.settings?.mode ?? null,
     modeValor,
-    total: misfortuneRisk + strainRisk + majorOrderRisk + frontRollRisk + modeValor,
+    total: Math.max(0, misfortuneRisk + strainRisk + majorOrderRisk + frontRollRisk + modeValor + debugValor),
   }
 }
 
@@ -454,7 +455,7 @@ export function armorPassivePoolFor(
 // The broken rules that cost this diver a slot, as condition ids in slot order.
 // Shorter than their marks when the last-option floor spares one.
 export function optionsLostTo(state: DiveState, diver: DiverState): string[] {
-  const earned = optionsForStars(state.lastReport?.stars ?? 0)
+  const earned = optionsEarned(state)
   const broken = [
     ...(state.misfortuneFailed && state.wheel ? [state.wheel.misfortuneId] : []),
     ...diver.failedPactIds,
@@ -462,11 +463,15 @@ export function optionsLostTo(state: DiveState, diver: DiverState): string[] {
   return broken.slice(0, Math.max(0, earned - draftSizeFor(state, diver)))
 }
 
+function optionsEarned(state: DiveState): number {
+  return state.debug?.draftOptions ?? optionsForStars(state.lastReport?.stars ?? 0)
+}
+
 // How many options the reported mission deals this diver. Known before the deal,
 // so the debrief can say what the roll is worth as its numbers change.
 export function draftSizeFor(state: DiveState, diver: DiverState): number {
   return state.lastReport?.outcome === 'success'
-    ? optionsForDiver(state.lastReport.stars, optionsLostFor(state, diver))
+    ? optionsForDiver(state.lastReport.stars, optionsLostFor(state, diver), optionsEarned(state))
     : 0
 }
 
@@ -500,7 +505,13 @@ export function diverOptions(state: DiveState, diver: DiverState): RewardOption[
     count,
     pool,
     exclude,
+    state.debug?.lootTier ?? null,
   )
+}
+
+// The credits a report banks into every purse on this crusade.
+export function haulFor(state: DiveState, report: MissionReport | null): number {
+  return Math.floor(missionHaul(report) * (state.debug?.haulMultiplier ?? 1))
 }
 
 // What a diver has at stake in a failure: their kit beyond the variant's bare
@@ -999,7 +1010,7 @@ export function bonusEligible(state: DiveState): boolean {
   }
   return report.outcome === 'success'
     && report.stars >= maxStarsFor(state.difficulty)
-    && missionsUntilHonors(state.missionIndex, squadSize(state)) === 0
+    && missionsToHonors(state) === 0
 }
 
 // Missions until the cadence next puts honors on the table: 0 when the current
@@ -1007,6 +1018,12 @@ export function bonusEligible(state: DiveState): boolean {
 export function missionsUntilHonors(missionIndex: number, squadSizeValue: number): number {
   const interval = bonusIntervalFor(squadSizeValue)
   return (interval - (missionIndex % interval)) % interval
+}
+
+function missionsToHonors(state: DiveState): number {
+  return state.debug?.honorsEveryMission
+    ? 0
+    : missionsUntilHonors(state.missionIndex, squadSize(state))
 }
 
 // Where Squad Honors stand for the reported mission. The cadence is named first:
@@ -1017,7 +1034,7 @@ export type HonorsStatus
     | { kind: 'stars', stars: number }
 
 export function honorsStatus(state: DiveState): HonorsStatus {
-  const missions = missionsUntilHonors(state.missionIndex, squadSize(state))
+  const missions = missionsToHonors(state)
   if (missions > 0) {
     return { kind: 'cadence', missions }
   }
@@ -1349,10 +1366,16 @@ export function pactOfferFor(state: DiveState, diverId: string): Pact[] {
     return []
   }
   const active = decision.accepted ? currentMisfortune(state) : null
+  const forced = PACTS.filter(pact =>
+    state.debug?.pactIds.includes(pact.id) && isPactSelectable(pact.id, active?.id ?? null))
+  if (forced.length > 0) {
+    return forced
+  }
   return rollPactOffer(
     deriveSeed(state.wheel.seed, hashString(diverId)),
     active?.id ?? null,
     state.difficulty,
     squadSize(state),
+    state.debug?.pactOffer ?? undefined,
   )
 }

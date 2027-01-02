@@ -166,6 +166,7 @@ const climbing = computed(() => operationCleared(props.state))
 
         <DebriefStage
           v-else-if="debriefing"
+          :key="state.wheel?.seed"
           :state="state"
           :self="self"
           :self-id="selfId"

@@ -2172,3 +2172,51 @@ describe('room-sync observability', () => {
     })
   })
 })
+
+describe('debug console', () => {
+  const command: EngineAction = { type: 'DEBUG', command: { op: 'bots', count: 2 } }
+
+  async function seated() {
+    const kv = cloningKV()
+    const peers = createPeerDirectory()
+    const code = await createRoom(kv)
+    const host = fakePeer('ws-a')
+    const joiner = fakePeer('ws-b')
+    for (const peer of [host, joiner]) {
+      peer.context.roomCode = code
+      await processHello(kv, peers, peer, { name: peer.id })
+    }
+    return { kv, peers, code, host, joiner }
+  }
+
+  it('is an unknown action unless the deployment allows it', async () => {
+    const { kv, peers, code, host } = await seated()
+    await processAction(kv, peers, host, { action: command })
+    expect(sent(host).at(-1)).toMatchObject({ type: 'error', code: 'bad-action' })
+    expect((await loadRoom(kv, code))?.state.debug).toBeUndefined()
+  })
+
+  it('takes commands from the host alone', async () => {
+    const { kv, peers, code, joiner } = await seated()
+    await processAction(kv, peers, joiner, { action: command }, undefined, true)
+    expect(sent(joiner).at(-1)).toMatchObject({ type: 'error', code: 'not-host' })
+    expect((await loadRoom(kv, code))?.state.debug).toBeUndefined()
+  })
+
+  it('keeps bots online and out of the balance metrics', async () => {
+    const { kv, peers, host, joiner } = await seated()
+    const recorded = vi.spyOn(roomMetrics, 'recordAction')
+    await processAction(kv, peers, host, { action: command }, undefined, true)
+    const message = sent(joiner).at(-1)
+    expect(message).toMatchObject({ type: 'state', online: expect.arrayContaining(['bot-1', 'bot-2']) })
+    expect(recorded).not.toHaveBeenCalled()
+    recorded.mockRestore()
+  })
+
+  it('survives a malformed command', async () => {
+    const { kv, peers, code, host } = await seated()
+    await processAction(kv, peers, host, { action: { type: 'DEBUG' } }, undefined, true)
+    expect(sent(host).at(-1)).toMatchObject({ type: 'error', code: 'bad-action' })
+    expect((await loadRoom(kv, code))?.state.divers).toHaveLength(2)
+  })
+})

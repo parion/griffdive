@@ -207,8 +207,9 @@ export function optionsForStars(stars: number): number {
 export function optionsForDiver(
   stars: number,
   lostOptions: number,
+  earned = optionsForStars(stars),
 ): number {
-  return Math.max(1, optionsForStars(stars) - lostOptions)
+  return Math.max(1, earned - lostOptions)
 }
 
 // Reward options live in the band the difficulty guarantees (its base tier) and
@@ -293,6 +294,8 @@ export function rollRewardOffer(
   count: number,
   pool: readonly Item[],
   excludeIds: ReadonlySet<string>,
+  // The debug console's tier override.
+  forcedTier: RewardTier | null = null,
 ): RewardOption[] {
   const zones = tierZones(difficulty, valor)
   const rng = mulberry32(seed)
@@ -328,8 +331,8 @@ export function rollRewardOffer(
   }
 
   for (let index = 0; index < count; index++) {
-    let roll = rollFace()
-    let tier = tierForRoll(roll, zones)
+    let roll = forcedTier ? faceInZone(forcedTier) : rollFace()
+    let tier = forcedTier ?? tierForRoll(roll, zones)
 
     if (tier === 'S+') {
       if (crossPicked) {
