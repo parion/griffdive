@@ -311,8 +311,9 @@ API — `api.helldivers2.dev/api/v1/assignments` joined to
 `helldiverstrainingmanual.com/api/v1/war/campaign` for planet→faction and liberation, plus
 `api.helldivers2.dev/api/v1/planets` for current owner and warp links — into a
 `MajorOrderSelection` the setup's `FrontPlanPicker` offers as the Major Order plan (`useMajorOrder`,
-refetched on mount; `useFrontPlan` owns the default). A target planet is reachable when its own
-warp-link list contains a Super Earth-held world (a defense is always playable). A liberated target
+refetched on mount; `useFrontPlan` owns the default). A target planet is reachable when it shares a
+warp link with a Super Earth-held world, whichever end lists the link (a defense is always
+playable). A liberated target
 (100%) or one still gated behind another capture contributes no front; if the planet roster fetch
 fails, the proxy falls back to every incomplete target instead of blanking the order. Offline/static
 builds, a failed fetch, or the `GRIFFDIVE_DISABLE_MO_API=1` kill switch disable that plan (an order
@@ -516,7 +517,7 @@ page (phase `rewards`, `lastReport` set, `offerSeed` unset, `debriefOpen`): it *
 host edits the draft report live and every diver watches it fill in; the host's `DEAL_REWARDS` closes
 the page and is the **only place a clear pays**.
 
-- **The report.** `SET_REPORT{stars,timePct?,samples?}` (host-only) replaces the draft. It opens at the
+- **The report.** `SET_REPORT{stars,timePct?,samples?,shortMission?}` (host-only) replaces the draft. It opens at the
   difficulty's maximum stars with no samples and 0% time, and the engine clamps every edit (stars,
   time, whole non-negative samples; see `settledReport`). An edit that changes nothing is a no-op, and
   consecutive edits collapse into one action-log entry, so the log keeps the final figure.
@@ -819,7 +820,21 @@ Closing the debrief (`DEAL_REWARDS`) banks each seated diver a credit haul in th
 ```text
 haulValue   = common × 1 + rare × 3 + super × 12   (SAMPLE_CREDITS)
 haul        = floor(haulValue × (0.5 + 0.5 × clamp(timePct,0,100)/100))
+short haul  = common × 2 + rare × 3 + super × 12   (SHORT_MISSION_COMMON_MULTIPLIER)
 ```
+
+**Short missions** (Blitz, Eradicate and the like) run their clock out by design and leave less
+time or room for samples. The host flags one in the debrief (`MissionReport.shortMission`, per
+mission, off by default): time remaining is ignored and common samples are exchanged at ×2
+(`SHORT_MISSION_COMMON_MULTIPLIER`); rares and supers stay at face value. There is no cap.
+wiki.gg/Sample lists Evacuate High-Value Assets, Eradicate and Activate TCS+ as **layout tied**
+(sample counts don't follow difficulty), so those pay well early and modestly up high, by design.
+Blitz is not layout tied: it spawns the difficulty's normal mix with less time to collect it.
+**Two per operation** (`SHORT_MISSIONS_PER_OPERATION`): once two short missions have paid
+(`DiveState.shortMissionsPaid`), the switch is locked and the engine drops the flag until the next
+operation. A failure restart doesn't give them back.
+
+The flag is honor-system; the app never draws or knows the mission type.
 
 Extraction speed is a multiplier (`TIME_HAUL_FLOOR` 0.5 at no time left → 1.0 at a full clock), so a
 fast clear banks more credits. The purse persists across missions and operations, like reward tokens:
@@ -829,6 +844,9 @@ the forking diver's purse and reward tokens across (sanitized on fork: credits c
 later rejoins starts empty. There is no gameplay cap. Other divers left behind by a fork drop their
 purses and tokens with their seats — legacy caches carry earned gear only. The game's own sample mix
 (commons dominate early, supers appear at diff 6) does the difficulty scaling.
+
+On a short mission the common canister also allows the layout-tied maximum
+(`LAYOUT_TIED_COMMON_MAX`, 28). Rare and super samples stay gated by difficulty.
 
 The debrief caps each sample canister at `sampleReportCeiling(difficulty)` — twice the map's
 spawn count (`SAMPLE_AVAILABILITY`). The **Sample Scanner** booster has a 15% chance to double every

@@ -7,7 +7,7 @@ import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
 import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -69,12 +69,14 @@ function settledReport(state: DiveState, filed: MissionReport): MissionReport {
           super: count(filed.samples.super),
         }
       : undefined,
+    shortMission: filed.shortMission === true && shortMissionAvailable(state) ? true : undefined,
   }
 }
 
 function sameReport(a: MissionReport, b: MissionReport): boolean {
   return a.stars === b.stars
     && a.timePct === b.timePct
+    && a.shortMission === b.shortMission
     && a.samples?.common === b.samples?.common
     && a.samples?.rare === b.samples?.rare
     && a.samples?.super === b.samples?.super
@@ -661,6 +663,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         stars: action.stars,
         timePct: action.timePct,
         samples: action.samples,
+        shortMission: action.shortMission,
       })
       if (sameReport(report, state.lastReport)) {
         return state
@@ -895,6 +898,9 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         offerSeed: deriveSeed(state.wheel.seed, state.missionIndex),
         bonusSeed: honored.length > 0 ? state.bonusSeed : null,
         bonusWinnerIds: honored,
+        shortMissionsPaid: state.lastReport?.shortMission
+          ? (state.shortMissionsPaid ?? 0) + 1
+          : state.shortMissionsPaid,
         divers: state.divers.map(diver => ({
           ...diver,
           credits: diver.credits + haul,
@@ -946,6 +952,8 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
           missionInOperation: 1,
           rerollTokens: REROLL_TOKENS_PER_OPERATION
             + (state.majorOrder?.live ? MAJOR_ORDER_REROLL_BONUS : 0),
+          // Not reset by resetOperation: a failure restart can't buy more.
+          shortMissionsPaid: undefined,
           ...next,
           ...redealBargains(state, next.divers!, true),
           misfortuneHistory: [],

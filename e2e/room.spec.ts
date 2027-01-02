@@ -204,6 +204,14 @@ test('host kicks a stuck diver and the dive continues', async ({ browser }) => {
   await expect(pageB.getByRole('heading', { name: 'Removed from this dive' })).toBeVisible()
   await expect(pageB.getByText('You were removed from this dive by the host.')).toBeVisible()
 
+  // The removed diver can still take the dive off their own record.
+  const code = new URL(pageB.url()).pathname.split('/').pop()
+  await pageB.getByRole('button', { name: 'Forget this dive' }).click()
+  await pageB.getByRole('dialog', { name: `Forget dive ${code}?` })
+    .getByRole('button', { name: 'Forget dive' }).click()
+  await expect(pageB).toHaveURL(/\/$/)
+  await expect(pageB.locator('.record-card')).toHaveCount(0)
+
   // …and the dive no longer waits on them: the host locks pacts alone.
   await swearFirst(pageA)
   await pageA.getByRole('button', { name: /^Swear 1 pact/ }).click()
@@ -322,6 +330,45 @@ test('the host manages the Steam lobby from a dock bar', async ({ browser }) => 
   await expect(bar.getByLabel('Steam lobby link')).toBeFocused()
   await bar.getByRole('button', { name: 'Close Steam lobby' }).click()
   await expect(bar).toBeHidden()
+
+  await contextA.close()
+  await contextB.close()
+})
+
+test('the hangar header pins the Steam lobby for the host and links a squadmate into it', async ({ browser }) => {
+  const contextA = await browser.newContext(ownAddress)
+  const contextB = await browser.newContext(ownAddress)
+  const page = await contextA.newPage()
+  const pageB = await contextB.newPage()
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Host an online dive' }).click()
+  await page.getByLabel('Your name').fill('Host')
+  await page.getByRole('button', { name: 'Start the dive' }).click()
+  await dismissWarbondIntro(page)
+
+  await pageB.goto(page.url())
+  await pageB.getByLabel('Your name').fill('Duo')
+  await pageB.getByRole('button', { name: 'Join the dive' }).click()
+  await expectJoinerLanded(pageB)
+  await expect(pageB.getByRole('heading', { name: 'Hellpod Bays' })).toBeVisible()
+  const join = pageB.getByRole('link', { name: 'Join Game' })
+  await expect(join).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Steam link settings' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const bar = page.getByRole('region', { name: 'Steam Lobby' })
+  await expect(bar.getByLabel('Steam lobby link')).toBeFocused()
+  await bar.getByLabel('Steam lobby link').fill('steam://joinlobby/553850/42/7')
+  await bar.getByRole('button', { name: 'Pin lobby' }).click()
+  await expect(bar.getByRole('link', { name: /Join Lobby/ }))
+    .toHaveAttribute('href', 'steam://joinlobby/553850/42/7')
+
+  await expect(join).toHaveAttribute('href', 'steam://joinlobby/553850/42/7')
+
+  await bar.getByRole('button', { name: 'Remove' }).click()
+  await expect(bar).toBeHidden()
+  await expect(join).toHaveCount(0)
 
   await contextA.close()
   await contextB.close()

@@ -15,6 +15,7 @@ import {
   REWARD_TOKEN_CAP,
   SQUAD_SIZE_MAX,
   missionsPerOperation,
+  SHORT_MISSIONS_PER_OPERATION,
 } from './config'
 import { VARIANTS, catchUpOpsBehind, earnedKit, mergeKit, startingItemIds } from './progression'
 import { rollSupportKit } from './support'
@@ -564,6 +565,7 @@ export function forkCrusade(
       : null,
     offerSeed: typeof state.offerSeed === 'number' && Number.isFinite(state.offerSeed) ? state.offerSeed : null,
     lastReport: state.lastReport ?? null,
+    shortMissionsPaid: clampInt(state.shortMissionsPaid, 0, SHORT_MISSIONS_PER_OPERATION, 0) || undefined,
     bonusSeed: typeof state.bonusSeed === 'number' && Number.isFinite(state.bonusSeed) ? state.bonusSeed : null,
     bonusWinnerIds: stringArray(state.bonusWinnerIds),
     bargainSeed: typeof state.bargainSeed === 'number' && Number.isFinite(state.bargainSeed) ? state.bargainSeed : null,

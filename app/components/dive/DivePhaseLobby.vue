@@ -4,6 +4,7 @@ import { STARTING_KITS, VARIANTS } from '~~/shared/engine/progression'
 import { sameTierList } from '~~/shared/engine/tierList'
 import type { TierList } from '~~/shared/engine/tierList'
 import type { CrusadeMode, CrusadeSettings, CrusadeVariant, DiveState, MajorOrderSelection } from '~~/shared/engine/types'
+import type { SteamLobbyInfo } from '~~/shared/types/messages'
 
 // The room's setup screen. It stands alone — no dive header or squad dock,
 // since there is no crusade to report on yet — on phone and desktop alike:
@@ -17,7 +18,11 @@ const props = withDefaults(defineProps<{
   takeHostReason?: 'away' | 'offline'
   roomCode: string
   lastError: string | null
+  isHost?: boolean
+  steam?: SteamLobbyInfo | null
 }>(), {
+  isHost: false,
+  steam: null,
   canTakeHost: false,
   takeHostReason: 'offline',
 })
@@ -26,6 +31,7 @@ const emit = defineEmits<{
   start: [settings: CrusadeSettings, majorOrder: MajorOrderSelection | null]
   setTierList: [tierList: TierList | null]
   copyInvite: []
+  setSteam: [link: string]
   openMenu: []
   transferHost: [playerId: string]
   takeHost: []
@@ -49,6 +55,15 @@ const {
   pending: orderPending,
   refresh: refreshOrder,
 } = useFrontPlan()
+
+// The host edits the link in the same bar the dive docks, dropped under the
+// header beside its button; squadmates get a plain link into the lobby.
+const steamBarOpen = ref(false)
+watch(() => props.isHost, (isHost) => {
+  if (!isHost) {
+    steamBarOpen.value = false
+  }
+})
 
 const launched = ref(false)
 let launchTimer: ReturnType<typeof setTimeout> | undefined
@@ -198,48 +213,87 @@ function launch(): void {
     class="hangar"
     :class="{ launched }"
   >
-    <header class="bar">
-      <NuxtLink
-        to="/"
-        class="bar-back"
-        aria-label="Back to the Bridge"
-      >
-        <Icon
-          name="lucide:chevron-left"
-          size="18"
+    <div class="top">
+      <header class="bar">
+        <NuxtLink
+          to="/"
+          class="bar-back"
+          aria-label="Back to the Bridge"
+        >
+          <Icon
+            name="lucide:chevron-left"
+            size="18"
+          />
+        </NuxtLink>
+        <div class="bar-id">
+          <span class="lbl">Destroyer hangar</span>
+          <h1 class="disp bar-title">
+            Hellpod Bays
+          </h1>
+        </div>
+        <button
+          v-if="isHost"
+          class="bar-steam"
+          :class="{ open: steamBarOpen }"
+          type="button"
+          aria-label="Steam link settings"
+          title="Steam lobby"
+          :aria-expanded="steamBarOpen"
+          :aria-controls="steamBarOpen ? 'steam-lobby-bar' : undefined"
+          @click="steamBarOpen = !steamBarOpen"
+        >
+          <Icon name="simple-icons:steam" />
+          <span class="bar-steam-label">Steam link</span>
+        </button>
+        <a
+          v-else-if="steam"
+          class="bar-steam join cut-sm"
+          :href="steam.link"
+          rel="noopener"
+          aria-label="Join Game"
+          title="Join Game"
+        >
+          <Icon name="simple-icons:steam" />
+          <span class="bar-steam-label">Join Game</span>
+          <Icon
+            name="lucide:arrow-up-right"
+            class="bar-steam-arrow"
+          />
+        </a>
+        <button
+          class="bar-room"
+          type="button"
+          :aria-label="`Copy invite link, room ${roomCode}`"
+          @click="emit('copyInvite')"
+        >
+          <span class="bar-room-code">{{ roomCode }}</span>
+          <Icon
+            name="lucide:copy"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          class="bar-icon"
+          type="button"
+          aria-label="Session menu"
+          aria-haspopup="dialog"
+          @click="emit('openMenu')"
+        >
+          <Icon
+            name="lucide:ellipsis"
+            size="20"
+          />
+        </button>
+      </header>
+      <Transition name="steam-bar">
+        <SteamLobbyBar
+          v-if="steamBarOpen && isHost"
+          :steam="steam"
+          @set-steam="emit('setSteam', $event)"
+          @close="steamBarOpen = false"
         />
-      </NuxtLink>
-      <div class="bar-id">
-        <span class="lbl">Destroyer hangar</span>
-        <h1 class="disp bar-title">
-          Hellpod Bays
-        </h1>
-      </div>
-      <button
-        class="bar-room"
-        type="button"
-        :aria-label="`Copy invite link, room ${roomCode}`"
-        @click="emit('copyInvite')"
-      >
-        <span class="bar-room-code">{{ roomCode }}</span>
-        <Icon
-          name="lucide:copy"
-          aria-hidden="true"
-        />
-      </button>
-      <button
-        class="bar-icon"
-        type="button"
-        aria-label="Session menu"
-        aria-haspopup="dialog"
-        @click="emit('openMenu')"
-      >
-        <Icon
-          name="lucide:ellipsis"
-          size="20"
-        />
-      </button>
-    </header>
+      </Transition>
+    </div>
 
     <main
       id="main-content"
@@ -519,6 +573,7 @@ function launch(): void {
   border-bottom: 1px solid var(--line-2);
   background: var(--rail);
 }
+.bar-steam,
 .bar-back,
 .bar-icon,
 .bar-room {
@@ -537,9 +592,11 @@ function launch(): void {
   cursor: pointer;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
+.bar-steam:hover,
 .bar-back:hover,
 .bar-icon:hover,
 .bar-room:hover { border-color: var(--gold); color: var(--gold); }
+.bar-steam svg,
 .bar-icon svg,
 .bar-room svg { width: 18px; height: 18px; }
 .bar-id { display: grid; gap: 2px; min-width: 0; margin-right: auto; padding-left: 4px; }
@@ -554,6 +611,42 @@ function launch(): void {
   white-space: nowrap;
 }
 .bar-room-code { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.2em; color: var(--text); }
+
+.bar-steam { padding: 0 12px; text-decoration: none; }
+.bar-steam-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.bar-steam.open { border-color: var(--gold); color: var(--gold); }
+/* The squad dock's Join Game, at header height. */
+.bar-steam.join {
+  --steam-deep: #171a21;
+  gap: 8px;
+  border: 0;
+  background: linear-gradient(180deg, #67c1f5 0%, #417a9b 100%);
+  color: var(--steam-deep);
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+.bar-steam.join:hover { color: var(--steam-deep); filter: brightness(1.08); }
+.bar-steam .bar-steam-arrow { width: 14px; height: 14px; }
+
+/* The Steam bar hangs off the header, so its seam and notch face down. */
+.top { min-width: 0; }
+.top :deep(.steam-bar) { border-top: 0; border-bottom: 1px solid var(--line-2); }
+.top :deep(.steam-bar)::before { top: auto; bottom: -1px; }
+.steam-bar-enter-active,
+.steam-bar-leave-active {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.steam-bar-enter-from,
+.steam-bar-leave-to { transform: translateY(-8px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .steam-bar-enter-active,
+  .steam-bar-leave-active { transition: none; }
+}
 
 /* Body -------------------------------------------------------------------- */
 .body {
@@ -773,6 +866,10 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 .launch-btn { flex-shrink: 0; width: min(24rem, 42cqi); min-height: 60px; }
 
 @container hangar (max-width: 720px) {
+  /* On a phone the mark alone says Steam; the link keeps its accessible name. */
+  .bar-steam { padding: 0 10px; }
+  .bar-steam-label,
+  .bar-steam .bar-steam-arrow { display: none; }
   .well { height: clamp(100px, 15vh, 132px); }
   .launch { flex-direction: column; align-items: stretch; gap: 10px; }
   .launch-btn { width: 100%; min-height: 56px; }
@@ -782,6 +879,7 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 @container hangar (max-width: 420px) {
   .bar { gap: 6px; padding-inline: 10px; }
   .bar-id .lbl { display: none; }
+  .bar-title { line-height: 1.05; white-space: normal; }
   .bar-room { padding: 0 8px; }
   .bar-room-code { font-size: 0.78rem; letter-spacing: 0.12em; }
   .bar-room svg { display: none; }

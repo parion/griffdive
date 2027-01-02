@@ -45,6 +45,14 @@ const dispatch = (action: EngineAction) => session.dispatch(action)
 const removed = computed(() =>
   session.mode === 'room' && session.lastError.value?.code === 'kicked')
 
+const forget = useForgetDive()
+const forgetting = ref<string | null>(null)
+function confirmForget(code: string): void {
+  forgetting.value = null
+  forget(code)
+  navigateTo('/')
+}
+
 // The SEAF pack lands in the Starting Kit's "?" boxes in a modal over the wheel.
 const kitReveal = useKitReveal(state, self, session.awaitingJoin, session.mode === 'local')
 
@@ -110,6 +118,7 @@ watch([phaseKey, debriefing, climbing], () => {
 const sessionMenuOpen = ref(false)
 const steamOpen = ref(false)
 const steamBarOpen = ref(false)
+const steamBox = useTemplateRef('steamBox')
 const kickTargetId = ref<string | null>(null)
 const kickTarget = computed(() =>
   state.value?.divers.find(diver => diver.id === kickTargetId.value) ?? null)
@@ -430,8 +439,8 @@ function missionFailed(): void {
   dispatch({ type: 'REPORT_RESULT', outcome: 'failure', stars: 0 })
 }
 
-function setReport({ stars, timePct, samples }: MissionReport): void {
-  dispatch({ type: 'SET_REPORT', stars, timePct, samples })
+function setReport({ stars, timePct, samples, shortMission }: MissionReport): void {
+  dispatch({ type: 'SET_REPORT', stars, timePct, samples, shortMission })
 }
 
 function resumeMission(): void {
@@ -779,6 +788,18 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       >
         Back to base
       </NuxtLink>
+      <button
+        class="btn ghost"
+        type="button"
+        @click="forgetting = slotId"
+      >
+        Forget this dive
+      </button>
+      <DiveForgetDialog
+        :code="forgetting"
+        @confirm="confirmForget"
+        @cancel="forgetting = null"
+      />
     </section>
     <p
       v-else-if="session.loadError.value"
@@ -832,6 +853,9 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :take-host-reason="takeHostReason"
       :room-code="session.slotName.value"
       :last-error="session.lastError.value?.message ?? null"
+      :is-host="session.selfIsHost.value"
+      :steam="session.steam.value"
+      @set-steam="session.setSteam"
       @start="launchCrusade"
       @set-tier-list="dispatch({ type: 'SET_TIER_LIST', tierList: $event })"
       @copy-invite="copyInvite"
@@ -1133,8 +1157,10 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       title="Steam lobby"
       description="Paste the join link from Helldivers 2 so the squad can meet in-game."
       size="sm"
+      @open-auto-focus="steamBox?.focusEmpty($event)"
     >
       <SteamLobbyBox
+        ref="steamBox"
         :steam="session.steam.value"
         @set-steam="session.setSteam"
       />

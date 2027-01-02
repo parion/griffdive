@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Locator } from '@playwright/test'
 import { settleDebrief } from './helpers'
 
 // A monitor stood on end once got the landscape terminal: every beat floated as
@@ -17,6 +17,18 @@ async function expectStageFits(page: Page): Promise<void> {
     el.scrollHeight - el.clientHeight,
     document.documentElement.scrollHeight - window.innerHeight,
   ))).toBeLessThanOrEqual(0)
+}
+
+// The debrief rises into place, so a box read at once can be a few pixels (or a
+// whole layout) off. Read it until two looks agree.
+async function restingBox(target: Locator) {
+  let box = (await target.boundingBox())!
+  await expect.poll(async () => {
+    const previous = box
+    box = (await target.boundingBox())!
+    return box.y - previous.y
+  }, { intervals: [250] }).toBe(0)
+  return box
 }
 
 for (const viewport of MONITORS) {
@@ -71,13 +83,13 @@ for (const viewport of MONITORS) {
 
     // The stage is scaled up here, so a press on a tube must still land where it was aimed.
     const slider = page.locator('.debrief').getByRole('slider').first()
-    const track = (await page.locator('.debrief .slide').first().boundingBox())!
+    const track = await restingBox(page.locator('.debrief .slide').first())
     await page.mouse.click(track.x + track.width / 2, track.y + track.height / 2)
     const [now, max] = await slider.evaluate(el => [Number(el.getAttribute('aria-valuenow')), Number(el.getAttribute('aria-valuemax'))])
     expect(Math.abs(now! / max! - 0.5)).toBeLessThan(0.15)
 
     const roll = page.getByRole('button', { name: /^Roll \d items?$/ })
-    const rollBox = (await roll.or(page.getByRole('button', { name: 'Name the honors winner' })).first().boundingBox())!
+    const rollBox = await restingBox(roll.or(page.getByRole('button', { name: 'Name the honors winner' })).first())
     await settleDebrief(page)
     await expect(page.getByRole('heading', { name: 'Bank one' })).toBeVisible()
     await expectStageFits(page)

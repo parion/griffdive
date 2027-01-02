@@ -205,6 +205,8 @@ export interface MissionReport {
   stars: number
   timePct?: number
   samples?: SampleCounts
+  // Blitz, Eradicate and the like: see SHORT_MISSION_COMMON_MULTIPLIER.
+  shortMission?: boolean
 }
 
 // A fallen diver's kit: who carried it (so the squad knows whose gear it is)
@@ -273,6 +275,9 @@ export interface DiveState {
   offerTeamRisk: number | null
   offerSeed: number | null
   lastReport: MissionReport | null
+  // Short missions paid out this operation, capped at
+  // SHORT_MISSIONS_PER_OPERATION. Absent reads as none.
+  shortMissionsPaid?: number
   // Bonus honors for the current mission's debrief: the host's contest seed
   // (spins are seeds) and the divers the host named. Honors can be shared — a
   // tie names every tied diver — so the winners are a list, renameable until
@@ -301,8 +306,8 @@ export type EngineAction
     | { type: 'BEGIN_REDEMPTION', playerId: string, seed: number }
     | { type: 'SUBMIT_REDEMPTION', playerId: string, seed: number, transcript: HeroTranscript | null }
     | { type: 'SET_WARBONDS', playerId: string, warbondCodes: string[], specialItemIds?: string[] }
-    | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts }
-    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts }
+    | { type: 'REPORT_RESULT', outcome: MissionOutcome, stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
+    | { type: 'SET_REPORT', stars: number, timePct?: number, samples?: SampleCounts, shortMission?: boolean }
     | { type: 'RESUME_MISSION' }
     | { type: 'RESUME_CRUSADE' }
     | { type: 'FORFEIT_ITEM', playerId: string, itemId: string }

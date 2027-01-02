@@ -349,6 +349,16 @@ export const SAMPLE_CREDITS: Readonly<Record<'common' | 'rare' | 'super', number
 // 0.5 at no time remaining, 1.0 at a full clock.
 export const TIME_HAUL_FLOOR = 0.5
 
+// Short missions (Blitz, Eradicate, …) run their clock out by design and leave
+// less time or room for samples, so the host flags one in the debrief: the clock
+// stops counting and common samples are exchanged at this multiple. Rares and
+// supers are worth enough at face value. Layout-tied maps hold about the same
+// commons at any difficulty, so they pay well early and modestly up high.
+export const SHORT_MISSION_COMMON_MULTIPLIER = 2
+// How many short missions may pay out in one operation, so flagging every
+// mission can't be farmed.
+export const SHORT_MISSIONS_PER_OPERATION = 2
+
 // Brasch's Bargains prices: tier first, then type. Tier dominates (a C primary
 // is far cheaper than an S stratagem); the type multiplier is how a primary
 // out-prices a stratagem. The curve is steep through C/B/A (~2.8x per tier)
@@ -481,10 +491,21 @@ export const SAMPLE_AVAILABILITY: Readonly<Record<number, { common: number, rare
   10: { common: 40, rare: 41, super: 7 },
 }
 
+// wiki.gg/Sample "Layout Tied": the most commons an Evacuate High-Value Assets,
+// Eradicate or Activate TCS+ map holds whatever the difficulty (the highest of
+// each range). Rarities stay gated by difficulty: rares from 4, supers from 6.
+export const LAYOUT_TIED_COMMON_MAX = 28
+
+// A short mission can be layout-tied, so it may bring home more commons than its
+// difficulty would otherwise spawn.
 export function sampleAvailability(
   difficulty: number,
+  shortMission = false,
 ): { common: number, rare: number, super: number } {
-  return SAMPLE_AVAILABILITY[difficulty] ?? SAMPLE_AVAILABILITY[MAX_DIFFICULTY]!
+  const spawned = SAMPLE_AVAILABILITY[difficulty] ?? SAMPLE_AVAILABILITY[MAX_DIFFICULTY]!
+  return shortMission
+    ? { ...spawned, common: Math.max(spawned.common, LAYOUT_TIED_COMMON_MAX) }
+    : spawned
 }
 
 // wiki.gg/Sample Scanner: a 15% chance to receive twice the samples on every
@@ -495,8 +516,9 @@ export const SAMPLE_SCANNER_PICKUP_MULTIPLIER = 2
 
 export function sampleReportCeiling(
   difficulty: number,
+  shortMission = false,
 ): { common: number, rare: number, super: number } {
-  const available = sampleAvailability(difficulty)
+  const available = sampleAvailability(difficulty, shortMission)
   return {
     common: available.common * SAMPLE_SCANNER_PICKUP_MULTIPLIER,
     rare: available.rare * SAMPLE_SCANNER_PICKUP_MULTIPLIER,

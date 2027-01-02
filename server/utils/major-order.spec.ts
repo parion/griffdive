@@ -245,6 +245,18 @@ describe('active fronts (multi-faction planet order)', () => {
     expect(order?.planets?.[0]?.available).toBe(true)
   })
 
+  // Live payload, 2027-01-02: the Wasat link is listed only on Vega Bay.
+  it('opens a target whose warp link is listed on the friendly planet', () => {
+    const tasks = [{ type: 11, values: [1, 1, 245], valueTypes: [3, 11, 12] }]
+    const campaign = [{ planetIndex: 245, name: 'Wasat', faction: 'Automatons', percentage: 55.3 }]
+    const war = [
+      { index: 245, currentOwner: 'Automaton', waypoints: [], disabled: false },
+      { index: 246, currentOwner: 'Humans', waypoints: [245], disabled: false },
+    ]
+    expect(normalizeMajorOrder([assignment({ tasks })], campaign, war)?.fronts)
+      .toEqual(['automatons'])
+  })
+
   it('excludes a disabled target', () => {
     const war = EDGE_WAR.map(planet =>
       planet.index === 75 ? { ...planet, disabled: true } : planet)

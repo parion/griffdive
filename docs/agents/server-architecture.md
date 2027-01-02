@@ -309,7 +309,7 @@ Canonical engine actions (the reducer union; keep names stable):
 `START_DIVE{settings,seed?,majorOrder?}` `SET_TIER_LIST{tierList}` `SPIN_WHEEL{seed}` `ACCEPT_MISFORTUNE{accepted}` `ACCEPT_STRAIN{accepted}`
 `DEAL_PACTS{}` `REROLL_WHEEL{wheel,seed}` `SET_PACTS{playerId,pactIds}` `FAIL_PACT{playerId,pactId,undo?}` `FAIL_MISFORTUNE{undo?}` `SET_WARBONDS{playerId,warbondCodes,specialItemIds?}`
 `BEGIN_REDEMPTION{playerId,seed}` `SUBMIT_REDEMPTION{playerId,seed,transcript}`
-`REPORT_RESULT{outcome,stars,timePct?,samples?}` `SET_REPORT{stars,timePct?,samples?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
+`REPORT_RESULT{outcome,stars,timePct?,samples?,shortMission?}` `SET_REPORT{stars,timePct?,samples?,shortMission?}` `RESUME_MISSION{}` `RESUME_CRUSADE{}` `FORFEIT_ITEM{playerId,itemId}` `PICK_REWARD{playerId,optionId,choiceItemId?}`
 `BUY_ITEM{playerId,itemId}` `DEAL_REWARDS{}`
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
 `AWARD_BONUS{playerIds}` `CLAIM_CATCHUP_OPTION{playerId,optionId}` `CLAIM_CACHE{playerId,cacheOwnerId}`
@@ -434,6 +434,12 @@ reducer.
   fake in-memory KV. The same single-machine constraint as live rooms applies (see Deployment);
   Redis remains the swap for horizontal scale.
 
+**Forgetting a dive** is browser-local: a live or idle room card, and the removed diver's screen,
+drop both the recent-room entry and this browser's session save after a confirmation
+(`useForgetDive`, `DiveForgetDialog`). The room, its pin, its bans and the stored seat id are left
+alone, so rejoining by code still works where it did before. An unreachable card's Forget drops only
+the recent-room entry.
+
 ### Personal session saves
 
 A crusade can take hours, and the exact same friend group will rarely all be back online at once —
@@ -538,8 +544,9 @@ Griffdive relays that link — the host pastes it, every seated diver clicks it 
   scans the pasted text for the Helldivers 2 pattern (app id `553850`) and returns the normalized
   link or `null`, so surrounding chat paste never fails and another game's link never lands. The
   server re-validates; a non-link is refused (`bad-action`) before it reaches storage.
-- **Presentation:** `SteamLobbyBox` sits under the squad strip in the dive's left rail (room mode
-  only) — a Steam-blue join card that opens the deep link (the OS asks before launching Steam),
-  plus copy/change/clear. The Steam mark comes from Simple Icons (CC0).
+- **Presentation:** the host edits the link in `SteamLobbyBar` (desktop dive dock, and the Hellpod
+  Bays on any screen), or in the `SteamLobbyBox` dialog on a phone dive. Squadmates get
+  **Join Game** on the squad dock and in the Hellpod Bays header. The Steam mark
+  comes from Simple Icons (CC0).
 - **Undecorated by the engine:** no TTL weight, no reroll economy, no game-rule bearing. It rides
   `welcome`/`state` snapshots like `saved`.
