@@ -28,6 +28,7 @@ function confirm(): void {
     :title="`Forget dive ${code ?? ''}?`"
     description="It leaves your service record, and this browser's session save of it is deleted."
     size="sm"
+    :show-close="false"
   >
     <p class="muted small">
       The room itself is not deleted, so the squad is unaffected.
