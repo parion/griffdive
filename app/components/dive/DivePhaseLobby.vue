@@ -866,6 +866,10 @@ button.bay.open:hover .tag-name { color: var(--gold); }
 .launch-btn { flex-shrink: 0; width: min(24rem, 42cqi); min-height: 60px; }
 
 @container hangar (max-width: 720px) {
+  /* On a phone the mark alone says Steam; the link keeps its accessible name. */
+  .bar-steam { padding: 0 10px; }
+  .bar-steam-label,
+  .bar-steam .bar-steam-arrow { display: none; }
   .well { height: clamp(100px, 15vh, 132px); }
   .launch { flex-direction: column; align-items: stretch; gap: 10px; }
   .launch-btn { width: 100%; min-height: 56px; }
@@ -879,12 +883,6 @@ button.bay.open:hover .tag-name { color: var(--gold); }
   .bar-room { padding: 0 8px; }
   .bar-room-code { font-size: 0.78rem; letter-spacing: 0.12em; }
   .bar-room svg { display: none; }
-  /* The words stay, under the mark, so the title keeps its room. */
-  .bar-steam { flex-direction: column; gap: 1px; padding: 0 4px; }
-  .bar-steam-label { width: min-content; font-size: 8px; letter-spacing: 0.08em; line-height: 1.05; text-align: center; }
-  .bar-steam svg { width: 14px; height: 14px; }
-  .bar-steam .bar-steam-arrow { display: none; }
-  .bar-title { font-size: clamp(0.8rem, 3.8cqi, 0.95rem); }
   .tag { padding: 6px 6px 8px; }
   .tag-bay { display: none; }
   .tag-name { font-size: 0.74rem; }
