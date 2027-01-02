@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL_ITEMS, ALL_WARBOND_CODES, ITEMS_BY_ID } from '../data/catalog'
 import type { FrontId } from '../data/fronts'
 import { PACTS } from '../data/pacts'
-import { BONUS_STATS, FRONT_ROLL_RISK, MAJOR_ORDER_REROLL_BONUS, MAJOR_ORDER_RISK, PENANCE_VALOR, REWARD_TOKEN_CAP, STRAIN_RISK, baseTierFor, directiveValorAt, maxStarsFor, armorPackPrice, seafSupportValorAt, missionsPerOperation } from './config'
+import { BONUS_STATS, FRONT_ROLL_RISK, MAJOR_ORDER_RISK, PENANCE_VALOR, REWARD_TOKEN_CAP, STRAIN_RISK, baseTierFor, directiveValorAt, maxStarsFor, armorPackPrice, seafSupportValorAt, missionsPerOperation, MAJOR_ORDER_REROLL_TOKENS, bargainPinCost } from './config'
 import { startingItemIds } from './progression'
 import { rollSupportKit } from './support'
 import { DIVERS_CHOICE_OPTION_ID, bargainKindOf, itemPrice, maxCeiling } from './rewards'
@@ -262,7 +262,7 @@ describe('SPIN_WHEEL / REROLL_WHEEL', () => {
     expect(state.seedHistory).toEqual([42])
   })
 
-  it('spends a token on a non-completed reroll', () => {
+  it('spends a team reroll', () => {
     const state = spunState(42)
     const rerolled = reduce(state, { type: 'REROLL_WHEEL', wheel: 'misfortune', seed: 44 })
     expect(rerolled.rerollTokens).toBe(0)
@@ -284,23 +284,22 @@ describe('SPIN_WHEEL / REROLL_WHEEL', () => {
     expect(sameFront).toBe(state)
   })
 
-  it('rejects a reroll with no tokens and no completed combo', () => {
+  it('rejects a reroll with none left', () => {
     const state = reduce(spunState(42), { type: 'REROLL_WHEEL', wheel: 'front', seed: 43 })
     const blocked = reduce(state, { type: 'REROLL_WHEEL', wheel: 'front', seed: 44 })
     expect(blocked).toBe(state)
     expect(canRerollWheel(blocked, 'front').allowed).toBe(false)
   })
 
-  it('rerolls free when the combo was already completed', () => {
+  it('charges a reroll even for an already completed combo', () => {
     const state = spunState(42)
     const marked: DiveState = {
       ...state,
       completedCombos: [comboKey(state.wheel!.misfortuneId, state.frontId!, state.strainId)],
     }
     const rerolled = reduce(marked, { type: 'REROLL_WHEEL', wheel: 'misfortune', seed: 44 })
-    expect(rerolled.rerollTokens).toBe(1)
-    expect(rerolled.wheel?.seed).toBe(44)
-    expect(canRerollWheel(marked, 'misfortune').free).toBe(true)
+    expect(rerolled.rerollTokens).toBe(0)
+    expect(reduce({ ...marked, rerollTokens: 0 }, { type: 'REROLL_WHEEL', wheel: 'misfortune', seed: 44 }).wheel?.seed).toBe(42)
   })
 
   it('rejects rerolls after pacts are locked', () => {
@@ -1135,7 +1134,7 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
     expect(reduce(flush, { type: 'BUY_ITEM', playerId: 'p1', itemId: item.id })).not.toBe(flush)
   })
 
-  const tokened = (state: DiveState, rewardTokens = 1): DiveState =>
+  const tokened = (state: DiveState, rewardTokens = 2): DiveState =>
     ({ ...state, divers: state.divers.map(diver => ({ ...diver, rewardTokens })) })
 
   const restock = (state: DiveState, seed: number): DiveState =>
@@ -1154,7 +1153,7 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
     const before = shelfOf(state)
     const target = before.at(-1)!
     state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: target.item!.id })
-    expect(requireDiver(state).rewardTokens).toBe(1)
+    expect(requireDiver(state).rewardTokens).toBe(2 - bargainPinCost(target.item!.tier))
     expect(shelfOf(state).map(slot => slot.item?.id)).toEqual(before.map(slot => slot.item?.id))
     expect(shelfOf(state).filter(slot => slot.pinned).map(slot => slot.slotId)).toEqual([target.slotId])
     expect(reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId: target.item!.id })).toBe(state)
@@ -1204,7 +1203,7 @@ describe('Brasch\'s Bargains: credit haul banking and BUY_ITEM', () => {
     state = reduce(state, { type: 'PIN_ITEM', playerId: 'p1', itemId })
     state = reduce(state, { type: 'UNPIN_ITEM', playerId: 'p1', itemId })
     expect(shelfOf(state).some(slot => slot.pinned)).toBe(false)
-    expect(requireDiver(state).rewardTokens).toBe(0)
+    expect(requireDiver(state).rewardTokens).toBe(2 - bargainPinCost(shelfOf(state)[0]!.item!.tier))
   })
 
   it('restocks every mission, holding a bought kind back until the next operation', () => {
@@ -2057,7 +2056,7 @@ describe('reward tokens + bonus honors', () => {
     const target = open.options.find(option => !option.choice)!
     const purged = reduce(state, { type: 'BAN_REWARDS', playerId: 'p1', optionIds: [target.optionId] })
     const banned = draftSummaryFor(purged, requireDiver(purged))
-    expect(banned.status).toBe('banned')
+    expect(banned.status).toBe('choosing')
     expect(banned.bannedOptionIds).toEqual([target.optionId])
   })
 
@@ -2246,8 +2245,10 @@ describe('reward tokens + bonus honors', () => {
     expect(state.divers[0]?.rewardTokens).toBe(REWARD_TOKEN_CAP)
   })
 
-  it('spends a token to reroll the offer, and refuses a same-offer seed', () => {
-    const state = withTokens(draftState(), 'p1', 1)
+  it('spends two tokens to reroll the offer, and refuses a same-offer seed', () => {
+    const state = withTokens(draftState(), 'p1', 2)
+    const short = withTokens(draftState(), 'p1', 1)
+    expect(reduce(short, { type: 'REROLL_REWARDS', playerId: 'p1', seed: 7 })).toBe(short)
     const diver = requireDiver(state)
     const offerKey = (entry: DiverState): string =>
       diverOptions(state, entry).map(option => option.optionId).join('|')
@@ -2272,7 +2273,7 @@ describe('reward tokens + bonus honors', () => {
   it('refuses a reroll that would re-derive the same offer', () => {
     // The diver already rerolled under seed 7; spending a token on seed 7 again
     // re-derives exactly the offer in hand and must be refused.
-    const base = withTokens(draftState(), 'p1', 1)
+    const base = withTokens(draftState(), 'p1', 2)
     const state: DiveState = {
       ...base,
       divers: base.divers.map(diver =>
@@ -2286,33 +2287,34 @@ describe('reward tokens + bonus honors', () => {
       .join('|')
     expect(same).toBe(current)
     expect(reduce(state, { type: 'REROLL_REWARDS', playerId: 'p1', seed: 7 })).toBe(state)
-    // The token is not spent on a refused reroll.
-    expect(state.divers[0]?.rewardTokens).toBe(1)
+    // The tokens are not spent on a refused reroll.
+    expect(state.divers[0]?.rewardTokens).toBe(2)
   })
 
-  it('spends a token to ban any/all offered items and forfeits the reward pick', () => {
-    const state = withTokens(draftState(), 'p1', 1)
+  it('bans an offered item for a token and keeps the pick', () => {
+    const state = withTokens(draftState(), 'p1', 2)
     const options = diverOptions(state, requireDiver(state))
-    expect(options.length).toBeGreaterThan(1)
-    const targets = options.map(option => option.optionId)
-    const banned = reduce(state, { type: 'BAN_REWARDS', playerId: 'p1', optionIds: targets })
-    expect(banned.divers[0]?.rewardTokens).toBe(0)
-    expect(banned.divers[0]?.rewardBanned).toBe(true)
-    // The dealt offer stays frozen for the squad to see; the bans only bite
-    // from the next deal on.
-    expect(diverOptions(banned, banned.divers[0]!)).toEqual(options)
-    const redealt = { ...banned.divers[0]!, draftExcludedIds: null }
-    for (const option of options) {
-      expect(banned.divers[0]?.bannedItemIds).toContain(option.item.id)
-      expect(diverOptions(banned, redealt).some(entry => entry.optionId === option.optionId)).toBe(false)
+    const target = options.find(option => !option.choice)!
+    const banned = reduce(state, { type: 'BAN_REWARDS', playerId: 'p1', optionIds: [target.optionId] })
+    expect(requireDiver(banned).rewardTokens).toBe(1)
+    expect(requireDiver(banned).rewardBanned).toBe(false)
+    // The dealt offer stays put; the banned item just can't be taken.
+    expect(diverOptions(banned, requireDiver(banned))).toEqual(options)
+    expect(reduce(banned, { type: 'PICK_REWARD', playerId: 'p1', optionId: target.optionId })).toBe(banned)
+    expect(reduce(banned, { type: 'BAN_REWARDS', playerId: 'p1', optionIds: [target.optionId] })).toBe(banned)
+    expect(allDiversPicked(pickFirst({ ...banned, divers: state.divers }))).toBe(true)
+    // A redraw never deals it back.
+    const funded = withTokens(banned, 'p1', 2)
+    for (let seed = 0; seed < 50; seed++) {
+      const redrawn = reduce(funded, { type: 'REROLL_REWARDS', playerId: 'p1', seed })
+      expect(diverOptions(redrawn, requireDiver(redrawn)).some(option => !option.choice && option.item.id === target.item.id)).toBe(false)
     }
-    // The pick is forfeited: the draft resolves with nothing banked.
-    expect(banned.divers[0]?.pickedOptionId).toBeNull()
-    expect(allDiversPicked(banned)).toBe(true)
-    // Bans persist across the mission reset; the ban flag clears.
-    const advanced = reduce(banned, { type: 'ADVANCE' })
-    expect(advanced.divers[0]?.bannedItemIds).toContain(options[0]!.item.id)
-    expect(advanced.divers[0]?.rewardBanned).toBe(false)
+  })
+
+  it('never bans the last pickable option', () => {
+    const state = withTokens(draftState(), 'p1', 6)
+    const targets = diverOptions(state, requireDiver(state)).map(option => option.optionId)
+    expect(reduce(state, { type: 'BAN_REWARDS', playerId: 'p1', optionIds: targets })).toBe(state)
   })
 
   it('refuses a ban with no token, an empty selection, or a resolved draft', () => {
@@ -2540,16 +2542,16 @@ describe('front plan (chosen at crusade setup)', () => {
     expect(canRerollWheel(wideSpun, 'front').allowed).toBe(true)
   })
 
-  it('banks an extra reroll token when a live order operation completes, and stays pinned', () => {
+  it('gives a live order operation two rerolls, and stays pinned', () => {
     const completed = playOperation(withLiveOrder('terminids'), [11, 22])
     expect(completed.difficulty).toBe(4)
     expect(completed.missionInOperation).toBe(1)
-    expect(completed.rerollTokens).toBe(1 + MAJOR_ORDER_REROLL_BONUS)
+    expect(completed.rerollTokens).toBe(MAJOR_ORDER_REROLL_TOKENS)
     expect(completed.majorOrder?.fronts).toEqual(['terminids'])
     expect(completed.frontId).toBeNull()
   })
 
-  it('carries the order through the run: each operation redraws within it and banks again', () => {
+  it('carries the order through the run: each operation redraws within it with two rerolls again', () => {
     const first = playOperation(withLiveOrder('terminids', 'automatons'), [11, 22])
     expect(first.majorOrder?.live).toBe(true)
     const spun = reduce(first, { type: 'SPIN_WHEEL', seed: 33 })
@@ -2558,8 +2560,16 @@ describe('front plan (chosen at crusade setup)', () => {
     expect(teamRiskOf(spun)).toBe(MAJOR_ORDER_RISK)
     const second = playOperation(first, [33, 44])
     expect(second.difficulty).toBe(5)
-    expect(second.rerollTokens).toBe(1 + MAJOR_ORDER_REROLL_BONUS)
+    expect(second.rerollTokens).toBe(MAJOR_ORDER_REROLL_TOKENS)
     expect(second.majorOrder?.fronts).toEqual(['terminids', 'automatons'])
+  })
+
+  it('charges two tokens to pin an S-tier item and one otherwise', () => {
+    expect(bargainPinCost('s')).toBe(2)
+    expect(bargainPinCost('S+')).toBe(2)
+    for (const tier of ['a', 'b', 'c']) {
+      expect(bargainPinCost(tier)).toBe(1)
+    }
   })
 
   it('keeps a manual lock pinned too, without a token', () => {
@@ -2664,8 +2674,8 @@ describe('the debrief', () => {
     expect(reduce(dealt, { type: 'DEAL_REWARDS' })).toBe(dealt)
   })
 
-  it('lets a banked token reroll the very draft it precedes', () => {
-    const state = withTokens(reported(['cleanHands']), 'p1', 1)
+  it('lets banked tokens reroll the very draft they precede', () => {
+    const state = withTokens(reported(['cleanHands']), 'p1', 2)
     const dealt = reduce(state, { type: 'DEAL_REWARDS' })
     const rerolled = reduce(dealt, { type: 'REROLL_REWARDS', playerId: 'p1', seed: 99 })
     expect(requireDiver(rerolled).rewardTokens).toBe(0)
@@ -2833,5 +2843,30 @@ describe('the debrief', () => {
     const next = reduce(picked, { type: 'ADVANCE' })
     expect(next.phase).toBe('spin')
     expect(requireDiver(next).failedPactIds).toEqual([])
+  })
+})
+
+describe('D-01 Permit', () => {
+  const ready = (tokens: number): DiveState => {
+    const base: DiveState = { ...freshState(), difficulty: 4 }
+    return { ...base, divers: base.divers.map(diver => ({ ...diver, rewardTokens: tokens, credits: 0 })) }
+  }
+
+  it('takes one shelf item free for a full set of Commendations', () => {
+    const state = ready(REWARD_TOKEN_CAP)
+    const itemId = bargainShelfFor(state, state.divers[0]!)[0]!.item!.id
+    const claimed = reduce(state, { type: 'REDEEM_PERMIT', playerId: 'p1', itemId })
+    const diver = claimed.divers[0]!
+    expect(diver.rewardTokens).toBe(0)
+    expect(claimed.personalInventories.p1).toContain(itemId)
+    expect(diver.bargain!.boughtItemId).toBeNull()
+    expect(bargainShelfFor(claimed, diver)[0]!.status).toBe('bought')
+    expect(reduce(claimed, { type: 'REDEEM_PERMIT', playerId: 'p1', itemId })).toBe(claimed)
+  })
+
+  it('refuses a partial set', () => {
+    const state = ready(REWARD_TOKEN_CAP - 1)
+    const itemId = bargainShelfFor(state, state.divers[0]!)[0]!.item!.id
+    expect(reduce(state, { type: 'REDEEM_PERMIT', playerId: 'p1', itemId })).toBe(state)
   })
 })

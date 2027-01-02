@@ -7,6 +7,8 @@ withDefaults(defineProps<{
   locked?: boolean
   waiting?: string
   alt?: string
+  // Tokens the second action spends.
+  altCost?: number
   phone?: boolean
   takeHost?: boolean
   hostName?: string
@@ -15,6 +17,7 @@ withDefaults(defineProps<{
   locked: false,
   waiting: '',
   alt: '',
+  altCost: 0,
   phone: false,
   takeHost: false,
   hostName: '',
@@ -44,7 +47,10 @@ const emit = defineEmits<{ go: [], alt: [], takeHost: [] }>()
         type="button"
         @click="emit('alt')"
       >
-        {{ alt }}
+        {{ alt }} <TokenPieces
+          v-if="altCost"
+          :count="altCost"
+        />
       </button>
     </template>
     <template #primary>
@@ -86,7 +92,10 @@ const emit = defineEmits<{ go: [], alt: [], takeHost: [] }>()
       type="button"
       @click="emit('alt')"
     >
-      {{ alt }}
+      {{ alt }} <TokenPieces
+        v-if="altCost"
+        :count="altCost"
+      />
     </button>
     <button
       v-if="takeHost && waiting"

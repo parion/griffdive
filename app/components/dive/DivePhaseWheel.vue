@@ -310,7 +310,7 @@ function reroll(wheel: 'misfortune' | 'front' | 'strain'): void {
             @click="reroll('misfortune')"
           >
             <IconDice class="reroll-icon" />
-            Reroll directive{{ rerollMisfortune.allowed ? ' · 1 token' : '' }}
+            Reroll directive · {{ state.rerollTokens }} left
           </button>
           <button
             v-if="state.missionInOperation === 1"

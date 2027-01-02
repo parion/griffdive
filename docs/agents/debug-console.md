@@ -46,8 +46,8 @@ same state always gives the same dive.
 | `resetTuning` | Back to the normal rules |
 | `bots` | Seats or removes bot divers up to `count` |
 | `playBots` | Each bot swears its pacts, banks loot or gives up an item, whichever it owes |
-| `purse` | A diver's credits, reward tokens and owed Field Promotions |
-| `rerolls` | The squad's wheel reroll tokens |
+| `purse` | A diver's credits, Commendations and owed Field Promotions |
+| `rerolls` | The squad's wheel rerolls |
 | `kit` | `add` / `remove` an item, `everything`, or `surplus` (starting kit and support pack) |
 
 Scenes, in order: `spin`, `decision`, `strain`, `deal`, `pacts`, `diving`, `debrief`, `draft`,

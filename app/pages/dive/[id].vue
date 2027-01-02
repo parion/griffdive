@@ -472,7 +472,13 @@ function pick(optionId: string, choiceItemId?: string): void {
     : { type: 'PICK_REWARD', playerId: selfId.value, optionId })
 }
 
-// A reward reroll spends a token and must move: draw fresh seeds until the
+function banReward(optionId: string): void {
+  if (selfId.value) {
+    dispatch({ type: 'BAN_REWARDS', playerId: selfId.value, optionIds: [optionId] })
+  }
+}
+
+// A reward reroll spends tokens and must move: draw fresh seeds until the
 // offer actually changes (the reducer refuses a same-offer seed too).
 function rerollRewards(): void {
   const current = state.value
@@ -497,6 +503,12 @@ function rerollRewards(): void {
 function buyItem(itemId: string): void {
   if (selfId.value) {
     dispatch({ type: 'BUY_ITEM', playerId: selfId.value, itemId })
+  }
+}
+
+function redeemPermit(itemId: string): void {
+  if (selfId.value) {
+    dispatch({ type: 'REDEEM_PERMIT', playerId: selfId.value, itemId })
   }
 }
 
@@ -921,6 +933,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @deal-rewards="dealRewards"
       @pick="pick"
       @reroll-rewards="rerollRewards"
+      @ban-reward="banReward"
       @spin-bonus="spinBonus"
       @award-bonus="awardBonus"
       @advance="advance"
@@ -1079,6 +1092,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
               :can-control="canControl"
               @pick="pick"
               @reroll="rerollRewards"
+              @ban="banReward"
               @advance="advance"
             />
           </Transition>
@@ -1262,6 +1276,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       :state="state"
       :self="self"
       @buy="buyItem"
+      @redeem="redeemPermit"
       @open-pack="openPack"
       @pin="pinItem"
       @unpin="unpinItem"

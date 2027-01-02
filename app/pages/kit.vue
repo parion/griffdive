@@ -180,7 +180,6 @@ function itemById(id: string): Item {
 const tokenRows = Array.from({ length: REWARD_TOKEN_CAP + 1 }, (_, n) => ({
   n,
   max: n === REWARD_TOKEN_CAP,
-  dots: Array.from({ length: REWARD_TOKEN_CAP }, (_, i) => ({ on: i < n })),
 }))
 
 const tags = [
@@ -1296,20 +1295,18 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="cell">
-          <span class="sub">Reward tokens · cap {{ REWARD_TOKEN_CAP }}</span>
+          <span class="sub">Commendations · cap {{ REWARD_TOKEN_CAP }}</span>
           <div style="display: flex; flex-direction: column; gap: 5px">
             <div
               v-for="r in tokenRows"
               :key="r.n"
-              :aria-label="`${r.n} of ${REWARD_TOKEN_CAP} reward tokens${r.max ? ', max' : ''}`"
+              :aria-label="`${r.n} of ${REWARD_TOKEN_CAP} Commendations${r.max ? ', max' : ''}`"
               role="img"
               style="display: flex; align-items: center; gap: 3px; height: 15px"
             >
-              <span
-                v-for="(d, i) in r.dots"
-                :key="i"
-                class="hex"
-                :style="{ width: '12px', height: '14px', background: d.on ? '#FFD642' : '#2C3022' }"
+              <TokenHex
+                :count="r.n"
+                :size="15"
               />
               <span
                 v-if="!r.max"
@@ -1328,7 +1325,7 @@ onBeforeUnmount(() => {
             <div
               v-for="t in tags"
               :key="t.name"
-              :aria-label="`${t.name}${t.host ? ', host' : ''}${t.you ? ', you' : ''}, ${t.status.toLowerCase()}, ${t.tokens} of ${REWARD_TOKEN_CAP} reward tokens`"
+              :aria-label="`${t.name}${t.host ? ', host' : ''}${t.you ? ', you' : ''}, ${t.status.toLowerCase()}, ${t.tokens} of ${REWARD_TOKEN_CAP} Commendations`"
               role="group"
               style="position: relative; width: 190px; height: 80px"
             >
@@ -1376,15 +1373,11 @@ onBeforeUnmount(() => {
                     style="font-size: 10px; font-weight: 700; letter-spacing: .12em; white-space: nowrap"
                     :style="{ color: t.lightText }"
                   >{{ t.status }}</span>
-                  <span
-                    aria-hidden="true"
-                    style="margin-left: auto; display: flex; gap: 2px"
-                  ><span
-                    v-for="i in 3"
-                    :key="i"
-                    class="hex"
-                    :style="{ width: '8px', height: '10px', background: i <= t.tokens ? (t.name === 'Birdie' ? '#85876F' : '#FFD642') : '#2C3022' }"
-                  /></span>
+                  <TokenHex
+                    :count="t.tokens"
+                    :size="16"
+                    style="margin-left: auto"
+                  />
                 </div>
               </div>
             </div>

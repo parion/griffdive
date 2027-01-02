@@ -361,8 +361,8 @@ first spin as well as after it. Rerolls sit under the deal CTA as quiet secondar
 reveal is not skippable: Deal and every available reroll stay disabled until `useSpinReveal` lands,
 with the wait reason available on the disabled control. The phone shows the full wheel for the
 reveal, then folds it into a compact directive-and-risk result with a **View wheel** toggle; opening
-it never changes the draw. Phone rerolls name the wheel and show the token count. Spending a token
-requires an `AppDialog` confirmation; free rerolls do not. Directive risk is the value at the current
+it never changes the draw. Rerolls name the wheel and show how many the squad has left. Phone rerolls
+require an `AppDialog` confirmation. Directive risk is the value at the current
 difficulty; one short note on the call and pact screens explains that higher difficulties raise risk
 and offer more pacts.
 

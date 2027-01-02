@@ -208,7 +208,7 @@ test('a card is pinned for a token with the same button, even once the shelf has
   // The pin alone spends nothing: the button names the price and does it.
   await second.getByRole('button', { name: /^Pin / }).click()
   await expect(second.getByRole('button', { name: /^Pin / })).toBeVisible()
-  await shop.getByRole('button', { name: 'Pin · 1 of 2 tokens' }).click()
+  await shop.getByRole('button', { name: 'Pin 1 Commendation' }).click()
   await expect(second.getByRole('button', { name: /^Unpin / })).toBeVisible()
   await expect(second.locator('.name')).toHaveText(name, { ignoreCase: true })
 
@@ -216,7 +216,7 @@ test('a card is pinned for a token with the same button, even once the shelf has
   await shop.getByRole('button', { name: 'Unpin · no refund' }).click()
   // The token is gone, so the next pin would be the last.
   await second.getByRole('button', { name: /^Pin / }).click()
-  await shop.getByRole('button', { name: 'Pin · 1 of 1 token' }).click()
+  await shop.getByRole('button', { name: 'Pin 1 Commendation' }).click()
   await expect(second.getByRole('button', { name: /^Unpin / })).toBeVisible()
   // Out of tokens: no other card offers a pin.
   await expect(shop.getByRole('button', { name: /^Pin / })).toHaveCount(0)

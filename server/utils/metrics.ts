@@ -425,13 +425,13 @@ export function createRoomMetrics(): RoomMetrics {
 
   const rewardRerolls = new Counter({
     name: 'griffdive_reward_rerolls_total',
-    help: 'Reward tokens spent redrawing a draft',
+    help: 'Reward drafts redrawn with Commendations',
     registers: [registry],
   })
 
   const rewardBans = new Counter({
     name: 'griffdive_reward_bans_total',
-    help: 'Reward tokens spent banning offered items',
+    help: 'Commendation bans of offered items',
     registers: [registry],
   })
 
@@ -813,6 +813,7 @@ export function createRoomMetrics(): RoomMetrics {
         }
         break
       }
+      case 'REDEEM_PERMIT':
       case 'BUY_ITEM': {
         const labels = itemLabels(action.itemId, after)
         if (labels) {
