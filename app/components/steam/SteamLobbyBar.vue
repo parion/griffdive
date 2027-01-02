@@ -8,7 +8,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ setSteam: [link: string], close: [] }>()
 
-const { push: pushToast } = useToasts()
+const copyLink = useCopySteamLink()
 
 const titleId = useId()
 const inputId = useId()
@@ -61,15 +61,6 @@ function clear(): void {
   emit('close')
 }
 
-function copy(): void {
-  if (!props.steam || !navigator.clipboard?.writeText) {
-    return
-  }
-  navigator.clipboard.writeText(props.steam.link)
-    .then(() => pushToast('Steam lobby link copied'))
-    .catch(() => pushToast('Could not copy the link', 'warn'))
-}
-
 function onEscape(): void {
   if (editing.value) {
     cancel()
@@ -109,40 +100,31 @@ onMounted(() => {
       <template v-if="steam && !editing">
         <a
           ref="joinLink"
-          class="join cut-sm"
+          class="btn join"
           :href="steam.link"
           rel="noopener"
         >
-          <Icon
-            name="simple-icons:steam"
-            class="join-glyph"
-          />
-          <span class="join-text">
-            <span class="join-label">Join Lobby</span>
-            <span class="join-sub">Steam link</span>
-          </span>
-          <Icon
-            name="lucide:arrow-up-right"
-            class="join-arrow"
-          />
+          <Icon name="simple-icons:steam" />
+          Join Lobby
+          <Icon name="lucide:arrow-up-right" />
         </a>
         <div class="steam-actions">
           <button
-            class="steam-btn"
+            class="btn steam-btn"
             type="button"
-            @click="copy"
+            @click="copyLink(steam.link)"
           >
             Copy link
           </button>
           <button
-            class="steam-btn"
+            class="btn steam-btn"
             type="button"
             @click="startEdit"
           >
             Change
           </button>
           <button
-            class="steam-btn danger"
+            class="btn danger steam-btn"
             type="button"
             @click="clear"
           >
@@ -184,7 +166,7 @@ onMounted(() => {
         </div>
         <div class="steam-actions">
           <button
-            class="steam-btn primary"
+            class="btn primary cut-sm steam-btn"
             type="submit"
             :disabled="!normalized"
           >
@@ -192,7 +174,7 @@ onMounted(() => {
           </button>
           <button
             v-if="editing"
-            class="steam-btn"
+            class="btn steam-btn"
             type="button"
             @click="cancel"
           >
@@ -214,30 +196,21 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Steam flair on the dock: the palette lifts from Steam's own storefront nav —
-   deep navy ground, mid-blue seams, the signature pale-blue accent. Structure
-   stays Griffdive (cut shapes, uppercase labels), only the surface reads
-   "Steam". */
+/* The dock bar wears the same rail, lines and controls as the squad bar it
+   sits on; only the mark says Steam. */
 .steam-bar {
-  --steam-deep: #171a21;
-  --steam-bg: #1b2838;
-  --steam-mid: #2a475e;
-  --steam-blue: #66c0f4;
-
   position: relative;
-  border-top: 1px solid var(--steam-mid);
-  border-bottom: 1px solid var(--steam-mid);
-  background: linear-gradient(100deg, var(--steam-bg) 0%, var(--steam-deep) 72%);
-  overflow: hidden;
+  border-top: 1px solid var(--line-2);
+  background: var(--rail);
 }
-/* A faint top seam in the Steam blues, echoing the storefront's gradient bar. */
 .steam-bar::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--steam-blue), transparent 72%);
-  opacity: 0.7;
+  left: 0;
+  top: -1px;
+  width: 64px;
+  height: 3px;
+  background: var(--gold);
 }
 
 .steam-bar-inner {
@@ -258,44 +231,14 @@ onMounted(() => {
   gap: 8px;
   flex: 0 0 auto;
   padding-right: 12px;
-  border-right: 1px solid var(--steam-mid);
+  border-right: 1px solid var(--line-2);
 }
-.steam-glyph { width: 18px; height: 18px; color: var(--steam-blue); flex-shrink: 0; }
-.steam-lbl { margin: 0; color: var(--steam-blue); }
+.steam-glyph { width: 18px; height: 18px; color: var(--khaki); }
+.steam-lbl { margin: 0; color: var(--muted); }
 
-/* The join card keeps the card's Steam-blue treatment, just inline. */
-.join {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 6px 11px;
-  background: linear-gradient(180deg, #67c1f5 0%, #417a9b 100%);
-  color: var(--steam-deep);
-  text-decoration: none;
-  transition: filter var(--dur-fast) var(--ease-out), transform 0.08s;
-}
-.join:hover { filter: brightness(1.08); color: var(--steam-deep); text-decoration: none; }
-.join:active { transform: translateY(1px); }
-.join-glyph { width: 18px; height: 18px; flex-shrink: 0; }
-.join-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.join-label {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-.join-sub {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-.join-arrow { width: 14px; height: 14px; flex-shrink: 0; }
+.join,
+.steam-btn { min-height: 42px; padding-block: 0; }
+.join svg { width: 16px; height: 16px; }
 
 .steam-editor {
   display: flex;
@@ -315,21 +258,23 @@ onMounted(() => {
 .steam-input {
   width: 100%;
   min-height: 42px;
-  padding: 7px 10px;
-  background: var(--steam-deep);
-  border: 1px solid var(--steam-mid);
+  padding: 7px 12px;
+  border: 1px solid var(--line-3);
+  border-radius: 0;
+  background: var(--ground);
   color: var(--text);
-  font-family: inherit;
-  font-size: 11px;
-  letter-spacing: 0.03em;
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
 }
 .steam-input::placeholder { color: var(--dim); }
-.steam-input:focus { outline: none; border-color: var(--steam-blue); box-shadow: none; }
+.steam-input:focus { border-color: var(--gold); }
+.steam-input[aria-invalid] { border-color: var(--red); }
 
 .steam-hint {
   flex: 0 1 auto;
   margin: 0;
-  font-size: 10px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--red);
   white-space: nowrap;
@@ -337,46 +282,22 @@ onMounted(() => {
 
 .steam-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .steam-editor .steam-actions { flex: 0 0 auto; }
-.steam-btn {
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--steam-mid);
-  background: transparent;
-  color: var(--steam-blue);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
-}
-.steam-btn:hover:not(:disabled) { border-color: var(--steam-blue); background: rgba(102, 192, 244, 0.1); }
-.steam-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.steam-btn.primary {
-  background: linear-gradient(180deg, #67c1f5 0%, #417a9b 100%);
-  color: var(--steam-deep);
-  border-color: transparent;
-}
-.steam-btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(180deg, #67c1f5 0%, #417a9b 100%); }
-.steam-btn.danger { color: var(--red); }
-.steam-btn.danger:hover:not(:disabled) { border-color: var(--red); background: rgba(255, 75, 62, 0.1); }
 
 .steam-close {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   margin-left: auto;
   padding: 0;
-  border: 0;
-  background: none;
-  color: var(--steam-blue);
+  border: 1px solid var(--line-3);
+  background: var(--ground);
+  color: var(--khaki);
   cursor: pointer;
-  transition: background-color var(--dur-fast), color var(--dur-fast);
+  transition: border-color var(--dur-fast), color var(--dur-fast);
 }
-.steam-close:hover { background: rgba(102, 192, 244, 0.1); color: var(--text); }
-.steam-close svg { width: 14px; height: 14px; }
+.steam-close:hover { border-color: var(--gold); color: var(--gold); }
+.steam-close svg { width: 16px; height: 16px; }
 
 @media (max-width: 640px) {
   .steam-id { order: 0; border-right: 0; padding-right: 0; }
@@ -386,11 +307,6 @@ onMounted(() => {
   .steam-actions { order: 3; flex: 0 0 auto; }
   .steam-field { flex-basis: 100%; }
   .steam-editor .steam-actions { width: 100%; }
-  .steam-editor .steam-btn { flex: 1 1 auto; }
   .steam-btn { flex: 1 1 auto; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .join:active { transform: none; }
 }
 </style>
