@@ -1139,6 +1139,9 @@ useless at altitude — so the engine grants a **Field Promotion**: a one-time c
 
 ### Save model
 
+`DiveState.debug` and `DiverState.bot` exist only on crusades touched by the
+[debug console](./debug-console.md). Both are optional, so they need no migration, and a fork drops them.
+
 Anonymous/local-first. Named save slots in `localStorage` (`SaveDoc` in `shared/types/save.ts`,
 stamped with the save epoch + save-schema + engine + catalog versions), validated on load via
 `normalizeSaveDoc` in `shared/engine/saves.ts`, plus JSON export/import (Penitent Crusade parity).

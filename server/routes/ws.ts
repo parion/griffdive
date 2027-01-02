@@ -3,6 +3,7 @@ import type { PeerLike, RoomLimits } from '../utils/room-sync'
 import { roomKV } from '../utils/room-storage'
 import { peers as directory } from '../utils/peers'
 import { createRateLimiter } from '../utils/rate-limit'
+import { debugAllowedOnServer } from '~~/shared/debug-access'
 import { clientIpFromHeaders } from '../utils/client-ip'
 
 // Process-wide throttles: joins are the room-code brute-force surface, actions
@@ -13,6 +14,12 @@ const limits: RoomLimits = {
   hello: createRateLimiter(Number.parseInt(process.env.ROOM_JOIN_LIMIT ?? '', 10) || 20, 60_000),
   action: createRateLimiter(120, 10_000),
 }
+
+const debugAllowed = debugAllowedOnServer(
+  import.meta.dev,
+  useRuntimeConfig().public.debugUi,
+  process.env.FLY_APP_NAME,
+)
 
 function asPeerLike(peer: unknown): PeerLike {
   return peer as PeerLike
@@ -61,7 +68,7 @@ export default defineWebSocketHandler({
         await processHello(kv, directory, like, payload, limits)
       }
       else if (payload.type === 'action') {
-        await processAction(kv, directory, like, payload, limits)
+        await processAction(kv, directory, like, payload, limits, debugAllowed)
       }
       else if (payload.type === 'save-dive') {
         await processSave(kv, directory, like, payload, limits)

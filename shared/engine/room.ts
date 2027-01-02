@@ -531,7 +531,9 @@ export function forkCrusade(
     isHost: true,
   }
 
-  const { resumePhase: _resumePhase, ...forkedState } = state
+  // Overrides stay with the test room: a save is client-supplied, so a fork
+  // must never carry them onto a server that has the console off.
+  const { resumePhase: _resumePhase, debug: _debug, ...forkedState } = state
   const forked: DiveState = {
     ...forkedState,
     phase: phase === 'pacts' && ownerDiver.pactsLocked ? 'diving' : phase,

@@ -26,6 +26,11 @@
   Playwright browser flows land in Phase 3+.)
 - **Access gate tests:** `shared/kit-access.spec.ts` pins the `/kit` sheet's dev/staging allowance
   and its production 404 (Fly `FLY_APP_NAME` suffix and host matching).
+- **Debug console:** `shared/engine/debug.spec.ts` jumps from every scene to every scene at every
+  difficulty with a full squad, so a new phase or rule that breaks a scenario fails there.
+  `shared/debug-access.spec.ts` pins the gate (off in production even with the flag set),
+  `room-sync.spec.ts` the host-only check, and `e2e/debug-console.spec.ts` drives the panel. The e2e
+  server sets `NUXT_PUBLIC_DEBUG_UI=1`; other specs may use `window.griffdiveDebug` to reach a state.
 - **Client util tests** (Vitest, `app/utils/*.spec.ts`): the brand mark ↔ `icon.svg` invariant
   (`brandMark.spec.ts`), the changelog's release boundaries, deployment phases (waiting vs
   deploying vs live) and conventional-commit grouping (`changelog.spec.ts`), and the socket

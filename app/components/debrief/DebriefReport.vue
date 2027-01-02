@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { maxStarsFor, sampleAvailability, sampleReportCeiling } from '~~/shared/engine/config'
-import { missionHaul } from '~~/shared/engine/rewards'
 import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 
 // HD2's stats screen, copied in: stars, samples and the clock, with the credits
@@ -9,6 +8,8 @@ import type { MissionReport, SampleCounts } from '~~/shared/engine/types'
 const props = defineProps<{
   report: MissionReport
   difficulty: number
+  // The credits this report banks into every purse.
+  haul: number
   // This operation's short missions have all paid out.
   shortSpent?: boolean
   editable: boolean
@@ -22,7 +23,6 @@ const NO_SAMPLES: SampleCounts = { common: 0, rare: 0, super: 0 }
 const maxStars = computed(() => maxStarsFor(props.difficulty))
 const samples = computed(() => props.report.samples ?? NO_SAMPLES)
 const short = computed(() => props.report.shortMission === true)
-const haul = computed(() => missionHaul(props.report))
 const kinds = computed(() => {
   const spawned = sampleAvailability(props.difficulty, short.value)
   const ceiling = sampleReportCeiling(props.difficulty, short.value)

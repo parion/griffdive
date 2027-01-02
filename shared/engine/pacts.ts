@@ -276,13 +276,14 @@ export function rollPactOffer(
   misfortuneId: string | null,
   difficulty: number,
   squadSize: number,
+  size = pactOptionsFor(difficulty),
 ): Pact[] {
   const pool = PACTS.filter(pact =>
     isPactSelectable(pact.id, misfortuneId)
     && (squadSize > 1 || !SQUAD_ONLY_PACTS.includes(pact.id)))
   const rng = mulberry32(deriveSeed(seed, 3))
   const remaining = [...pool]
-  const count = Math.min(pactOptionsFor(difficulty), remaining.length)
+  const count = Math.min(size, remaining.length)
   const offered: Pact[] = []
   for (let i = 0; i < count && remaining.length > 0; i++) {
     // Never offer two pacts that rule each other out, however the draw lands.

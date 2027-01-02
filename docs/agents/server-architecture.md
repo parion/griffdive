@@ -314,12 +314,12 @@ Canonical engine actions (the reducer union; keep names stable):
 `REROLL_REWARDS{playerId,seed}` `BAN_REWARDS{playerId,optionIds}` `SPIN_BONUS{seed}`
 `AWARD_BONUS{playerIds}` `CLAIM_CATCHUP_OPTION{playerId,optionId}` `CLAIM_CACHE{playerId,cacheOwnerId}`
 `LEAVE_DIVE{playerId}` `SET_AWAY{playerId,away}` `ADVANCE{}` `END_DIVE{}` `KICK_DIVER{playerId,blockNetwork?}`
-`SET_NAME{playerId,name}` `TRANSFER_HOST{playerId}`
+`SET_NAME{playerId,name}` `TRANSFER_HOST{playerId}` `DEBUG{command}` (test deployments only, see [Debug console](./debug-console.md))
 
 Authority rules: host-only actions are `START_DIVE`, `SET_TIER_LIST` (lobby only; the reducer
 refuses it after launch), `SPIN_WHEEL`, `ACCEPT_MISFORTUNE`,
 `ACCEPT_STRAIN`, `DEAL_PACTS`, `REROLL_WHEEL`, `REPORT_RESULT`, `SET_REPORT`, `RESUME_MISSION`, `FAIL_MISFORTUNE`, `SPIN_BONUS`, `AWARD_BONUS`, `DEAL_REWARDS`, `ADVANCE`, `END_DIVE`,
-`KICK_DIVER`, `TRANSFER_HOST`. `SET_PACTS`, `SET_WARBONDS`, `PICK_REWARD`, `FORFEIT_ITEM`, `BUY_ITEM`, `SET_NAME`,
+`KICK_DIVER`, `TRANSFER_HOST`, `DEBUG` (answered as an unknown action where the console is off). `SET_PACTS`, `SET_WARBONDS`, `PICK_REWARD`, `FORFEIT_ITEM`, `BUY_ITEM`, `SET_NAME`,
 `REROLL_REWARDS`, `BAN_REWARDS`, `CLAIM_CATCHUP_OPTION`, `CLAIM_CACHE`, `LEAVE_DIVE`, `SET_AWAY`,
 `RESUME_CRUSADE` are self-service. Ending a crusade (`END_DIVE`, host-only) closes the session;
 any seated diver can reopen it where it stopped (`RESUME_CRUSADE`, self-service) or continue it in a

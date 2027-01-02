@@ -115,6 +115,9 @@ export interface DiverState {
   // back by clearing an arcade run (see shared/engine/hero.ts). Absent = none
   // earned and no run open. Reset with the pacts every mission.
   redemption?: RedemptionState
+  // A stand-in seated by the debug console (debug.ts): no browser sits behind
+  // it, so it never counts as offline and never takes host. Absent on people.
+  bot?: true
 }
 
 export interface RedemptionState {
@@ -217,6 +220,73 @@ export interface LegacyCache {
   itemIds: string[]
 }
 
+// The debug console's overrides on the live rules (debug.ts). null and the
+// zero values mean the normal rule applies.
+export interface DebugTuning {
+  // Added to the squad's team risk on every mission; may be negative.
+  extraValor: number
+  // How many pacts each diver is offered.
+  pactOffer: number | null
+  // These exact pacts are offered to every diver, ahead of the roll.
+  pactIds: string[]
+  // Draft options earned, whatever the stars; broken rules still cost one each.
+  draftOptions: number | null
+  // Every draft option lands in this tier.
+  lootTier: RewardTier | null
+  haulMultiplier: number
+  // Squad Honors come due every mission instead of on the squad-size cadence.
+  honorsEveryMission: boolean
+}
+
+// Where the debug console can drop a crusade, in mission order.
+export const DEBUG_SCENES = [
+  'spin',
+  'decision',
+  'strain',
+  'deal',
+  'pacts',
+  'diving',
+  'debrief',
+  'draft',
+  'banked',
+  'cleared',
+  'forfeit',
+  'achieved',
+] as const
+
+export type DebugScene = (typeof DEBUG_SCENES)[number]
+
+// One reproducible setup: the same scenario on the same state always lands on
+// the same dive. An omitted draw (directive, front, strain) rolls from the
+// seed; every other omitted field keeps the crusade's own.
+export interface DebugScenario {
+  scene: DebugScene
+  seed: number
+  variant?: CrusadeVariant
+  // null runs without a mode.
+  mode?: CrusadeMode | null
+  frontPlan?: FrontPlan
+  difficulty?: number
+  missionInOperation?: number
+  misfortuneId?: string
+  frontId?: FrontId
+  // null fields standard forces.
+  strainId?: string | null
+  // False skips the directive and strain and swears no pacts.
+  acceptRisk?: boolean
+}
+
+export type DebugCommand
+  = | { op: 'scenario', scenario: DebugScenario }
+    | { op: 'tune', tuning: Partial<DebugTuning> }
+    | { op: 'resetTuning' }
+    | { op: 'bots', count: number }
+    | { op: 'playBots' }
+    | { op: 'purse', playerId: string, credits?: number, rewardTokens?: number, promotions?: number }
+    | { op: 'rerolls', count: number }
+    | { op: 'kit', playerId: string, change: 'add' | 'remove', itemId: string }
+    | { op: 'kit', playerId: string, change: 'everything' | 'surplus' }
+
 export interface DiveState {
   phase: DivePhase
   // The phase an END_DIVE stopped in. Ended sessions stay continuable: any
@@ -290,6 +360,9 @@ export interface DiveState {
   bargainSeed: number | null
   actionLog: EngineAction[]
   seedHistory: number[]
+  // Set once the debug console has touched this crusade, and never cleared: the
+  // run is a test from then on. Absent on every real run.
+  debug?: DebugTuning
 }
 
 export type EngineAction
@@ -330,3 +403,4 @@ export type EngineAction
     | { type: 'KICK_DIVER', playerId: string, blockNetwork?: boolean }
     | { type: 'SET_NAME', playerId: string, name: string }
     | { type: 'TRANSFER_HOST', playerId: string }
+    | { type: 'DEBUG', command: DebugCommand }

@@ -555,7 +555,7 @@ export function onlineDiverIds(peers: PeerDirectory, roomCode: string, state: Di
       .map(peer => peer.context.playerId)
       .filter((id): id is string => typeof id === 'string'),
   )
-  return state.divers.filter(diver => connected.has(diver.id)).map(diver => diver.id)
+  return state.divers.filter(diver => diver.bot || connected.has(diver.id)).map(diver => diver.id)
 }
 
 function broadcastState(
@@ -846,7 +846,7 @@ export async function processHello(
     // the host its longer reconnect grace and everyone else the away grace,
     // then stop waiting on them.
     for (const diver of room.state.divers) {
-      if (!diver.away && !isOnline(peers, requested, diver.id)) {
+      if (!diver.away && !diver.bot && !isOnline(peers, requested, diver.id)) {
         if (diver.id === room.state.hostId) {
           if (hasHostReconnectTimer(peers, requested, diver.id)) {
             continue
@@ -990,6 +990,8 @@ export async function processAction(
   peer: PeerLike,
   payload: { action?: unknown },
   limits?: RoomLimits,
+  // Whether this deployment serves the debug console (shared/debug-access.ts).
+  debug = false,
 ): Promise<void> {
   const roomCode = peer.context.roomCode
   const playerId = peer.context.playerId
@@ -1011,7 +1013,7 @@ export async function processAction(
     const action = payload.action as EngineAction | undefined
     // Whitelist the union: an unknown type has no reducer case and would return
     // undefined, which used to be persisted and then crash the broadcast.
-    if (!action || typeof action.type !== 'string' || !isEngineActionType(action.type)) {
+    if (!action || typeof action.type !== 'string' || !isEngineActionType(action.type) || (action.type === 'DEBUG' && !debug)) {
       sendError(peer, 'bad-action', 'Unknown action')
       return
     }
@@ -1111,7 +1113,10 @@ export async function processAction(
     updateHostReclaims(room, enforced, before, next)
     updateSeatPolicy(room, peers, roomCode, enforced, before)
     await saveRoom(kv, room)
-    roomMetrics.recordAction(before, next, enforced)
+    // A debugged crusade is a test: its play would skew the balance metrics.
+    if (!next.debug) {
+      roomMetrics.recordAction(before, next, enforced)
+    }
     if (takingHost) {
       roomMetrics.recordHostTransfer('take_host')
     }

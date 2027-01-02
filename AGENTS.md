@@ -25,6 +25,7 @@ A loaded file is mandatory instructions that override defaults.
 | Architecture, directory map, sync protocol, rooms, saved dives, Steam lobby codes, matchmaking | [`docs/agents/server-architecture.md`](./docs/agents/server-architecture.md) | navigating the tree, or server/WebSocket/room work |
 | Deployment, hosting, monitoring, CI/CD | [`docs/agents/deployment.md`](./docs/agents/deployment.md) | Fly.io, Docker, metrics, or GitHub Actions |
 | Data catalog (items, warbonds, tiers, upstream import) | [`docs/agents/data-catalog.md`](./docs/agents/data-catalog.md) | item/warbond data or `scripts/import-catalog.mjs` |
+| Debug console (host test controls), its access gate, scenarios and overrides | [`docs/agents/debug-console.md`](./docs/agents/debug-console.md) | using or changing the debug console, or adding a rule or phase it should reach |
 | Testing strategy (unit, golden, server, e2e) | [`docs/agents/testing.md`](./docs/agents/testing.md) | writing or running any test |
 | Current status & roadmap | [`docs/agents/status-roadmap.md`](./docs/agents/status-roadmap.md) | planning, release, or phase work |
 

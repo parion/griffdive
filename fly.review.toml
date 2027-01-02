@@ -8,6 +8,8 @@ primary_region = 'fra'
 [env]
   HOST = '0.0.0.0'
   PORT = '8080'
+  # The host debug console (shared/debug-access.ts). Never set on production.
+  NUXT_PUBLIC_DEBUG_UI = '1'
 
 [http_service]
   internal_port = 8080

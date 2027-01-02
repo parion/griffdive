@@ -50,6 +50,7 @@ export const HOST_ONLY_ACTIONS = [
   'END_DIVE',
   'KICK_DIVER',
   'TRANSFER_HOST',
+  'DEBUG',
 ] as const
 
 export type HostOnlyAction = (typeof HOST_ONLY_ACTIONS)[number]
@@ -99,6 +100,7 @@ export const ENGINE_ACTION_TYPES = [
   'KICK_DIVER',
   'SET_NAME',
   'TRANSFER_HOST',
+  'DEBUG',
 ] as const
 
 export type EngineActionType = (typeof ENGINE_ACTION_TYPES)[number]

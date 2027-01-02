@@ -103,6 +103,10 @@ sheet at `/kit`: the Nitro gate allows a `FLY_APP_NAME` ending in `-staging` (an
 404s it everywhere else, while the Bridge footer links it only on that host
 (`shared/kit-access.ts`).
 
+**Debug console.** `fly.staging.toml` and `fly.review.toml` set `NUXT_PUBLIC_DEBUG_UI=1`, which gives
+hosts the [debug console](./debug-console.md) there. Never add it to `fly.toml`; if it slips in, the
+server still refuses any Fly app not named `*-staging` or `pr-<n>-*`.
+
 **Staging is private.** `server/middleware/staging-auth.ts` asks for a password (HTTP Basic) on
 every page and API call whenever the `STAGING_AUTH` secret (`user:password`) is set, and adds
 `X-Robots-Tag: noindex`. It is set on the staging app only, so production, review apps, local dev

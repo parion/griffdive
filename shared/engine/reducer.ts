@@ -2,13 +2,14 @@ import { DEFAULT_OWNED_WARBOND_CODES } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
 import { heroReplay } from './hero'
 import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, BARGAIN_PIN_COST, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
+import { applyDebug } from './debug'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
 import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
-import { bargainKindOf, itemPrice, missionHaul, rollArmorPack } from './rewards'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, haulFor, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
+import { bargainKindOf, itemPrice, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
 import { normalizeSpecialItemIds, normalizeWarbondCodes } from './warbonds'
@@ -237,7 +238,7 @@ function removeDiver(state: DiveState, diverId: string, action: EngineAction): D
     Object.entries(state.personalInventories).filter(([id]) => id !== diver.id),
   )
   const divers = state.divers.filter(candidate => candidate.id !== diver.id)
-  if (divers.length === 0) {
+  if (!divers.some(candidate => !candidate.bot)) {
     return state
   }
   const phase = state.phase === 'pacts' && pactsSettled(divers)
@@ -248,7 +249,8 @@ function removeDiver(state: DiveState, diverId: string, action: EngineAction): D
   }
   // The host anchors the squad — hostship moves to the earliest present joiner,
   // mirroring the server's disconnect migration.
-  const nextHost = divers.find(entry => !entry.away) ?? divers[0]!
+  const nextHost = divers.find(entry => !entry.away && !entry.bot)
+    ?? divers.find(entry => !entry.bot)!
   return settleForfeit(commit(state, {
     divers: divers.map(entry => ({ ...entry, isHost: entry.id === nextHost.id })),
     hostId: nextHost.id,
@@ -891,7 +893,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!debriefReady(state) || !state.wheel || !state.frontId) {
         return state
       }
-      const haul = missionHaul(state.lastReport)
+      const haul = haulFor(state, state.lastReport)
       const honored = bonusEligible(state) ? bonusWinners(state).map(diver => diver.id) : []
       return commit(state, {
         offerTeamRisk: teamRiskOf(state),
@@ -1174,7 +1176,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       )
       let hostId = state.hostId
       if (action.away && hostId === diver.id) {
-        const nextHost = divers.find(candidate => !candidate.away)
+        const nextHost = divers.find(candidate => !candidate.away && !candidate.bot)
         if (nextHost) {
           hostId = nextHost.id
           divers = divers.map(candidate => ({ ...candidate, isHost: candidate.id === nextHost.id }))
@@ -1185,13 +1187,23 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
     }
 
     case 'TRANSFER_HOST': {
-      if (!state.divers.some(diver => diver.id === action.playerId)) {
+      if (!state.divers.some(diver => diver.id === action.playerId && !diver.bot)) {
         return state
       }
       return commit(state, {
         hostId: action.playerId,
         divers: state.divers.map(diver => ({ ...diver, isHost: diver.id === action.playerId })),
       }, action)
+    }
+
+    // Test tooling. The reducer applies it anywhere, so whoever feeds the
+    // reducer decides who may send it: the server refuses it outright where the
+    // console is off (shared/debug-access.ts).
+    case 'DEBUG': {
+      const next = applyDebug(state, action.command)
+      // A scenario plays real actions on the way; the log keeps the one command
+      // that reproduces them.
+      return next === state ? state : commit({ ...next, actionLog: state.actionLog }, {}, action)
     }
 
     // The union is exhaustive, but a malformed message can reach the reducer
