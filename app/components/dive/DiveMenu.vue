@@ -25,6 +25,7 @@ withDefaults(defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { openFeedback } = useFeedback()
+const { debugAllowed, openDebug } = useDebugConsole()
 
 const emit = defineEmits<{
   openTutorial: []
@@ -124,6 +125,16 @@ function run(action: () => void): void {
       >
         <span>Send feedback</span>
         <span class="hint">Bug, idea, balance</span>
+      </button>
+
+      <button
+        v-if="debugAllowed && canControl"
+        class="menu-row"
+        type="button"
+        @click="run(openDebug)"
+      >
+        <span>Debug console</span>
+        <span class="hint">Test builds only</span>
       </button>
 
       <button

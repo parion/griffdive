@@ -60,6 +60,10 @@ export default defineNuxtConfig({
       // Set NUXT_PUBLIC_FEEDBACK_BOARD_URL once the self-hosted Fider board is
       // live. Empty hides every link to it, so the app never points at a 404.
       feedbackBoardUrl: '',
+      // NUXT_PUBLIC_DEBUG_UI=1 offers the host debug console on a test
+      // deployment; a dev server always has it. Production refuses it whatever
+      // this says (shared/debug-access.ts).
+      debugUi: false,
     },
   },
   routeRules: {

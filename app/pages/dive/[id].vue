@@ -39,6 +39,9 @@ useActiveTierList(() => state.value?.tierList)
 
 const dispatch = (action: EngineAction) => session.dispatch(action)
 
+const { debugAllowed, debugOpen } = useDebugConsole()
+useDebugHandle(session, dispatch)
+
 // A removed diver's hello is refused, so no snapshot arrives: the server's
 // refusal message is the whole screen.
 const removed = computed(() =>
@@ -1002,6 +1005,7 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
           >
             <DebriefStage
               v-if="debriefing"
+              :key="state.wheel?.seed"
               :state="state"
               :self="self"
               :self-id="selfId"
@@ -1219,6 +1223,17 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       @open-pack="openPack"
       @pin="pinItem"
       @unpin="unpinItem"
+    />
+
+    <!-- Squadmates only get the tag that marks the crusade as a test. -->
+    <LazyDebugConsole
+      v-if="state && debugAllowed && (state.debug || (debugOpen && canControl))"
+      v-model:open="debugOpen"
+      :state="state"
+      :self-id="selfId"
+      :can-control="canControl"
+      :new-seed="session.newSeed"
+      @run="dispatch({ type: 'DEBUG', command: $event })"
     />
   </div>
 </template>
