@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { DrawerClose, DrawerTitle } from 'reka-ui'
-import { BARGAIN_PIN_COST } from '~~/shared/engine/config'
+import { REWARD_TOKEN_CAP, bargainPinCost } from '~~/shared/engine/config'
 import { itemPrice } from '~~/shared/engine/rewards'
-import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem } from '~~/shared/engine/selectors'
+import { armorPackOfferFor, armorPacksFor, armorPackItemsFor, bargainShelfFor, bargainsClosedReason, canBuyArmorPack, canBuyItem, canPinItem, canRedeemPermit, canUnpinItem } from '~~/shared/engine/selectors'
 import type { BargainShelfSlot } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
@@ -15,12 +15,12 @@ const props = defineProps<{
   self: DiverState | null
 }>()
 
-const emit = defineEmits<{ buy: [itemId: string], openPack: [], pin: [itemId: string], unpin: [itemId: string] }>()
+const emit = defineEmits<{ buy: [itemId: string], redeem: [itemId: string], openPack: [], pin: [itemId: string], unpin: [itemId: string] }>()
 
 const { bargainsOpen, closeBargains } = useDrawers()
 
 const credits = computed(() => props.self?.credits ?? 0)
-const tokens = computed(() => props.self?.rewardTokens ?? 0)
+const permitHeld = computed(() => (props.self?.rewardTokens ?? 0) >= REWARD_TOKEN_CAP)
 const closed = computed(() => bargainsClosedReason(props.state))
 const shelf = computed(() => (props.self ? bargainShelfFor(props.state, props.self) : []))
 // A deal is dealt at launch (and to every joiner); the lobby and old saves can
@@ -58,11 +58,16 @@ const pick = computed(() => {
     // The button carries the terms: pinning costs a token, unpinning never returns it.
     return entry.pinned
       ? { verb: 'Unpin · no refund', price: null, itemId }
-      : { verb: `Pin · ${BARGAIN_PIN_COST} of ${tokens.value} token${tokens.value === 1 ? '' : 's'}`, price: null, itemId }
+      : { verb: 'Pin', price: null, itemId, tokens: bargainPinCost(entry.item.tier) }
   }
-  return verdict(entry.slotId).allowed ? { verb: 'Buy', price: itemPrice(entry.item), itemId } : null
+  const claim = permits(entry)
+  if (verdict(entry.slotId).allowed) {
+    return { verb: 'Buy', price: itemPrice(entry.item), itemId, claim }
+  }
+  return claim ? { verb: 'Use D-01 Permit', price: null, itemId, tokens: REWARD_TOKEN_CAP, claimOnly: true } : null
 })
-const anyForSale = computed(() => packVerdict.value.allowed || shelf.value.some(entry => verdict(entry.slotId).allowed))
+const anyForSale = computed(() =>
+  packVerdict.value.allowed || shelf.value.some(entry => verdict(entry.slotId).allowed || permits(entry)))
 // What stands where the button would be when there is nothing to press.
 const standing = computed(() => {
   if (closed.value) {
@@ -128,6 +133,10 @@ function spend(): void {
   if (!pick.value) {
     return
   }
+  if (pick.value.claimOnly) {
+    claim()
+    return
+  }
   const { itemId } = pick.value
   const pinned = shelf.value.find(entry => entry.slotId === pickedId.value)?.pinned
   pickedId.value = null
@@ -147,6 +156,19 @@ function spend(): void {
   }
   pendingPack.value = true
   emit('openPack')
+}
+
+function claim(): void {
+  const itemId = pick.value?.itemId
+  if (itemId) {
+    pickedId.value = null
+    shelfEl.value?.focus()
+    emit('redeem', itemId)
+  }
+}
+
+function permits({ item }: BargainShelfSlot): boolean {
+  return Boolean(props.self && item && canRedeemPermit(props.state, props.self, item.id).allowed)
 }
 
 function viewPack(): void {
@@ -207,6 +229,15 @@ function canTogglePin({ item, pinned }: BargainShelfSlot): boolean {
       </header>
     </template>
 
+    <p
+      v-if="permitHeld"
+      class="permit"
+      role="status"
+    >
+      <TokenHex :count="REWARD_TOKEN_CAP" />
+      <span><b>D-01 Permit</b> · one item off your shelf, free</span>
+    </p>
+
     <div
       class="bay"
       :class="{ shut: closed }"
@@ -230,6 +261,7 @@ function canTogglePin({ item, pinned }: BargainShelfSlot): boolean {
             :can-pin="canTogglePin(entry)"
             :arming="pick !== null && pickedId === entry.slotId && pinning"
             :shut="Boolean(closed)"
+            :permit="permits(entry)"
             @choose="toggle(entry.slotId)"
             @pin="toggle(entry.slotId, true)"
           />
@@ -262,12 +294,18 @@ function canTogglePin({ item, pinned }: BargainShelfSlot): boolean {
         label="Pick one"
         :locked="!pick"
         :waiting="standing"
+        :alt="pick?.claim ? 'D-01 Permit' : ''"
+        :alt-cost="pick?.claim ? REWARD_TOKEN_CAP : 0"
         @go="spend"
+        @alt="claim"
       >
         <span
           v-if="pick"
           class="buy"
-        >{{ pick.verb }} <CreditAmount
+        >{{ pick.verb }} <TokenPieces
+          v-if="pick.tokens"
+          :count="pick.tokens"
+        /><CreditAmount
           v-if="pick.price !== null"
           :value="pick.price"
         /></span>
@@ -286,6 +324,28 @@ function canTogglePin({ item, pinned }: BargainShelfSlot): boolean {
 </template>
 
 <style scoped>
+/* A narrow counter has no side column for the permit: it goes under the button. */
+@container shop (max-width: 700px) {
+  .shop-foot.shop-foot { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .shop-foot.shop-foot :deep(.cta),
+  .shop-foot.shop-foot :deep(.hold),
+  .shop-foot.shop-foot :deep(.alt) { grid-column: 1; }
+  .shop-foot.shop-foot :deep(.alt) { grid-row: 2; justify-self: center; }
+}
+
+.permit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  color: var(--khaki);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.permit b { color: var(--gold); }
+
 /* The sheet teleports, so its own box is reached globally. The brass rail the
    shop's sign stands on is the counter's leading edge. */
 :global(.drawer.shop-sheet) {

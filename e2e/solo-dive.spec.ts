@@ -194,10 +194,12 @@ test('solo dive flow: spin → pacts → report → rewards → advance', async 
   await expect(page.getByRole('region', { name: 'Squad Honors' })).toContainText('Squad Honors in 2 missions')
   await settleDebrief(page)
 
-  // The honors token paid at mission 1's deal buys a reroll of the whole draft.
+  // The one honors token from mission 1 bans an item but can't buy a reroll.
   await expect(page.locator('.roll-pins .pin')).toHaveCount(3)
-  await page.getByRole('button', { name: 'Reroll (1)' }).click()
   await expect(page.getByRole('button', { name: /^Reroll/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Ban .* for 1 Commendation$/ }).last().click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Ban/ }).click()
+  await expect(page.locator('.loot .ban-line')).toHaveText(['Banned'])
   await bankFirst(page)
 
   // A cleared operation is the one moment with its own screen.

@@ -49,6 +49,7 @@ const emit = defineEmits<{
   submitRedemption: [playerId: string, seed: number, transcript: HeroTranscript]
   pick: [optionId: string, choiceItemId?: string]
   rerollRewards: []
+  banReward: [optionId: string]
   spinBonus: []
   awardBonus: [playerIds: string[]]
   dealRewards: []
@@ -208,6 +209,7 @@ const climbing = computed(() => operationCleared(props.state))
           phone
           @pick="(optionId, choiceItemId) => emit('pick', optionId, choiceItemId)"
           @reroll="emit('rerollRewards')"
+          @ban="optionId => emit('banReward', optionId)"
           @advance="emit('advance')"
         />
 

@@ -61,11 +61,14 @@ export function pactOptionsFor(difficulty: number): number {
 export const REROLL_TOKENS_PER_OPERATION = 1
 export const ACTION_LOG_CAP = 200
 
-// Completing an operation that was played toward the live Major Order banks
-// this many extra reroll tokens for the next operation — the carrot for
-// aligning with the war. It never touches Valor or the tier rolls, so risk
-// stays the only thing that buys rarity.
-export const MAJOR_ORDER_REROLL_BONUS = 1
+// An operation played toward the live Major Order gets this many team rerolls
+// instead — the carrot for aligning with the war. It never touches Valor or the
+// tier rolls, so risk stays the only thing that buys rarity.
+export const MAJOR_ORDER_REROLL_TOKENS = 2
+
+export function rerollTokensFor(majorOrder: { live?: boolean } | null | undefined): number {
+  return majorOrder?.live ? MAJOR_ORDER_REROLL_TOKENS : REROLL_TOKENS_PER_OPERATION
+}
 
 // A live Major Order is an operation-long team-risk commitment: it pins the
 // front and replaces the strain, so it carries a fixed risk on every mission —
@@ -152,11 +155,11 @@ export function directiveWeightFor(squadSize: number): number {
   return TEAM_DIRECTIVE_VALOR_WEIGHTS[clamped] ?? 1
 }
 
-// Bonus honors: after every reward draft the squad spins one end-of-mission
-// stat contest; the host names the winner, who banks one flexible reward
-// token. A token rerolls the diver's own offer or bans one offered item from
-// their personal pools. Capped so a long crusade can't bank unlimited bans.
-export const REWARD_TOKEN_CAP = 3
+// Bonus honors: a debrief stat contest; the host names the winner, who banks
+// one personal token. Tokens pay for draft rerolls, draft bans and shop pins.
+export const REWARD_TOKEN_CAP = 6
+export const REWARD_REROLL_COST = 2
+export const REWARD_BAN_COST = 1
 
 // Sanitizing cap for a forked save's client-supplied purse: credits have no
 // gameplay cap, but a hostile snapshot must not smuggle an unbounded number
@@ -394,7 +397,9 @@ export function bargainStratagemSlotsFor(difficulty: number): number {
 
 // Reward tokens to hold one shelf item in its slot across restocks until it is
 // bought, so an expensive one can be saved for.
-export const BARGAIN_PIN_COST = 1
+export function bargainPinCost(tier: string): number {
+  return tier.toUpperCase().startsWith('S') ? 2 : 1
+}
 
 // Stream salt 5 off the mission's bargain seed.
 export const BARGAIN_STREAM = 5

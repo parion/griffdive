@@ -3,6 +3,7 @@ import { DEFAULT_OWNED_WARBOND_CODES } from '~~/shared/data/catalog'
 import { missionsPerOperation } from '~~/shared/engine/config'
 import {
   allDiversPicked,
+  canBanReward,
   canRerollRewards,
   catalogPoolFor,
   diverOptions,
@@ -22,10 +23,17 @@ const props = defineProps<{
 const emit = defineEmits<{
   pick: [optionId: string, choiceItemId?: string]
   reroll: []
+  ban: [optionId: string]
   advance: []
 }>()
 
 const options = computed(() => (props.self ? diverOptions(props.state, props.self) : []))
+const banIds = computed(() => options.value
+  .filter(option => props.self && canBanReward(props.state, props.self, option.optionId).allowed)
+  .map(option => option.optionId))
+const bannedIds = computed(() => options.value
+  .filter(option => !option.choice && props.self?.bannedItemIds.includes(option.item.id))
+  .map(option => option.optionId))
 const pool = computed(() => {
   if (!props.self) {
     return []
@@ -59,13 +67,15 @@ const advanceLabel = computed(() =>
     :owned-ids="state.personalInventories[selfId ?? ''] ?? []"
     :difficulty="state.difficulty"
     :valor="self ? diverValor(state, self) : 0"
-    :token-count="self?.rewardTokens ?? 0"
+    :ban-ids="banIds"
+    :banned-ids="bannedIds"
     :can-reroll="self ? canRerollRewards(state, self).allowed : false"
     :waiting="waiting"
     :advance-label="advanceLabel"
     :phone="phone"
     @pick="(optionId, choiceItemId) => emit('pick', optionId, choiceItemId)"
     @reroll="emit('reroll')"
+    @ban="optionId => emit('ban', optionId)"
     @advance="emit('advance')"
   >
     <template #banked>

@@ -476,7 +476,7 @@ function setTier(event: Event): void {
                 @change="run({ op: 'purse', playerId: diver.id, credits: inputNumber($event) })"
               >
             </label>
-            <label><span>Reward tokens</span>
+            <label><span>Commendations</span>
               <input
                 type="number"
                 min="0"

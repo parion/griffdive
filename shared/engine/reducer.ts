@@ -1,14 +1,14 @@
 import { DEFAULT_OWNED_WARBOND_CODES } from '../data/catalog'
 import type { CrusadeSettings, DiveState, DiverState, EngineAction, MajorOrderSelection, MissionReport } from './types'
 import { heroReplay } from './hero'
-import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, BARGAIN_PIN_COST, MAJOR_ORDER_REROLL_BONUS, MAX_DIFFICULTY, MAX_NAME_LENGTH, REROLL_TOKENS_PER_OPERATION, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation } from './config'
+import { ACTION_LOG_CAP, ARMOR_PACK_STREAM, MAX_DIFFICULTY, MAX_NAME_LENGTH, REWARD_TOKEN_CAP, armorPackPrice, maxStarsFor, missionsPerOperation, REWARD_BAN_COST, REWARD_REROLL_COST, bargainPinCost, rerollTokensFor } from './config'
 import { applyDebug } from './debug'
 import { STARTING_KITS, earnedKit, mergeKit, startingItemIds } from './progression'
 import { pactConflictsWith, pactSubsumedBy } from './pacts'
 import { createLobbyState, joinDiver, resolveFrontPlan, resumablePhase } from './room'
 import { deriveSeed, hashString } from './rng'
 import { rollSupportKit } from './support'
-import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, haulFor, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor } from './selectors'
+import { activeDivers, activeMisfortune, allDiversPicked, armorPackPoolFor, availableCaches, bargainShelfFor, bonusEligible, bonusWinners, canBuyArmorPack, canBuyItem, canPinItem, canUnpinItem, canFailMisfortune, catalogPoolFor, catchUpOptionsFor, comboKey, dealBargain, debriefOpen, debriefReady, diverOptions, forfeitOptionsFor, forfeitSettled, haulFor, isStatsPact, majorOrderFronts, misfortuneDecision, misfortuneStrandedDivers, pactOfferFor, pactsSettled, squadInventories, strainDecision, teamRiskOf, shortMissionAvailable, redemptionHeroOptions, redemptionOf, redemptionTargetFor, reinforceBlockedFor, canBanReward, canRedeemPermit } from './selectors'
 import { bargainKindOf, itemPrice, rollArmorPack } from './rewards'
 import { normalizeTierList, tierListOf, tieredItem } from './tierList'
 import type { TierList } from './tierList'
@@ -116,7 +116,7 @@ function applyStart(
     settings,
     difficulty: kit.startDifficulty,
     phase: 'spin',
-    rerollTokens: REROLL_TOKENS_PER_OPERATION,
+    rerollTokens: rerollTokensFor(majorOrder),
     misfortuneHistory: [],
     frontId: null,
     strainId: null,
@@ -158,7 +158,7 @@ export function resetOperation(state: DiveState): Partial<DiveState> {
   return {
     ...resetForNextMission(state),
     missionInOperation: 1,
-    rerollTokens: REROLL_TOKENS_PER_OPERATION,
+    rerollTokens: rerollTokensFor(state.majorOrder),
     misfortuneHistory: [],
     // A restarted operation keeps its front and strain but draws a fresh
     // misfortune per mission, and the strain decision reopens — the retry
@@ -434,13 +434,10 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (sameResult) {
         return state
       }
-      const completed = state.completedCombos.includes(
-        comboKey(state.wheel.misfortuneId, state.frontId, state.strainId),
-      )
-      if (!completed && state.rerollTokens < 1) {
+      if (state.rerollTokens < 1) {
         return state
       }
-      const rerollTokens = completed ? state.rerollTokens : state.rerollTokens - 1
+      const rerollTokens = state.rerollTokens - 1
       const seedHistory = [...state.seedHistory, action.seed]
       // A misfortune reroll redraws that mission's draw and reopens its
       // decision; a front or strain reroll (mission 1 only) reopens the strain
@@ -733,7 +730,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       const option = diverOptions(state, diver).find(
         candidate => candidate.optionId === action.optionId,
       )
-      if (!option) {
+      if (!option || (!option.choice && diver.bannedItemIds.includes(option.item.id))) {
         return state
       }
       // Liberty's Cross banks the item the diver named; every other option is
@@ -818,6 +815,24 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       return commit(state, { divers, personalInventories }, action)
     }
 
+    case 'REDEEM_PERMIT': {
+      const diver = state.divers.find(candidate => candidate.id === action.playerId)
+      if (!diver?.bargain || !canRedeemPermit(state, diver, action.itemId).allowed) {
+        return state
+      }
+      const bargain = { ...diver.bargain, permitItemIds: [...(diver.bargain.permitItemIds ?? []), action.itemId] }
+      const divers = state.divers.map(candidate =>
+        candidate.id === diver.id
+          ? { ...candidate, rewardTokens: candidate.rewardTokens - REWARD_TOKEN_CAP, bargain }
+          : candidate,
+      )
+      const personalInventories = {
+        ...state.personalInventories,
+        [diver.id]: [...(state.personalInventories[diver.id] ?? []), action.itemId],
+      }
+      return commit(state, { divers, personalInventories }, action)
+    }
+
     case 'PIN_ITEM':
     case 'UNPIN_ITEM': {
       const diver = state.divers.find(candidate => candidate.id === action.playerId)
@@ -831,7 +846,8 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!verdict.allowed) {
         return state
       }
-      const slotId = bargainShelfFor(state, diver).find(slot => slot.item?.id === action.itemId)!.slotId
+      const slot = bargainShelfFor(state, diver).find(entry => entry.item?.id === action.itemId)!
+      const { slotId } = slot
       const pins = pinning
         ? { ...diver.bargain.pins, [slotId]: action.itemId }
         : Object.fromEntries(Object.entries(diver.bargain.pins ?? {}).filter(([slot]) => slot !== slotId))
@@ -839,7 +855,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         candidate.id === diver.id
           ? {
               ...candidate,
-              rewardTokens: candidate.rewardTokens - (pinning ? BARGAIN_PIN_COST : 0),
+              rewardTokens: candidate.rewardTokens - (pinning ? bargainPinCost(slot.item!.tier) : 0),
               bargain: { ...diver.bargain!, pins },
             }
           : candidate,
@@ -952,15 +968,13 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         }
         // Operation completed: a fresh operation draws a new front with its
         // first spin. The setup's front pin is a run-long commitment, so it
-        // stays pinned and every operation played toward a live order banks
-        // its extra reroll token.
+        // stays pinned, and so do the rerolls a live order is worth.
         const next = resetForNextMission(state)
         return commit(state, {
           missionIndex,
           difficulty: nextDifficulty,
           missionInOperation: 1,
-          rerollTokens: REROLL_TOKENS_PER_OPERATION
-            + (state.majorOrder?.live ? MAJOR_ORDER_REROLL_BONUS : 0),
+          rerollTokens: rerollTokensFor(state.majorOrder),
           // Not reset by resetOperation: a failure restart can't buy more.
           shortMissionsPaid: undefined,
           ...next,
@@ -1065,13 +1079,17 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         return state
       }
       const diver = state.divers.find(candidate => candidate.id === action.playerId)
-      if (!diver || diver.pickedOptionId || diver.rewardBanned || diver.rewardTokens < 1) {
+      if (!diver || diver.pickedOptionId || diver.rewardBanned || diver.rewardTokens < REWARD_REROLL_COST) {
         return state
       }
+      // A redraw must not deal back what the diver banned from this draft.
+      const draftExcludedIds = diver.draftExcludedIds
+        ? [...new Set([...diver.draftExcludedIds, ...diver.bannedItemIds])]
+        : diver.draftExcludedIds
       // "Spins are seeds", but a reroll must actually move: refuse a seed that
       // re-derives the offer it would replace (mirrors REROLL_WHEEL).
       const current = diverOptions(state, diver).map(option => option.optionId).join('|')
-      const rerolled = diverOptions(state, { ...diver, rewardRerollSeed: action.seed })
+      const rerolled = diverOptions(state, { ...diver, draftExcludedIds, rewardRerollSeed: action.seed })
         .map(option => option.optionId)
         .join('|')
       if (rerolled === current) {
@@ -1081,8 +1099,9 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         candidate.id === diver.id
           ? {
               ...candidate,
-              rewardTokens: candidate.rewardTokens - 1,
+              rewardTokens: candidate.rewardTokens - REWARD_REROLL_COST,
               rewardRerollSeed: action.seed,
+              draftExcludedIds,
             }
           : candidate,
       )
@@ -1094,32 +1113,29 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
         return state
       }
       const diver = state.divers.find(candidate => candidate.id === action.playerId)
-      if (!diver || diver.pickedOptionId || diver.rewardBanned || diver.rewardTokens < 1) {
+      if (!diver || diver.pickedOptionId || diver.rewardBanned) {
         return state
       }
-      const options = diverOptions(state, diver)
-      const requested = [...new Set(action.optionIds)]
-      if (requested.length === 0) {
+      const targets = [...new Set(action.optionIds)]
+      const cost = targets.length * REWARD_BAN_COST
+      if (targets.length === 0 || diver.rewardTokens < cost
+        || !targets.every(id => canBanReward(state, diver, id).allowed)) {
         return state
       }
-      // Every target must be an offered non-choice option: Liberty's Cross is
-      // a free pick, not an item, so it can never be banned.
-      const targets = requested.map(id => options.find(option => option.optionId === id))
-      if (targets.some(target => !target || target.choice)) {
+      // The pick survives a ban, so one option has to stay pickable or the
+      // draft could never resolve.
+      const owned = new Set(state.personalInventories[diver.id] ?? [])
+      const left = diverOptions(state, diver).filter(option => option.choice
+        || (!targets.includes(option.optionId) && !diver.bannedItemIds.includes(option.item.id) && !owned.has(option.item.id)))
+      if (left.length === 0) {
         return state
       }
-      // Banning forfeits the draft's reward pick: the diver may purge any or
-      // all of the offered items and banks no reward this mission.
       const divers = state.divers.map(candidate =>
         candidate.id === diver.id
           ? {
               ...candidate,
-              rewardTokens: candidate.rewardTokens - 1,
-              bannedItemIds: [
-                ...candidate.bannedItemIds,
-                ...targets.map(target => target!.item.id),
-              ],
-              rewardBanned: true,
+              rewardTokens: candidate.rewardTokens - cost,
+              bannedItemIds: [...candidate.bannedItemIds, ...targets],
             }
           : candidate,
       )

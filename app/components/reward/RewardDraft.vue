@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Item } from '~~/shared/data/types'
 import type { RewardOption } from '~~/shared/engine/rewards'
+import { REWARD_BAN_COST, REWARD_REROLL_COST } from '~~/shared/engine/config'
 import { bankedOptionId, tierZones } from '~~/shared/engine/rewards'
 import type { RewardTier } from '~~/shared/engine/types'
 import { pinDelay, revealTimeline } from '~/utils/rewardReveal'
@@ -18,8 +19,10 @@ const props = withDefaults(defineProps<{
   ownedIds: string[]
   difficulty: number
   valor: number
-  tokenCount?: number
   canReroll?: boolean
+  // Offered items the engine would take a ban on, and those already banned.
+  banIds?: string[]
+  bannedIds?: string[]
   // Who a settled draft still waits on; empty when the host may move on.
   waiting?: string
   advanceLabel?: string
@@ -27,8 +30,9 @@ const props = withDefaults(defineProps<{
 }>(), {
   banned: false,
   lostTo: () => [],
-  tokenCount: 0,
   canReroll: false,
+  banIds: () => [],
+  bannedIds: () => [],
   waiting: '',
   advanceLabel: 'Next mission',
   phone: false,
@@ -37,6 +41,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   pick: [optionId: string, choiceItemId?: string]
   reroll: []
+  ban: [optionId: string]
   advance: []
 }>()
 
@@ -127,8 +132,28 @@ const rerollLabel = computed(() => {
   if (resolved.value || !props.canReroll) {
     return ''
   }
-  return props.phone ? 'Reroll' : `Reroll (${props.tokenCount})`
+  return 'Reroll'
 })
+
+const banning = ref<RewardOption | null>(null)
+const banOpen = computed({
+  get: () => banning.value !== null,
+  set: (open) => {
+    if (!open) {
+      banning.value = null
+    }
+  },
+})
+
+function confirmBan(): void {
+  if (banning.value) {
+    if (selectedId.value === banning.value.optionId) {
+      selectedId.value = null
+    }
+    emit('ban', banning.value.optionId)
+    banning.value = null
+  }
+}
 </script>
 
 <template>
@@ -164,11 +189,24 @@ const rerollLabel = computed(() => {
           :chosen="option.choice ? crossItem : null"
           :selected="!resolved && selectedId === option.optionId"
           :banked="bankedId === option.optionId"
-          :disabled="resolved"
+          :disabled="resolved || bannedIds.includes(option.optionId)"
           :row="phone && !resolved"
           :instant="instant"
           @choose="choose(option)"
         />
+        <span
+          v-if="!resolved && bannedIds.includes(option.optionId)"
+          class="ban-line"
+        >Banned</span>
+        <button
+          v-else-if="!resolved && banIds.includes(option.optionId)"
+          class="ban-line ban"
+          type="button"
+          :aria-label="`Ban ${option.item.displayName} for ${REWARD_BAN_COST} Commendation`"
+          @click="banning = option"
+        >
+          Ban <TokenPieces :count="REWARD_BAN_COST" />
+        </button>
       </RewardReveal>
       <div
         v-for="conditionId in resolved ? [] : lostTo"
@@ -194,6 +232,30 @@ const rerollLabel = computed(() => {
       <slot name="squad" />
     </div>
 
+    <AppDialog
+      v-model:open="banOpen"
+      :title="`Ban ${banning?.item.displayName ?? ''}?`"
+      description="It never comes up again for you this crusade."
+      size="sm"
+    >
+      <template #footer>
+        <button
+          class="btn ghost"
+          type="button"
+          @click="banOpen = false"
+        >
+          Keep it
+        </button>
+        <button
+          class="btn primary"
+          type="button"
+          @click="confirmBan"
+        >
+          Ban <TokenPieces :count="REWARD_BAN_COST" />
+        </button>
+      </template>
+    </AppDialog>
+
     <RewardDiversChoicePicker
       :open="choosing"
       :pool="pool"
@@ -208,6 +270,7 @@ const rerollLabel = computed(() => {
         :locked="!resolved && !selectedId"
         :waiting="resolved ? waiting : ''"
         :alt="rerollLabel"
+        :alt-cost="rerollLabel ? REWARD_REROLL_COST : 0"
         :phone="phone"
         @go="go"
         @alt="emit('reroll')"
@@ -217,6 +280,21 @@ const rerollLabel = computed(() => {
 </template>
 
 <style scoped>
+.ban-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--dim);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ban { border: 0; background: none; color: var(--khaki); cursor: pointer; }
+.ban:hover { color: var(--red); }
+
 .cards {
   display: flex;
   flex: 1 1 0;

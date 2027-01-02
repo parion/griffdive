@@ -219,10 +219,10 @@ breach is the one rule that is literally audible (any gunshot), and support weap
 absent. *Pacifist* is the clean stats-channel rule — stratagem kills count to the caller, so a
 zero-kill squad is forced into genuine support builds.
 
-**Rerolls:** rerolling a wheel result is free if the squad already completed that exact
-(misfortune × front × strain) combo earlier in this crusade (the video's overrule rule). Otherwise
-the squad spends a reroll token — 1 token per operation (`REROLL_TOKENS_PER_OPERATION`), plus
-`MAJOR_ORDER_REROLL_BONUS` (1) banked by each completed live Major Order operation, spendable on any wheel
+**Rerolls:** every wheel reroll spends one of the squad's team rerolls. An operation starts with
+`REROLL_TOKENS_PER_OPERATION` (1), or `MAJOR_ORDER_REROLL_TOKENS` (2) when it is played toward the
+live Major Order, the first operation and failure restarts included (`rerollTokensFor`). They reset
+each operation and never accumulate. There are no free rerolls. A reroll spends on any wheel
 result. Never
 rerollable into the result it would replace — a reroll must actually move (`REROLL_WHEEL` refuses a
 same-result seed). Every directive already drawn **this operation** is also excluded — including
@@ -251,7 +251,7 @@ carries the pin the plan needs:
 
 | Plan | Pin (`state.majorOrder`) | Front draw | Strain | Team risk / mission | Carrot |
 | --- | --- | --- | --- | --- | --- |
-| `majorOrder` | the live order (`live: true`) | within the order's active front(s) | none | `MAJOR_ORDER_RISK` (2) | `MAJOR_ORDER_REROLL_BONUS` (1) extra reroll token per completed operation |
+| `majorOrder` | the live order (`live: true`) | within the order's active front(s) | none | `MAJOR_ORDER_RISK` (2) | `MAJOR_ORDER_REROLL_TOKENS` (2) team rerolls every operation |
 | `locked` | `{ fronts: [front] }` (never live) | that front | none | 0 | none |
 | `rolled` | `null` | full roster, fresh each operation | drawn as usual | `FRONT_ROLL_RISK` (1) | none |
 
@@ -530,7 +530,7 @@ the page and is the **only place a clear pays**.
   and the directive. Field and loadout rules are judged live, are one-way and never appear here.
 - **Squad Honors.** When the draft report qualifies (`honorsStatus`) the host's client sends the
   `SPIN_BONUS` seed and the page reveals the contest; the host names the winner(s). There is no manual
-  roll control. A lone diver is named by the spin itself. See Reward tokens & squad honors.
+  roll control. A lone diver is named by the spin itself. See Commendations & squad honors.
 - **Back.** `RESUME_MISSION` (host-only) returns the squad to `diving` when Extracted was a mis-tap.
   The seeded contest and its winners are kept, so going back and forth never rerolls the honors; a
   mission that then fails strikes them.
@@ -903,7 +903,7 @@ place of the buy button and nothing on it to press, while phases with no deal sh
 - **A bought kind waits for the next operation:** the purchase's kind joins `bargain.boughtKinds` and
   that slot stays on the shelf empty, as `heldBack`, until a new operation begins (a failure restart keeps it). Stratagems
   are one kind, so buying one holds back both stratagem slots.
-- **Pins:** while the shop is open a diver may spend `BARGAIN_PIN_COST` (1) reward token to
+- **Pins:** while the shop is open a diver may spend `bargainPinCost` reward tokens (2 for an S-tier item, otherwise 1) to
   **pin** a shelf item (`PIN_ITEM`, self-service) — so an expensive one can be saved for. It holds
   its slot through every restock, operations and failure restarts included, at the usual price and
   the usual one-buy limit. A slot locked by this mission's buy can still be pinned; a bought or empty
@@ -1008,7 +1008,10 @@ never won, so it is never taken.
   kit) never reshuffle mid-choice — then the operation restarts together. A step-away, leave or kick
   that leaves nobody still choosing resolves the forfeit as well.
 
-### Reward tokens & squad honors
+### Commendations (reward tokens) & squad honors
+
+Players see **Commendations**; code and state keep the `rewardTokens` names. The team's wheel
+rerolls are a separate pool (`rerollTokens`), shown as "rerolls".
 
 **Honors are seeded and revealed in the debrief.** On a **full-star clear**
 (`stars === maxStarsFor(difficulty)`) the mission offers one **bonus honors** contest (a
@@ -1026,15 +1029,29 @@ syncs (`rollBonus`, stream salt 4). Every eligible debrief sends it once, by its
 captures the stats**: the host reads HD2's stats screen and names the winner(s)
 (`AWARD_BONUS{playerIds}`, host-only). Ties are common, so an award names **one or several** divers,
 and it can be changed or cleared until the deal. Neither action pays: `DEAL_REWARDS` banks each named,
-still-seated winner **one flexible reward token** (capped at `REWARD_TOKEN_CAP`, 3), and only if the
+still-seated winner **one flexible reward token** (capped at `REWARD_TOKEN_CAP`, 6), and only if the
 final report still qualifies. When only one diver can win (solo, or a squad where everyone else has
 stepped away) the spin names them.
 
-A token buys a shelf **pin** in Brasch's Bargains (see Pins) or is spent by its owner during a reward draft on a **Reroll** (`REROLL_REWARDS`): redraw the
-diver's own offer. A reroll must move (a seed that re-derives the same offer is refused, mirroring
-`REROLL_WHEEL`), and the single offer stream turns both the rolled faces and the items. **Ban**
-(`BAN_REWARDS`) remains in the engine for older sessions and saves, but the lit-pass UI no longer
-offers it; the redesigned draft spends tokens on rerolls only.
+Tokens pay for three things. A shelf **pin** in Brasch's Bargains (see Pins). A **Reroll**
+(`REROLL_REWARDS`, `REWARD_REROLL_COST` 2) redraws the diver's own offer; it must move (a seed that
+re-derives the same offer is refused, mirroring `REROLL_WHEEL`), and the single offer stream turns
+both the rolled faces and the items. A **Ban** (`BAN_REWARDS`, `REWARD_BAN_COST` 1 per item) keeps
+an offered item from coming up again this crusade. The dealt offer doesn't reshuffle: the banned
+item stays on the table, unpickable, and the diver still picks from the rest. The last pickable
+option and Liberty's Cross can't be banned. `DiverState.rewardBanned` is only set on sessions saved
+under the older forfeit-the-pick ban, and still resolves their draft.
+
+The UI writes a balance as a six-wedge hexagon (`TokenHex`, on each squad seat; a full one lights
+up) and a price or payout as loose wedges (`TokenPieces`). On the host's view the hexagon gives way
+to the manage button while the seat is pointed at or focused.
+
+**D-01 Permit.** A diver holding all `REWARD_TOKEN_CAP` (6) has a permit: the hexagon lights and
+the shop says so, with no separate claim step. While the shop is open it takes one item from their
+own shelf for free (`REDEEM_PERMIT`, `canRedeemPermit`), spending all 6. It doesn't use the mission's
+one buy or hold the kind back, works on a slot that buy has locked, and doesn't cover the Armor Pack.
+Neither a buy nor a permit may take the only item still pickable in an open draft. Claims are stored
+in `bargain.permitItemIds` (optional and additive, so no schema bump) until the next restock.
 
 The ceremony is a **hard gate** on `DEAL_REWARDS` (`debriefReady`), so a token won in the debrief can
 reroll **this mission's** draft. Claimed tokens persist across missions, and a new session forked from

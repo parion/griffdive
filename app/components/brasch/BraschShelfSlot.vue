@@ -15,6 +15,8 @@ const props = defineProps<{
   arming: boolean
   // The whole counter is closed, which outranks anything the slot says.
   shut: boolean
+  // A D-01 Permit can take this card, whatever else the slot says.
+  permit?: boolean
 }>()
 
 const emit = defineEmits<{ choose: [], pin: [] }>()
@@ -29,12 +31,18 @@ const look = computed(() => {
   if (props.shut) {
     return 'off'
   }
+  if (props.permit) {
+    return 'live'
+  }
   if (props.entry.status !== 'open') {
     return props.entry.status === 'bought' ? 'bought' : 'off'
   }
   return props.verdict.allowed ? 'live' : 'blocked'
 })
 const tag = computed(() => {
+  if (props.permit) {
+    return ''
+  }
   switch (props.entry.status) {
     case 'bought': return 'Bought'
     case 'locked': return 'Next mission'

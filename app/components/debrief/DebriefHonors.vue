@@ -49,8 +49,8 @@ const present = computed(() => props.state.divers.filter(diver => !diver.away))
 const namable = computed(() => props.isHost && landed.value && present.value.length > 1)
 
 const hint = computed(() => props.isHost && due.value && present.value.length > 1
-  ? 'Tap whoever leads this stat for a reward token.'
-  : 'Whoever leads the stat earns a reward token.')
+  ? 'Tap whoever leads this stat for a Commendation.'
+  : 'Whoever leads the stat earns a Commendation.')
 
 function named(diverId: string): boolean {
   return landed.value && props.state.bonusWinnerIds.includes(diverId)
@@ -106,9 +106,7 @@ function toggle(diverId: string): void {
         <span
           v-if="named(diver.id)"
           class="token"
-          role="img"
-          aria-label="plus one reward token"
-        >+1</span>
+        >+<TokenPieces :count="1" /></span>
       </button>
     </div>
   </DebriefPanel>

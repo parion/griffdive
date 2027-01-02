@@ -12,7 +12,10 @@ import type { TierList } from './tierList'
 import {
   ARMOR_PACK_ODDS,
   ARMOR_PACK_SIZE,
-  BARGAIN_PIN_COST,
+  REWARD_BAN_COST,
+  REWARD_REROLL_COST,
+  REWARD_TOKEN_CAP,
+  bargainPinCost,
   BARGAIN_SLOTS,
   BARGAIN_STREAM,
   FRONT_ROLL_RISK,
@@ -65,7 +68,7 @@ import { isSpecialWarbondCode } from './warbonds'
 import { eligibleMisfortunes, eligibleStrains, frontById, strainById } from './wheel'
 
 // A completed run is tracked by its full draw — misfortune, front and strain —
-// so the free-overrule reroll only fires on the exact same challenge. The
+// so the recap counts distinct challenges. The
 // strain is always part of the key once drawn ('none' when a front has no
 // eligible strain).
 export function comboKey(
@@ -598,7 +601,7 @@ export function draftSummaryFor(state: DiveState, diver: DiverState): DraftSumma
     : options.find(option => option.optionId === bankedItemId)?.optionId
       ?? options.find(option => option.choice)?.optionId
       ?? null
-  const banned = new Set(diver.rewardBanned ? diver.bannedItemIds : [])
+  const banned = new Set(diver.bannedItemIds)
   let status: DraftSummary['status'] = 'choosing'
   if (diver.rewardBanned) {
     status = 'banned'
@@ -706,12 +709,16 @@ export function bargainShelfFor(state: DiveState, diver: DiverState): BargainShe
     if (heldBack.has(kind)) {
       const slotId = nth === 1 ? kind : `${kind}-${nth}`
       const pin = pins.get(slotId) ?? null
-      return { slotId, kind, item: pin, status: 'heldBack' as const, pinned: pin !== null }
+      const status: BargainSlotStatus = pin && deal.permitItemIds?.includes(pin.id) ? 'bought' : 'heldBack'
+      return { slotId, kind, item: pin, status, pinned: pin !== null }
     }
     const slot = rolled[next++]!
     let status: BargainSlotStatus = 'open'
     if (boughtItemId) {
       status = slot.item?.id === boughtItemId ? 'bought' : 'locked'
+    }
+    if (slot.item && deal.permitItemIds?.includes(slot.item.id)) {
+      status = 'bought'
     }
     return { ...slot, status, pinned: pins.has(slot.slotId) }
   })
@@ -779,13 +786,65 @@ export function canBuyItem(
   if (diver.bannedItemIds.includes(itemId)) {
     return { allowed: false, reason: 'Banned for this crusade' }
   }
+  if (isLastPick(state, diver, itemId)) {
+    return { allowed: false, reason: LAST_PICK }
+  }
   if (itemPrice(slot.item) > diver.credits) {
     return { allowed: false, reason: NOT_ENOUGH_CREDITS }
   }
   return { allowed: true, reason: null }
 }
 
-// Whether a diver can spend a reward token to hold a shelf item: any item on
+const LAST_PICK = 'Your last pick in the draft'
+
+// The offered options a diver can still bank: not banned, and not gained since
+// the deal. Liberty's Cross is always one.
+function pickableOptions(state: DiveState, diver: DiverState): RewardOption[] {
+  const gone = new Set([...(state.personalInventories[diver.id] ?? []), ...diver.bannedItemIds])
+  return diverOptions(state, diver).filter(option => option.choice || !gone.has(option.item.id))
+}
+
+// Taking this item elsewhere would leave an open draft with nothing to bank,
+// and the squad could never advance.
+function isLastPick(state: DiveState, diver: DiverState, itemId: string): boolean {
+  if (state.phase !== 'rewards' || diver.pickedOptionId !== null || diver.rewardBanned) {
+    return false
+  }
+  const left = pickableOptions(state, diver)
+  return left.length === 1 && !left[0]!.choice && left[0]!.item.id === itemId
+}
+
+// A full set of Commendations is a D-01 Permit: one item from the diver's own
+// shelf, free, whether or not they already bought this mission.
+export function canRedeemPermit(
+  state: DiveState,
+  diver: DiverState,
+  itemId: string,
+): { allowed: boolean, reason: string | null } {
+  const closed = bargainsClosedReason(state)
+  if (closed) {
+    return { allowed: false, reason: closed }
+  }
+  if (diver.rewardTokens < REWARD_TOKEN_CAP) {
+    return { allowed: false, reason: 'Not enough Commendations' }
+  }
+  const slot = bargainShelfFor(state, diver).find(entry => entry.item?.id === itemId)
+  if (!slot || slot.status === 'bought') {
+    return { allowed: false, reason: 'Not on your shelf' }
+  }
+  if ((state.personalInventories[diver.id] ?? []).includes(itemId)) {
+    return { allowed: false, reason: 'Already in your kit' }
+  }
+  if (diver.bannedItemIds.includes(itemId)) {
+    return { allowed: false, reason: 'Banned for this crusade' }
+  }
+  if (isLastPick(state, diver, itemId)) {
+    return { allowed: false, reason: LAST_PICK }
+  }
+  return { allowed: true, reason: null }
+}
+
+// Whether a diver can spend Commendations to hold a shelf item: any item on
 // the open shelf they haven't bought, the rest of a shelf locked by this
 // mission's buy included — that is when the one they're saving for matters.
 export function canPinItem(
@@ -810,8 +869,8 @@ export function canPinItem(
   if (diver.bannedItemIds.includes(itemId)) {
     return { allowed: false, reason: 'Banned for this crusade' }
   }
-  if (diver.rewardTokens < BARGAIN_PIN_COST) {
-    return { allowed: false, reason: 'No reward tokens' }
+  if (diver.rewardTokens < bargainPinCost(slot.item!.tier)) {
+    return { allowed: false, reason: 'Not enough Commendations' }
   }
   return { allowed: true, reason: null }
 }
@@ -1075,15 +1134,14 @@ export function canRerollRewards(
   if (diver.pickedOptionId !== null) {
     return { allowed: false, reason: 'Reward already banked' }
   }
-  if (diver.rewardTokens < 1) {
-    return { allowed: false, reason: 'No reward tokens' }
+  if (diver.rewardTokens < REWARD_REROLL_COST) {
+    return { allowed: false, reason: 'Not enough Commendations' }
   }
   return { allowed: true, reason: null }
 }
 
-// A ban action costs one banked token and targets offered non-choice options.
-// It forfeits the draft's reward pick, so the diver may ban any or all of the
-// offered items without leaving anything behind.
+// A ban keeps an offered item from ever coming up again. The diver still picks
+// from the rest, so the last pickable option can't be banned.
 export function canBanReward(
   state: DiveState,
   diver: DiverState,
@@ -1095,27 +1153,24 @@ export function canBanReward(
   if (diver.pickedOptionId !== null || diver.rewardBanned) {
     return { allowed: false, reason: 'Draft already resolved' }
   }
-  if (diver.rewardTokens < 1) {
-    return { allowed: false, reason: 'No reward tokens' }
+  if (diver.rewardTokens < REWARD_BAN_COST) {
+    return { allowed: false, reason: 'Not enough Commendations' }
   }
-  const option = diverOptions(state, diver).find(entry => entry.optionId === optionId)
+  const options = diverOptions(state, diver)
+  const option = options.find(entry => entry.optionId === optionId)
   if (!option) {
     return { allowed: false, reason: 'Not in your offer' }
   }
   if (option.choice) {
     return { allowed: false, reason: 'Liberty’s Cross cannot be banned' }
   }
+  if (diver.bannedItemIds.includes(option.item.id)) {
+    return { allowed: false, reason: 'Already banned' }
+  }
+  if (!pickableOptions(state, diver).some(entry => entry.optionId !== optionId)) {
+    return { allowed: false, reason: 'Your last pick can’t be banned' }
+  }
   return { allowed: true, reason: null }
-}
-
-// Whether a diver can open the ban flow at all: a token, an unresolved draft,
-// and at least one bannable (non-choice) offered item.
-export function canBanAnyReward(
-  state: DiveState,
-  diver: DiverState,
-): boolean {
-  return diverOptions(state, diver)
-    .some(option => canBanReward(state, diver, option.optionId).allowed)
 }
 
 export interface CeilingRange {
@@ -1173,45 +1228,39 @@ export function maxValorFor(difficulty: number, squadSize = SQUAD_SIZE_MAX): num
 export function canRerollWheel(
   state: DiveState,
   wheel: 'misfortune' | 'front' | 'strain',
-): { allowed: boolean, free: boolean, reason: string | null } {
+): { allowed: boolean, reason: string | null } {
   if (!state.wheel || !state.frontId) {
-    return { allowed: false, free: false, reason: 'Spin the wheel first' }
+    return { allowed: false, reason: 'Spin the wheel first' }
   }
   if (state.divers.some(diver => diver.pactsLocked)) {
-    return { allowed: false, free: false, reason: 'Pacts already locked' }
+    return { allowed: false, reason: 'Pacts already locked' }
   }
   // The front and its strain lock in with the operation — rerolls are
   // mission-1 business.
   if (wheel !== 'misfortune' && state.missionInOperation > 1) {
-    return { allowed: false, free: false, reason: 'The front locks in for the whole operation' }
+    return { allowed: false, reason: 'The front locks in for the whole operation' }
   }
   if (wheel === 'front') {
     // A reroll must be able to move: a Major Order that pins a single front
     // fixes the draw for the operation.
     if (majorOrderFronts(state).length < 2) {
-      return { allowed: false, free: false, reason: 'Only one front on this Major Order' }
+      return { allowed: false, reason: 'Only one front on this Major Order' }
     }
   }
   if (wheel === 'strain') {
     if (!state.strainId) {
-      return { allowed: false, free: false, reason: 'No strain drawn' }
+      return { allowed: false, reason: 'No strain drawn' }
     }
     // A reroll must be able to move: with a single eligible subfaction the
     // draw is fixed for the operation.
     if (eligibleStrains(state.difficulty, state.frontId).length < 2) {
-      return { allowed: false, free: false, reason: 'Only one strain on this front' }
+      return { allowed: false, reason: 'Only one strain on this front' }
     }
   }
-  const completed = state.completedCombos.includes(
-    comboKey(state.wheel.misfortuneId, state.frontId, state.strainId),
-  )
-  if (completed) {
-    return { allowed: true, free: true, reason: null }
-  }
   if (state.rerollTokens > 0) {
-    return { allowed: true, free: false, reason: null }
+    return { allowed: true, reason: null }
   }
-  return { allowed: false, free: false, reason: 'No reroll tokens left' }
+  return { allowed: false, reason: 'No rerolls left this operation' }
 }
 
 // A team directive can be marked failed once, by the host, while the mission

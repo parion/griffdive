@@ -155,6 +155,11 @@ function kick(diverId: string): void {
           :state="state"
           :diver="diver"
         />
+        <TokenHex
+          v-if="!canControl || isSelf(diver) || inlineManage"
+          class="seat-hex"
+          :count="diver.rewardTokens"
+        />
         <span
           v-if="canControl && !isSelf(diver) && inlineManage"
           class="manage-inline"
@@ -174,40 +179,49 @@ function kick(diverId: string): void {
             Kick diver
           </button>
         </span>
-        <DropdownMenuRoot v-else-if="canControl && !isSelf(diver)">
-          <DropdownMenuTrigger as-child>
-            <button
-              class="icon-mini"
-              type="button"
-              :aria-label="`Manage ${diver.name}`"
-            >
-              <Icon
-                name="lucide:ellipsis"
-                size="18"
-              />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuContent
-              class="manage-menu"
-              :side-offset="6"
-              align="end"
-            >
-              <DropdownMenuItem
-                class="manage-item"
-                @select="transfer(diver.id)"
+        <span
+          v-else-if="canControl && !isSelf(diver)"
+          class="manage-swap"
+        >
+          <TokenHex
+            class="swap-hex"
+            :count="diver.rewardTokens"
+          />
+          <DropdownMenuRoot>
+            <DropdownMenuTrigger as-child>
+              <button
+                class="icon-mini"
+                type="button"
+                :aria-label="`Manage ${diver.name}`"
               >
-                Make host
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                class="manage-item danger"
-                @select="kick(diver.id)"
+                <Icon
+                  name="lucide:ellipsis"
+                  size="18"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                class="manage-menu"
+                :side-offset="6"
+                align="end"
               >
-                Kick diver
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenuPortal>
-        </DropdownMenuRoot>
+                <DropdownMenuItem
+                  class="manage-item"
+                  @select="transfer(diver.id)"
+                >
+                  Make host
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  class="manage-item danger"
+                  @select="kick(diver.id)"
+                >
+                  Kick diver
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
+        </span>
       </div>
 
       <button
@@ -379,6 +393,24 @@ function kick(diverId: string): void {
 }
 .icon-mini:disabled { opacity: 0.3; cursor: not-allowed; }
 .icon-mini:hover:not(:disabled) { color: var(--text); }
+
+/* The host's seats show tokens until they are pointed at or focused, then the
+   manage button takes the same spot. */
+.seat-hex { margin-right: 10px; }
+.manage-swap { display: grid; flex: none; place-items: center; }
+.manage-swap > * { grid-area: 1 / 1; }
+.swap-hex { pointer-events: none; }
+.manage-swap .icon-mini { opacity: 0; }
+.seat:hover .icon-mini,
+.manage-swap .icon-mini:focus-visible,
+.manage-swap .icon-mini[data-state='open'] { opacity: 1; }
+.seat:hover .swap-hex,
+.manage-swap:has(.icon-mini:focus-visible, .icon-mini[data-state='open']) .swap-hex { visibility: hidden; }
+@media (hover: none) {
+  .manage-swap { display: flex; align-items: center; }
+  .manage-swap .icon-mini { opacity: 1; }
+  .seat:hover .swap-hex { visibility: visible; }
+}
 
 .open-seat {
   min-height: 48px;

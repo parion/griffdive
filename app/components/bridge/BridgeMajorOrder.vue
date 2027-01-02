@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAJOR_ORDER_REROLL_BONUS, MAJOR_ORDER_RISK } from '~~/shared/engine/config'
+import { MAJOR_ORDER_REROLL_TOKENS, MAJOR_ORDER_RISK } from '~~/shared/engine/config'
 import { FRONTS } from '~~/shared/data/fronts'
 import { factionImageUrl } from '~~/shared/data/images'
 import type { MajorOrderSelection } from '~~/shared/engine/types'
@@ -143,7 +143,7 @@ const emptyCopy = computed(() => {
             tone="gold"
           />Odds
         </span>
-        <span class="mo-carrot">+{{ MAJOR_ORDER_REROLL_BONUS }} reroll</span>
+        <span class="mo-carrot">{{ MAJOR_ORDER_REROLL_TOKENS }} rerolls</span>
       </span>
       <button
         class="btn primary cut-sm mo-start cta-sweep"

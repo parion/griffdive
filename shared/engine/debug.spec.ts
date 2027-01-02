@@ -192,7 +192,7 @@ describe('debug squad', () => {
 
   it('sets purses and kits', () => {
     let state = debug(crusade(), { op: 'purse', playerId: 'host', credits: 500, rewardTokens: 99, promotions: 2 })
-    expect(state.divers[0]).toMatchObject({ credits: 500, rewardTokens: 3, catchUpGranted: 2, catchUpOwed: 2 })
+    expect(state.divers[0]).toMatchObject({ credits: 500, rewardTokens: 6, catchUpGranted: 2, catchUpOwed: 2 })
     state = debug(state, { op: 'kit', playerId: 'host', change: 'add', itemId: 'orbitallaser' })
     expect(state.personalInventories.host).toContain('orbitallaser')
     state = debug(state, { op: 'kit', playerId: 'host', change: 'everything' })

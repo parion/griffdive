@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_DIFFICULTY, MIN_DIFFICULTY, REWARD_TOKEN_CAP, baseTierFor } from '~~/shared/engine/config'
+import { MAX_DIFFICULTY, MIN_DIFFICULTY, baseTierFor } from '~~/shared/engine/config'
 import { difficultyName } from '~~/shared/engine/progression'
 import { TIER_RANK } from '~~/shared/data/catalog'
 import { difficultyImageUrl, itemImageUrl } from '~~/shared/data/images'
@@ -418,18 +418,7 @@ onMounted(() => {
                   Honors
                 </dt>
                 <dd>
-                  <span
-                    class="chits"
-                    role="img"
-                    :aria-label="`${diver.tokens} of ${REWARD_TOKEN_CAP}`"
-                  >
-                    <span
-                      v-for="chit in REWARD_TOKEN_CAP"
-                      :key="chit"
-                      class="chit"
-                      :class="{ on: chit <= diver.tokens }"
-                    />
-                  </span>
+                  <TokenHex :count="diver.tokens" />
                 </dd>
               </div>
               <div>

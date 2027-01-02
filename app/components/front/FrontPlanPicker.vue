@@ -5,7 +5,7 @@ import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { FRONTS } from '~~/shared/data/fronts'
 import type { FrontId } from '~~/shared/data/fronts'
 import { factionImageUrl } from '~~/shared/data/images'
-import { MAJOR_ORDER_REROLL_BONUS } from '~~/shared/engine/config'
+import { MAJOR_ORDER_REROLL_TOKENS } from '~~/shared/engine/config'
 import { frontPlanRisk } from '~~/shared/engine/selectors'
 import type { FrontPlan, MajorOrderSelection } from '~~/shared/engine/types'
 import type { MajorOrderStatus } from '~/composables/useMajorOrder'
@@ -114,7 +114,7 @@ function pick(value: unknown): void {
             />
             Every mission
           </span>
-          <span>+{{ MAJOR_ORDER_REROLL_BONUS }} reroll / op</span>
+          <span>{{ MAJOR_ORDER_REROLL_TOKENS }} rerolls / op</span>
           <span
             v-if="countdown"
             class="fp-ends"

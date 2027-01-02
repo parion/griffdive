@@ -135,16 +135,13 @@ const pendingRerollName = computed(() => ({
 }[pendingReroll.value ?? 'misfortune']))
 const pendingRerollAvailability = computed(() =>
   pendingReroll.value ? canRerollWheel(props.state, pendingReroll.value) : null)
+const rerollsLeft = computed(() =>
+  `${props.state.rerollTokens} reroll${props.state.rerollTokens === 1 ? '' : 's'}`)
 const rerollConfirmDescription = computed(() =>
-  pendingRerollAvailability.value?.free
-    ? `A free reroll is available for the ${pendingRerollName.value}.`
-    : `Rerolling the ${pendingRerollName.value} spends 1 token. You have ${props.state.rerollTokens}.`)
+  `Rerolling the ${pendingRerollName.value} uses 1 of your squad’s ${rerollsLeft.value} this operation.`)
 
-function rerollLabel(option: { name: string, availability: ReturnType<typeof canRerollWheel> }): string {
-  const price = option.availability.free
-    ? 'free'
-    : `${props.state.rerollTokens} token${props.state.rerollTokens === 1 ? '' : 's'}`
-  return `Reroll ${option.name} · ${price}`
+function rerollLabel(option: { name: string }): string {
+  return `Reroll ${option.name} · ${props.state.rerollTokens} left`
 }
 
 function requestReroll(wheel: WheelReroll): void {
@@ -153,10 +150,6 @@ function requestReroll(wheel: WheelReroll): void {
   }
   const availability = canRerollWheel(props.state, wheel)
   if (!availability.allowed) {
-    return
-  }
-  if (availability.free) {
-    emit('reroll', wheel)
     return
   }
   pendingReroll.value = wheel
@@ -415,7 +408,7 @@ function confirmReroll(): void {
 
     <AppDialog
       v-model:open="rerollConfirmOpen"
-      title="Spend a reroll token?"
+      title="Use a squad reroll?"
       :description="rerollConfirmDescription"
       size="sm"
     >
@@ -434,7 +427,7 @@ function confirmReroll(): void {
             :disabled="drawing || !pendingRerollAvailability?.allowed"
             @click="confirmReroll"
           >
-            {{ pendingRerollAvailability?.free ? 'Reroll for free' : 'Spend 1 token' }}
+            Reroll
           </button>
         </div>
       </template>

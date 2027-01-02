@@ -13,6 +13,7 @@ import {
   REDEMPTION_EARNED_MAX,
   REROLL_TOKENS_PER_OPERATION,
   REWARD_TOKEN_CAP,
+  rerollTokensFor,
   SQUAD_SIZE_MAX,
   missionsPerOperation,
   SHORT_MISSIONS_PER_OPERATION,
@@ -278,6 +279,7 @@ function sanitizeBargain(raw: unknown): BargainDeal | null {
     boughtKinds: stringArray(deal.boughtKinds, 10)
       .filter((kind): kind is BargainSlotKind => kinds.has(kind)),
     packs,
+    ...(Array.isArray(deal.permitItemIds) ? { permitItemIds: stringArray(deal.permitItemIds, 10) } : {}),
     ...(deal.pins && typeof deal.pins === 'object'
       ? {
           pins: Object.fromEntries(Object.entries(deal.pins)
@@ -424,7 +426,7 @@ function resolveStrandedForfeit(state: DiveState): DiveState {
       : state.personalInventories,
     phase: 'spin',
     missionInOperation: 1,
-    rerollTokens: REROLL_TOKENS_PER_OPERATION,
+    rerollTokens: rerollTokensFor(state.majorOrder),
     wheel: null,
     misfortuneAccepted: false,
     misfortuneFailed: false,

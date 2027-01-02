@@ -78,8 +78,8 @@ export interface DiverState {
   // start or fully claimed). Catch-up restores altitude, never rarity.
   catchUpGranted: number
   catchUpOwed: number
-  // Bonus-honors reward tokens: banked across the crusade, spent to reroll
-  // this diver's offer or to ban offered items from their personal pools, and
+  // Commendations from bonus honors: banked across the crusade, spent on draft
+  // rerolls, bans, shop pins and (as a full set) a D-01 Permit, and
   // carried into a forked session by the continuing diver.
   rewardTokens: number
   // Credits exchanged for the samples recovered in the field, banked into a
@@ -154,6 +154,8 @@ export interface BargainDeal {
   // restock until the item joins the diver's kit or they unpin it. Absent when
   // nothing was ever pinned.
   pins?: Record<string, string>
+  // Shelf items claimed free with a D-01 Permit this mission. Absent otherwise.
+  permitItemIds?: string[]
 }
 
 export interface WheelResult {
@@ -163,8 +165,8 @@ export interface WheelResult {
 
 // A Major Order is the live war's run-long commitment, chosen at crusade setup.
 // It pins every operation's front draw to the MO's active front(s) — the squad
-// plays where Super Earth needs them — and banks an extra reroll token when each
-// operation completes. The metadata fields are display-only (Phase B fills them
+// plays where Super Earth needs them — and grants a second team reroll each
+// operation. The metadata fields are display-only (Phase B fills them
 // from the war API; a manual front lock leaves them unset). The engine reads
 // `fronts` alone.
 export interface MajorOrderPlanet {
@@ -322,7 +324,7 @@ export interface DiveState {
   strainDecided: boolean
   // The run's front pin, chosen at setup (settings.front): a live Major Order
   // or a manually locked front. It pins every operation's front draw, and a
-  // live order banks an extra reroll token on each completion. null = the
+  // live order grants a second team reroll each operation. null = the
   // front rolls every operation.
   majorOrder: MajorOrderSelection | null
   // The host's custom tier list, chosen in the lobby where the whole squad can
@@ -387,6 +389,7 @@ export type EngineAction
     | { type: 'PICK_REWARD', playerId: string, optionId: string, choiceItemId?: string }
     | { type: 'BUY_ITEM', playerId: string, itemId: string }
     | { type: 'BUY_ARMOR_PACK', playerId: string }
+    | { type: 'REDEEM_PERMIT', playerId: string, itemId: string }
     | { type: 'PIN_ITEM', playerId: string, itemId: string }
     | { type: 'UNPIN_ITEM', playerId: string, itemId: string }
     | { type: 'CLAIM_CATCHUP_OPTION', playerId: string, optionId: string }
