@@ -30,12 +30,19 @@ const emit = defineEmits<{
   exportSlot: [id: string]
   removeSlot: [id: string]
   forget: [code: string]
+  dismiss: [code: string]
 }>()
 
 const VARIANT_LABELS: Record<CrusadeVariant, string> = {
   medium: 'Medium',
   hard: 'Hard',
   suicide: 'Suicide Mission',
+}
+
+const forgetting = ref<string | null>(null)
+function confirmForget(code: string): void {
+  forgetting.value = null
+  emit('forget', code)
 }
 
 const count = computed(() => props.online.length + props.sessions.length + props.slots.length)
@@ -191,6 +198,19 @@ function presenceLabel(dive: OnlineDive): string {
             >
               NEW SESSION
             </button>
+            <span class="rc-icons">
+              <button
+                class="icon-btn rc-icon danger"
+                type="button"
+                :aria-label="`Forget dive ${dive.code}`"
+                @click="forgetting = dive.code"
+              >
+                <Icon
+                  name="lucide:x"
+                  size="16"
+                />
+              </button>
+            </span>
           </div>
         </template>
         <div
@@ -202,7 +222,7 @@ function presenceLabel(dive: OnlineDive): string {
           <button
             class="btn ghost tiny"
             type="button"
-            @click="emit('forget', dive.code)"
+            @click="emit('dismiss', dive.code)"
           >
             Forget
           </button>
@@ -363,6 +383,11 @@ function presenceLabel(dive: OnlineDive): string {
         </div>
       </li>
     </ul>
+    <DiveForgetDialog
+      :code="forgetting"
+      @confirm="confirmForget"
+      @cancel="forgetting = null"
+    />
   </section>
 </template>
 

@@ -44,6 +44,14 @@ const dispatch = (action: EngineAction) => session.dispatch(action)
 const removed = computed(() =>
   session.mode === 'room' && session.lastError.value?.code === 'kicked')
 
+const forget = useForgetDive()
+const forgetting = ref<string | null>(null)
+function confirmForget(code: string): void {
+  forgetting.value = null
+  forget(code)
+  navigateTo('/')
+}
+
 // The SEAF pack lands in the Starting Kit's "?" boxes in a modal over the wheel.
 const kitReveal = useKitReveal(state, self, session.awaitingJoin, session.mode === 'local')
 
@@ -754,6 +762,18 @@ function launchCrusade(settings: CrusadeSettings, majorOrder: MajorOrderSelectio
       >
         Back to base
       </NuxtLink>
+      <button
+        class="btn ghost"
+        type="button"
+        @click="forgetting = slotId"
+      >
+        Forget this dive
+      </button>
+      <DiveForgetDialog
+        :code="forgetting"
+        @confirm="confirmForget"
+        @cancel="forgetting = null"
+      />
     </section>
     <p
       v-else-if="session.loadError.value"
