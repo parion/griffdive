@@ -311,8 +311,9 @@ API — `api.helldivers2.dev/api/v1/assignments` joined to
 `helldiverstrainingmanual.com/api/v1/war/campaign` for planet→faction and liberation, plus
 `api.helldivers2.dev/api/v1/planets` for current owner and warp links — into a
 `MajorOrderSelection` the setup's `FrontPlanPicker` offers as the Major Order plan (`useMajorOrder`,
-refetched on mount; `useFrontPlan` owns the default). A target planet is reachable when its own
-warp-link list contains a Super Earth-held world (a defense is always playable). A liberated target
+refetched on mount; `useFrontPlan` owns the default). A target planet is reachable when it shares a
+warp link with a Super Earth-held world, whichever end lists the link (a defense is always
+playable). A liberated target
 (100%) or one still gated behind another capture contributes no front; if the planet roster fetch
 fails, the proxy falls back to every incomplete target instead of blanking the order. Offline/static
 builds, a failed fetch, or the `GRIFFDIVE_DISABLE_MO_API=1` kill switch disable that plan (an order
