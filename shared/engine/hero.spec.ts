@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { REINFORCE_ID } from '../data/stratagemCodes'
 import {
   HERO_ARROW_BONUS_MS,
+  HERO_ERROR_PENALTY_MS,
   HERO_INTERMISSION_MS,
   HERO_MAX_GAP_MS,
   HERO_PERFECT_BONUS,
@@ -15,6 +16,7 @@ import {
   heroPerfectTranscript,
   heroReplay,
   heroRoundCodes,
+  heroRoundMs,
   heroRoundSize,
   heroStart,
   heroStep,
@@ -88,6 +90,20 @@ describe('heroStep', () => {
     expect(run.totals.errors).toBe(1)
   })
 
+  it('shortens the bar each round, down to a floor', () => {
+    expect([1, 2, 3, 7, 11, 20].map(heroRoundMs)).toEqual([10_000, 9_500, 9_000, 7_000, 5_000, 5_000])
+  })
+
+  it('takes time off the bar for a wrong arrow, ending the run when none is left', () => {
+    const run = heroStart(42, ENDLESS)
+    const missed = heroStep(run, { kind: 'input', arrow: wrongArrow(run), dt: 100 })
+    expect(missed.remainingMs).toBe(HERO_ROUND_MS - 100 - HERO_ERROR_PENALTY_MS)
+    const late = heroStep(run, { kind: 'input', arrow: wrongArrow(run), dt: HERO_ROUND_MS - 100 })
+    expect(late).toMatchObject({ status: 'over', remainingMs: 0 })
+    const practice = heroStart(42, { targetRound: null, untimed: true })
+    expect(heroStep(practice, { kind: 'input', arrow: wrongArrow(practice), dt: 0 }).remainingMs).toBe(HERO_ROUND_MS)
+  })
+
   it('loses an arrow that lands exactly as the countdown runs out', () => {
     const run = heroStart(42, ENDLESS)
     const late = heroStep(run, { kind: 'input', arrow: currentCode(run)[0] as Arrow, dt: HERO_ROUND_MS })
@@ -107,7 +123,7 @@ describe('heroStep', () => {
       pieces = heroStep(pieces, { kind: 'tick', dt })
     }
     expect(pieces).toEqual(whole)
-    expect(whole).toMatchObject({ status: 'playing', round: 2, remainingMs: HERO_ROUND_MS - 700 })
+    expect(whole).toMatchObject({ status: 'playing', round: 2, remainingMs: heroRoundMs(2) - 700 })
   })
 
   it('ignores input during an intermission', () => {

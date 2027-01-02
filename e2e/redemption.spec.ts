@@ -33,10 +33,8 @@ async function diveUnderMartyrdom(page: Page): Promise<void> {
 test('redemption: a diver down under Martyrdom earns their reinforce back', async ({ page }) => {
   await diveUnderMartyrdom(page)
 
-  const card = page.locator('.redemption-card')
-  await expect(card).toContainText('Martyrdom')
-  await expect(card).toContainText('Clear round 3')
-  await card.getByRole('button', { name: 'I\'m down' }).click()
+  const down = page.locator('.directive-card, .directive').getByRole('button', { name: 'I\'m down' })
+  await down.click()
 
   const dialog = page.getByRole('dialog', { name: 'Redemption' })
   const board = dialog.locator('.board')
@@ -51,21 +49,24 @@ test('redemption: a diver down under Martyrdom earns their reinforce back', asyn
   // Closing before the first arrow deals the same run again.
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toBeHidden()
-  await card.getByRole('button', { name: 'I\'m down' }).click()
+  await down.click()
 
   await startArcade(page, board)
   await expect(dialog.getByText('Score')).toHaveCount(0)
   await playArcade(page, board, status => status === 'cleared')
   await expect(dialog.getByText('Redeemed')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Back' }).click()
+  await expect(dialog.getByRole('button', { name: 'Back' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Call your reinforce' }).click()
+  await expect(page.locator('.seat.redeemed, .squad-btn.redeemed').first()).toBeVisible()
 
-  await expect(card).toContainText('Clear round 4')
-  await expect(card).toContainText('Redeemed ×1')
+  // The next run asks a round more.
+  await down.click()
+  await expect(dialog).toContainText('Clear round 4')
 })
 
 test('redemption: a missed run offers another, with no briefing in between', async ({ page }) => {
   await diveUnderMartyrdom(page)
-  await page.locator('.redemption-card').getByRole('button', { name: 'I\'m down' }).click()
+  await page.getByRole('button', { name: 'I\'m down' }).click()
   const dialog = page.getByRole('dialog', { name: 'Redemption' })
   const board = dialog.locator('.board')
   await startArcade(page, board)

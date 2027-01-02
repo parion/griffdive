@@ -565,9 +565,9 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   broken rule binds nobody, so it offers no Redemption. *Untouchable* and *Spotless Record* never
   qualify: a death fails them but doesn't block a reinforce, and Redemption restores play, it never
   forgives a broken rule.
-- **Target:** `redemptionTargetFor` = mission difficulty + `REDEMPTION_ESCALATION` × redemptions this
-  diver already earned this mission, capped at `REDEMPTION_TARGET_MAX` (7): long runs kept a
-  diver out of the mission for too long. Below the cap a repeat costs a round more; from difficulty
+- **Target:** `redemptionTargetFor` = mission difficulty + `REDEMPTION_ESCALATION` × redemptions the
+  whole squad already earned this mission, capped at `REDEMPTION_TARGET_MAX` (7): long runs kept a
+  diver out of the mission for too long. Below the cap each one costs everyone a round more (an open run keeps the target it committed); from difficulty
   7 up every run is seven rounds and the wider pool carries the difficulty.
 - **Pool:** `redemptionHeroOptions` widens the deal with the mission's difficulty. Up to
   `REDEMPTION_CLASSIC_MAX_DIFFICULTY` (5) it deals only `CLASSIC_HERO_IDS`, the launch stratagems the
@@ -578,8 +578,11 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   price is the skill and the time spent down. Retries are unlimited.
 - **The run:** round *r* deals `min(HERO_BASE_CODES + r − 1, HERO_MAX_CODES)` stratagem codes
   (6, 7, … 16, as the ship's cabinet does) from the code catalog (`shared/data/stratagemCodes.ts`)
-  against a `HERO_ROUND_MS` countdown; each finished code refills `HERO_ARROW_BONUS_MS` per arrow,
-  never past full. A wrong arrow restarts the current code. The countdown hitting zero ends the run.
+  against a countdown (`heroRoundMs`: `HERO_ROUND_MS` less `HERO_ROUND_MS_STEP` per round after the
+  first, 10 s, 9.5 s, 9 s … floored at `HERO_ROUND_MS_MIN`); each finished code refills
+  `HERO_ARROW_BONUS_MS` per arrow, never past the round's full time. A wrong arrow restarts the
+  current code and takes `HERO_ERROR_PENALTY_MS` off the bar (not in untimed practice). The countdown
+  hitting zero ends the run.
   Rounds are separated by a `HERO_INTERMISSION_MS` pause on the engine clock. No code repeats back
   to back, and the target round always ends on **Reinforce**. Score (Drill only) is points per
   arrow + a round bonus + a time-left bonus + a perfect-round bonus.

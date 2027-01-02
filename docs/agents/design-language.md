@@ -407,15 +407,17 @@ panel never opens by itself.
 
 #### Redemption and Drill — the stratagem arcade
 
-A diver held down by *Martyrdom* or *Dead Weight* sees a **Redemption** card (`RedemptionCard`)
-under the directive on the field screen, desktop and phone alike: the binding rule, "Clear round N to
-earn your reinforce", and the redemptions already earned. **I'm down** opens `RedemptionDialog`
-straight on the cabinet, full screen and black at every size, waiting on the first arrow: "Round 1",
-the same goal line, "Press any arrow". Closing before that first arrow keeps the dealt run. It ends
-on a verdict and one button: **Redeemed** / Back, or "Round 2 / 7" in red / Again (a run the reducer
-would not verify reads "Run not verified"). No score, codes left or bonuses here. The squad's roster
-lamp pulses gold and reads "Redeeming · R7" while a run is open; every squadmate gets a "Reinforce
-authorized: call X in" toast when one is earned.
+A diver held down by *Martyrdom* or *Dead Weight* gets a red filled **I'm down** button
+(`RedemptionButton`) left of the binding rule's **Mark broken**: on the directive card for
+*Martyrdom*, else on their own *Dead Weight* ledger row. Desktop and phone alike. It opens
+`RedemptionDialog` straight on the cabinet, full screen and black at every size, waiting on the first
+arrow: "Round 1", "Clear round N to earn your reinforce", "Press any arrow". Closing before that
+first arrow keeps the dealt run. It ends on a verdict and one button: **Redeemed** / Call your
+reinforce (which closes it), or "Round 2 / 7" in red / Again (a run the reducer would not verify reads
+"Run not verified"). No score, codes left or bonuses here. The squad's roster lamp pulses gold and
+reads "Redeeming · R7" while a run is open. When one is earned the diver's seat lights up gold for
+12 s (`useRedeemedLamps`; the phone's Squad button too), and squadmates get a "Reinforce authorized:
+call X in" toast.
 
 The cabinet is `app/components/stratagem-hero/` (shared with `/drill`): `StratagemHeroCabinet` is the
 black stage, holding the board and the pad, or a `StratagemHeroVerdict` when the run is over.

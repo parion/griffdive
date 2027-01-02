@@ -662,12 +662,20 @@ export const STRAIN_MIN_DIFFICULTY: Readonly<Record<string, number>> = {
 
 // The stratagem arcade (Redemption and Drill), modelled on the ship's Stratagem
 // Hero cabinet: round r deals min(base + r − 1, max) codes against a countdown
-// that refills a little per finished code. All times are integer ms.
+// that shortens each round, loses time on a wrong arrow and refills a little per
+// finished code. All times are integer ms.
 export const HERO_BASE_CODES = 6
 export const HERO_MAX_CODES = 16
+// The full bar: timed on the ship's cabinet at 10 s, 9.5 s and 9 s for rounds
+// 1–3, and carried on at the same step down to the floor.
 export const HERO_ROUND_MS = 10_000
+export const HERO_ROUND_MS_STEP = 500
+export const HERO_ROUND_MS_MIN = 5_000
+// Taken off the bar by each wrong arrow. Harsher than the ship's cabinet, on
+// purpose: Redemption was too easy to win.
+export const HERO_ERROR_PENALTY_MS = 500
 // Time refilled per arrow of a finished code, so a long code buys back the time
-// it took. The bar never overfills past HERO_ROUND_MS.
+// it took. The bar never overfills past the round's full time.
 export const HERO_ARROW_BONUS_MS = 250
 export const HERO_INTERMISSION_MS = 2_000
 export const HERO_ROUND_STREAM = 8
@@ -685,7 +693,7 @@ export const HERO_MIN_MEDIAN_GAP_MS = 50
 
 // Redemption: the rules that keep a fallen diver down, and the round a run must
 // clear to lift them. The target is the mission difficulty, plus one per
-// redemption the diver already earned this mission, never past the cap.
+// redemption the squad already earned this mission, never past the cap.
 export const REDEMPTION_PACTS: readonly string[] = ['deadWeight']
 export const REDEMPTION_DIRECTIVES: readonly string[] = ['noReserves']
 export const REDEMPTION_ESCALATION = 1

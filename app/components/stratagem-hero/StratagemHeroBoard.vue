@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { heroStratagem } from '~~/shared/data/stratagemCodes'
-import { HERO_ROUND_MS } from '~~/shared/engine/config'
-import { heroCodeOf } from '~~/shared/engine/hero'
+import { heroCodeOf, heroRoundMs } from '~~/shared/engine/hero'
 import type { Arrow, HeroRun } from '~~/shared/engine/hero'
 import type { HeroPhase } from '~/composables/useStratagemHero'
 
@@ -25,7 +24,7 @@ const arrows = computed(() => [...code.value] as Arrow[])
 const upcoming = computed(() =>
   props.run ? props.run.codes.slice(props.run.codeIndex + 1, props.run.codeIndex + 1 + QUEUE) : [])
 const round = computed(() => props.run?.round ?? 1)
-const timePct = computed(() => (props.run ? Math.max(0, props.run.remainingMs / HERO_ROUND_MS) * 100 : 100))
+const timePct = computed(() => (props.run ? Math.max(0, props.run.remainingMs / heroRoundMs(props.run.round)) * 100 : 100))
 const low = computed(() => !props.untimed && timePct.value < 30)
 const playing = computed(() => props.run?.status === 'playing')
 // The target round's clear holds here too, until the reducer verifies the run.

@@ -4,6 +4,7 @@ import {
   HERO_ARROW_BONUS_MS,
   HERO_ARROW_POINTS,
   HERO_BASE_CODES,
+  HERO_ERROR_PENALTY_MS,
   HERO_INTERMISSION_MS,
   HERO_MAX_CODES,
   HERO_MAX_GAP_MS,
@@ -13,6 +14,8 @@ import {
   HERO_ROUND_BONUS_BASE,
   HERO_ROUND_BONUS_STEP,
   HERO_ROUND_MS,
+  HERO_ROUND_MS_MIN,
+  HERO_ROUND_MS_STEP,
   HERO_ROUND_STREAM,
   HERO_TIME_POINTS_PER_100MS,
 } from './config'
@@ -74,6 +77,11 @@ export function heroRoundSize(round: number): number {
   return Math.min(HERO_BASE_CODES + round - 1, HERO_MAX_CODES)
 }
 
+// The round's full bar.
+export function heroRoundMs(round: number): number {
+  return Math.max(HERO_ROUND_MS - HERO_ROUND_MS_STEP * (round - 1), HERO_ROUND_MS_MIN)
+}
+
 function poolFor(options: HeroOptions): readonly HeroStratagem[] {
   if (!options.pool) {
     return HERO_POOL
@@ -128,7 +136,7 @@ export function heroStart(seed: number, options: HeroOptions): HeroRun {
     codes: heroRoundCodes(seed, 1, options),
     codeIndex: 0,
     progress: 0,
-    remainingMs: HERO_ROUND_MS,
+    remainingMs: heroRoundMs(1),
     intermissionMs: 0,
     clockMs: 0,
     score: 0,
@@ -146,7 +154,7 @@ function startRound(run: HeroRun, round: number): HeroRun {
     codes: heroRoundCodes(run.seed, round, run.options),
     codeIndex: 0,
     progress: 0,
-    remainingMs: HERO_ROUND_MS,
+    remainingMs: heroRoundMs(round),
     intermissionMs: 0,
     roundErrors: 0,
   }
@@ -188,8 +196,13 @@ function press(run: HeroRun, arrow: Arrow): HeroRun {
   }
   const code = heroCodeOf(run.codes[run.codeIndex] ?? '')
   if (code[run.progress] !== arrow) {
+    const left = run.options.untimed
+      ? run.remainingMs
+      : Math.max(0, run.remainingMs - HERO_ERROR_PENALTY_MS)
     return {
       ...run,
+      status: left === 0 ? 'over' : run.status,
+      remainingMs: left,
       progress: 0,
       roundErrors: run.roundErrors + 1,
       totals: { ...run.totals, errors: run.totals.errors + 1 },
@@ -202,7 +215,7 @@ function press(run: HeroRun, arrow: Arrow): HeroRun {
   }
   const remainingMs = run.options.untimed
     ? run.remainingMs
-    : Math.min(HERO_ROUND_MS, run.remainingMs + code.length * HERO_ARROW_BONUS_MS)
+    : Math.min(heroRoundMs(run.round), run.remainingMs + code.length * HERO_ARROW_BONUS_MS)
   const codeIndex = run.codeIndex + 1
   const finished = { ...run, progress: 0, codeIndex, remainingMs, score, totals: { ...totals, codes: totals.codes + 1 } }
   if (codeIndex < run.codes.length) {

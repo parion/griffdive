@@ -68,18 +68,17 @@ describe('reinforceBlockedFor', () => {
     expect(reinforceBlockedFor(state, host(state))).toBe(false)
   })
 
-  it('targets the difficulty, one higher per redemption earned, capped', () => {
+  it('targets the difficulty, one higher per redemption the squad earned, capped', () => {
     const state = underMartyrdom()
-    expect(redemptionTargetFor(state, host(state))).toBe(state.difficulty)
-    const twice = { ...host(state), redemption: { earned: 2, run: null } }
-    expect(redemptionTargetFor(state, twice)).toBe(state.difficulty + 2)
-    const many = { ...host(state), redemption: { earned: 99, run: null } }
-    expect(redemptionTargetFor(state, many)).toBe(REDEMPTION_TARGET_MAX)
-  })
-
-  it('never asks for more than round seven, whatever the difficulty', () => {
-    const state = underMartyrdom()
-    const targets = [3, 6, 7, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }, host(state)))
+    const earned = (...counts: number[]): DiveState => ({
+      ...state,
+      divers: counts.map((count, i) => ({ ...host(state), id: `d${i}`, redemption: { earned: count, run: null } })),
+    })
+    expect(redemptionTargetFor(state)).toBe(state.difficulty)
+    expect(redemptionTargetFor(earned(2, 0))).toBe(state.difficulty + 2)
+    expect(redemptionTargetFor(earned(1, 1, 0))).toBe(state.difficulty + 2)
+    expect(redemptionTargetFor(earned(99))).toBe(REDEMPTION_TARGET_MAX)
+    const targets = [3, 6, 7, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }))
     expect(targets).toEqual([3, 6, 7, 7])
   })
 })
@@ -142,7 +141,7 @@ describe('Redemption actions', () => {
     const state = underDeadWeight()
     const redeemed = clearRun(state, 2026)
     expect(redemptionOf(host(redeemed))).toEqual({ earned: 1, run: null })
-    expect(redemptionTargetFor(redeemed, host(redeemed))).toBe(state.difficulty + 1)
+    expect(redemptionTargetFor(redeemed)).toBe(state.difficulty + 1)
     expect(redeemed.actionLog.at(-1)).toMatchObject({ type: 'SUBMIT_REDEMPTION', transcript: null })
   })
 

@@ -20,7 +20,7 @@ const hero = useStratagemHero()
 
 const redemption = computed(() => redemptionOf(props.diver))
 const openRun = computed(() => redemption.value.run)
-const target = computed(() => openRun.value?.target ?? redemptionTargetFor(props.state, props.diver))
+const target = computed(() => openRun.value?.target ?? redemptionTargetFor(props.state))
 
 // The seed this screen last played, and whether a fresh one was requested.
 const playedSeed = ref<number | null>(null)
@@ -150,13 +150,9 @@ const reached = computed(() => hero.run.value?.round ?? 1)
         <StratagemHeroVerdict
           v-if="stage === 'earned'"
           title="Redeemed"
-          action="Back"
+          action="Call your reinforce"
           @action="open = false"
-        >
-          <p class="goal">
-            Call your reinforce
-          </p>
-        </StratagemHeroVerdict>
+        />
         <StratagemHeroVerdict
           v-else
           :title="stage === 'refused' ? 'Run not verified' : `Round ${reached} / ${target}`"

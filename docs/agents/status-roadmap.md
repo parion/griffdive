@@ -196,7 +196,7 @@ Each phase lands shippable. Update the relevant `docs/agents/` files (commands, 
   build N51 or endless yet. See [PLAN.md](../../PLAN.md) → Batch E.
 - **Redemption + Drill (landed 2026-11-16).** Death under a no-reinforce rule (*Martyrdom*, *Dead
   Weight*) no longer benches a diver for the mission: a Stratagem Hero–style run to the difficulty
-  round earns the reinforce back, free, unlimited retries, +1 round per redemption earned. The
+  round earns the reinforce back, free, unlimited retries, +1 round for the whole squad per redemption earned. The
   same arcade ships as `/drill` (endless, local bests). Codes for every catalog stratagem are
   hand-maintained with a coverage spec. Follow-ups: Redemption clear-rate telemetry by difficulty
   band (aggregate only) to tune *Martyrdom*'s risk slope; show codes on Kit/Armory cards; a

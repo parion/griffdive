@@ -578,7 +578,7 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       const current = redemptionOf(diver)
       const run = {
         seed: action.seed >>> 0,
-        target: redemptionTargetFor(state, diver),
+        target: redemptionTargetFor(state),
         tries: (current.run?.tries ?? 0) + 1,
       }
       const divers = state.divers.map(candidate =>

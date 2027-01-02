@@ -296,14 +296,19 @@ watch(
   },
 )
 
-// A squadmate's Redemption is only useful if whoever holds the reinforce
-// hears about it: announce each one earned.
+// A Redemption is only useful if whoever holds the reinforce hears about it:
+// light the diver's seat, and announce a squadmate's.
+const { light } = useRedeemedLamps()
 watch(
   () => (state.value?.divers ?? []).map(diver => [diver.id, redemptionOf(diver).earned] as const),
   (now, before) => {
     const previous = new Map(before ?? [])
     for (const [id, earned] of now) {
-      if (id !== selfId.value && earned > (previous.get(id) ?? earned)) {
+      if (earned <= (previous.get(id) ?? earned)) {
+        continue
+      }
+      light(id)
+      if (id !== selfId.value) {
         pushToast(`Reinforce authorized: call ${diverName(id)} in.`)
       }
     }
