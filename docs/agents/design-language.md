@@ -416,8 +416,9 @@ first arrow keeps the dealt run. It ends on a verdict and one button: **Redeemed
 reinforce (which closes it), or "Round 2 / 7" in red / Again (a run the reducer would not verify reads
 "Run not verified"). No score, codes left or bonuses here. The squad's roster lamp pulses gold and
 reads "Redeeming · R7" while a run is open. When one is earned the diver's seat lights up gold for
-12 s (`useRedeemedLamps`; the phone's Squad button too), and squadmates get a "Reinforce authorized:
-call X in" toast.
+12 s (`useRedeemedLamps`; the phone's Squad button too), as do squadmates whose own runs it closed
+(their cabinet ends on **Redeemed**). Those get an "X cleared it: you're redeemed" toast, and the
+rest of the squad "Reinforce authorized: call X in".
 
 The cabinet is `app/components/stratagem-hero/` (shared with `/drill`): `StratagemHeroCabinet` is the
 black stage, holding the board and the pad, or a `StratagemHeroVerdict` when the run is over.

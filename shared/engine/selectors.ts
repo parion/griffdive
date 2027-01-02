@@ -1417,11 +1417,16 @@ export function reinforceBlockedFor(state: DiveState, diver: DiverState): boolea
   return reinforceBlockersFor(state, diver).length > 0
 }
 
+// Reinforces earned by the squad this mission: one per cleared run, however
+// many divers it brought back.
+export function redemptionsEarned(state: DiveState): number {
+  return state.divers.reduce((sum, diver) => sum + redemptionOf(diver).earned, 0)
+}
+
 // The round a Redemption run must clear: the mission difficulty, one higher for
 // each redemption anyone in the squad already earned this mission, capped.
 export function redemptionTargetFor(state: DiveState): number {
-  const earned = state.divers.reduce((sum, diver) => sum + redemptionOf(diver).earned, 0)
-  return Math.min(state.difficulty + earned * REDEMPTION_ESCALATION, REDEMPTION_TARGET_MAX)
+  return Math.min(state.difficulty + redemptionsEarned(state) * REDEMPTION_ESCALATION, REDEMPTION_TARGET_MAX)
 }
 
 // The arcade a Redemption run plays, shared by the screen and the server's

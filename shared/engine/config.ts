@@ -697,7 +697,7 @@ export const HERO_MIN_MEDIAN_GAP_MS = 50
 export const REDEMPTION_PACTS: readonly string[] = ['deadWeight']
 export const REDEMPTION_DIRECTIVES: readonly string[] = ['noReserves']
 export const REDEMPTION_ESCALATION = 1
-export const REDEMPTION_TARGET_MAX = 7
+export const REDEMPTION_TARGET_MAX = 10
 // Up to this difficulty a run deals only what the ship's own cabinet does.
 // Vehicles join at VEHICLE_UNLOCK_DIFFICULTY, with the rest of the game.
 export const REDEMPTION_CLASSIC_MAX_DIFFICULTY = 5

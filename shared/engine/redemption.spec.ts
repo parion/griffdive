@@ -79,7 +79,7 @@ describe('reinforceBlockedFor', () => {
     expect(redemptionTargetFor(earned(1, 1, 0))).toBe(state.difficulty + 2)
     expect(redemptionTargetFor(earned(99))).toBe(REDEMPTION_TARGET_MAX)
     const targets = [3, 6, 7, 10].map(difficulty => redemptionTargetFor({ ...state, difficulty }))
-    expect(targets).toEqual([3, 6, 7, 7])
+    expect(targets).toEqual([3, 6, 7, 10])
   })
 })
 
@@ -143,6 +143,21 @@ describe('Redemption actions', () => {
     expect(redemptionOf(host(redeemed))).toEqual({ earned: 1, run: null })
     expect(redemptionTargetFor(redeemed)).toBe(state.difficulty + 1)
     expect(redeemed.actionLog.at(-1)).toMatchObject({ type: 'SUBMIT_REDEMPTION', transcript: null })
+  })
+
+  it('redeems every squadmate with a run open on one clear, and counts it once', () => {
+    const solo = underMartyrdom()
+    const squad: DiveState = { ...solo, divers: ['p1', 'p2', 'p3'].map(id => ({ ...host(solo), id })) }
+    const down = reduce(squad, { type: 'BEGIN_REDEMPTION', playerId: 'p2', seed: 9 })
+    const redeemed = clearRun(down, 2026)
+    expect(redeemed.divers.map(redemptionOf)).toEqual([
+      { earned: 1, run: null },
+      { earned: 0, run: null },
+      { earned: 0, run: null },
+    ])
+    expect(redemptionTargetFor(redeemed)).toBe(squad.difficulty + 1)
+    const late = heroPerfectTranscript(9, redemptionHeroOptions(squad.difficulty, squad.difficulty), 120)
+    expect(reduce(redeemed, { type: 'SUBMIT_REDEMPTION', playerId: 'p2', seed: 9, transcript: late })).toBe(redeemed)
   })
 
   it('leaves Valor, options and the rule itself untouched', () => {

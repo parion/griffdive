@@ -566,9 +566,12 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   qualify: a death fails them but doesn't block a reinforce, and Redemption restores play, it never
   forgives a broken rule.
 - **Target:** `redemptionTargetFor` = mission difficulty + `REDEMPTION_ESCALATION` × redemptions the
-  whole squad already earned this mission, capped at `REDEMPTION_TARGET_MAX` (7): long runs kept a
-  diver out of the mission for too long. Below the cap each one costs everyone a round more (an open run keeps the target it committed); from difficulty
-  7 up every run is seven rounds and the wider pool carries the difficulty.
+  whole squad already earned this mission, capped at `REDEMPTION_TARGET_MAX` (10). Each
+  one costs everyone a round more (an open run keeps the target it committed).
+- **One clear redeems all:** a reinforce calls in every diver who is down, so a cleared run also
+  closes the squadmates' open runs. It counts once, as `earned` on whoever cleared it; the others
+  earn nothing and the target rises one round. A full squad wipe needs no rule: the game reinforces
+  a lost squad itself.
 - **Pool:** `redemptionHeroOptions` widens the deal with the mission's difficulty. Up to
   `REDEMPTION_CLASSIC_MAX_DIFFICULTY` (5) it deals only `CLASSIC_HERO_IDS`, the launch stratagems the
   ship's own Stratagem Hero knows; 6 opens every stratagem except vehicles; and
@@ -590,7 +593,7 @@ run (`shared/engine/hero.ts`) and, by clearing the target round, earns the right
   in `seedHistory`) and opens `redemption.run = { seed, target, tries }`, replacing any open run.
   `SUBMIT_REDEMPTION { playerId, seed, transcript }` carries the arrows pressed and the integer ms
   between presses; the reducer replays it (`heroReplay`) through the same rules the client played and
-  counts it only if it **clears the committed target**: `earned + 1`, run closed. The logged action
+  counts it only if it **clears the committed target**: `earned + 1`, every open run in the squad closed. The logged action
   drops the transcript (the seed already fixes the run, and the log rides every save). Time advances
   split-invariantly and before each press lands, so the screen and the replay agree to the
   millisecond. Like `REPORT_RESULT`, a run is honor-system (`HERO_MAX_INPUTS`, `HERO_MAX_GAP_MS` and

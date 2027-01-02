@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DialogClose } from 'reka-ui'
 import type { HeroTranscript } from '~~/shared/engine/hero'
-import { redemptionHeroOptions, redemptionOf, redemptionTargetFor } from '~~/shared/engine/selectors'
+import { redemptionHeroOptions, redemptionOf, redemptionsEarned, redemptionTargetFor } from '~~/shared/engine/selectors'
 import type { DiverState, DiveState } from '~~/shared/engine/types'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -25,14 +25,17 @@ const target = computed(() => openRun.value?.target ?? redemptionTargetFor(props
 // The seed this screen last played, and whether a fresh one was requested.
 const playedSeed = ref<number | null>(null)
 const awaitingSeed = ref(false)
-const submittedAt = ref<number | null>(null)
+const submitted = ref(false)
+// The squad's redemptions when this attempt began: one more, whoever cleared
+// it, calls this diver in too.
+const earnedAtStart = ref<number | null>(null)
 const refused = ref(false)
 
 const stage = computed<'playing' | 'missed' | 'refused' | 'earned'>(() => {
-  if (submittedAt.value !== null) {
-    if (redemption.value.earned > submittedAt.value) {
-      return 'earned'
-    }
+  if (earnedAtStart.value !== null && redemptionsEarned(props.state) > earnedAtStart.value) {
+    return 'earned'
+  }
+  if (submitted.value) {
     return refused.value ? 'refused' : 'playing'
   }
   return hero.run.value?.status === 'over' ? 'missed' : 'playing'
@@ -51,7 +54,8 @@ function armOpenRun(): void {
 // A run opened but never played here (a reload, or the host's screen) is
 // played as dealt; otherwise a fresh seed is committed first.
 function start(): void {
-  submittedAt.value = null
+  submitted.value = false
+  earnedAtStart.value = redemptionsEarned(props.state)
   refused.value = false
   if (openRun.value && openRun.value.seed !== playedSeed.value) {
     armOpenRun()
@@ -70,7 +74,7 @@ watch(() => openRun.value?.seed, (seed) => {
 watch(hero.phase, (phase) => {
   const run = hero.run.value
   if (phase === 'done' && run?.status === 'cleared' && playedSeed.value !== null) {
-    submittedAt.value = redemption.value.earned
+    submitted.value = true
     emit('submit', playedSeed.value, hero.transcript())
   }
 })
@@ -78,13 +82,20 @@ watch(hero.phase, (phase) => {
 // A run the reducer would not verify (the mission ended, or a deploy changed
 // the arcade mid-run) leaves the state untouched: stop waiting after a beat.
 let refuseTimer: ReturnType<typeof setTimeout> | undefined
-watch(submittedAt, (submitted) => {
+watch(submitted, (sent) => {
   clearTimeout(refuseTimer)
-  if (submitted !== null) {
+  if (sent) {
     refuseTimer = setTimeout(() => (refused.value = true), 6_000)
   }
 })
 onBeforeUnmount(() => clearTimeout(refuseTimer))
+
+// A squadmate's clear ends a run still being played here.
+watch(stage, (next) => {
+  if (next === 'earned') {
+    hero.reset()
+  }
+})
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -97,7 +108,8 @@ watch(open, (isOpen) => {
   }
   hero.reset()
   awaitingSeed.value = false
-  submittedAt.value = null
+  submitted.value = false
+  earnedAtStart.value = null
 })
 
 // The dialog would focus its first control, Close, where a stray Enter quits.

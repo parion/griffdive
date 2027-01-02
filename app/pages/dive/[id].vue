@@ -300,20 +300,28 @@ watch(
 )
 
 // A Redemption is only useful if whoever holds the reinforce hears about it:
-// light the diver's seat, and announce a squadmate's.
+// light every seat it calls back (whoever cleared it, and squadmates with a run
+// open), and announce it.
 const { light } = useRedeemedLamps()
 watch(
-  () => (state.value?.divers ?? []).map(diver => [diver.id, redemptionOf(diver).earned] as const),
+  () => (state.value?.divers ?? []).map((diver) => {
+    const { earned, run } = redemptionOf(diver)
+    return { id: diver.id, earned, running: !!run }
+  }),
   (now, before) => {
-    const previous = new Map(before ?? [])
-    for (const [id, earned] of now) {
-      if (earned <= (previous.get(id) ?? earned)) {
-        continue
-      }
-      light(id)
-      if (id !== selfId.value) {
-        pushToast(`Reinforce authorized: call ${diverName(id)} in.`)
-      }
+    const previous = new Map((before ?? []).map(entry => [entry.id, entry]))
+    const winners = now.filter(entry => entry.earned > (previous.get(entry.id)?.earned ?? entry.earned))
+    if (!winners.length) {
+      return
+    }
+    const joined = now.filter(entry => !entry.running && previous.get(entry.id)?.running && !winners.includes(entry))
+    const back = [...winners, ...joined].map(entry => entry.id)
+    back.forEach(light)
+    if (joined.some(entry => entry.id === selfId.value)) {
+      pushToast(`${diverName(winners[0]!.id)} cleared it: you're redeemed.`)
+    }
+    else if (!winners.some(entry => entry.id === selfId.value)) {
+      pushToast(`Reinforce authorized: call ${back.map(diverName).join(' and ')} in.`)
     }
   },
 )

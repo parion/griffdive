@@ -602,8 +602,15 @@ export function reduce(state: DiveState, action: EngineAction): DiveState {
       if (!replay.ok || replay.run?.status !== 'cleared') {
         return state
       }
-      const divers = state.divers.map(candidate =>
-        candidate.id === diver.id ? { ...candidate, redemption: { earned: current.earned + 1, run: null } } : candidate)
+      // A reinforce calls in every diver who is down, so one clear closes the
+      // squadmates' open runs too. It counts once, for whoever cleared it.
+      const divers = state.divers.map((candidate) => {
+        if (candidate.id === diver.id) {
+          return { ...candidate, redemption: { earned: current.earned + 1, run: null } }
+        }
+        const other = redemptionOf(candidate)
+        return other.run ? { ...candidate, redemption: { ...other, run: null } } : candidate
+      })
       // The transcript is verified, not kept: the seed already fixes the run,
       // and the log rides every save.
       return commit(state, { divers }, { ...action, transcript: null })
